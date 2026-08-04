@@ -1,3 +1,4 @@
+import type { MediaStorageProvider } from "../media-storage.types";
 import {
   deleteImageKitFile,
   sanitizeImageKitPathSegment,
@@ -7,7 +8,7 @@ import {
 export type StoredAudioAsset = {
   assetRef: string;
   assetUrl: string;
-  storageProvider: "imagekit";
+  storageProvider: MediaStorageProvider;
   storageFileId: string;
   mimeType: string;
   bytes: number;

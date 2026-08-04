@@ -99,6 +99,40 @@ export {
   type ImageProviderConfigResolved,
 } from "./config/image-provider-config";
 export {
+  normalizeMediaBaseUrl,
+  requireLocalMediaConfig,
+  requireMediaStorageConfig,
+  resolveMediaStorageProvider,
+  toSafeMediaStorageSummary,
+  type ImageKitMediaConfigResolved,
+  type LocalMediaConfigResolved,
+  type MediaStorageConfigResolved,
+} from "./config/media-storage-config";
+export type {
+  MediaStorageProvider,
+  StoredMediaAsset,
+} from "./media-storage.types";
+export {
+  LOCAL_MEDIA_ALLOWED_MIME,
+  deleteLocalMediaFile,
+  ensureLocalMediaRoot,
+  mimeTypeFromLocalPath,
+  resolveLocalMediaAbsolutePath,
+  sanitizeLocalMediaSegment,
+  splitSafeRelativePath,
+  uploadBytesToLocalMedia,
+  LocalMediaStorageError,
+  type LocalMediaAllowedMime,
+  type LocalMediaStorageDeps,
+  type LocalMediaUploadInput,
+} from "./adapters/local-media-storage";
+export {
+  parseBytesRange,
+  serveLocalMedia,
+  type ParsedByteRange,
+  type ServeLocalMediaInput,
+} from "./adapters/serve-local-media";
+export {
   genericRenderRequestSchema,
   normalizedRenderErrorSchema,
   normalizedRenderResultSchema,

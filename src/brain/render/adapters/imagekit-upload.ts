@@ -5,6 +5,7 @@ import {
 import type { GenericRenderRequest } from "../contracts";
 import { extensionForMime } from "./image-bytes";
 import type { GeneratedImageMedia } from "./gemini-image-generate";
+import type { MediaStorageProvider } from "../media-storage.types";
 import {
   sanitizeImageKitPathSegment,
   uploadBytesToImageKit,
@@ -13,7 +14,7 @@ import {
 export type StoredImageAsset = {
   assetRef: string;
   assetUrl: string;
-  storageProvider: "imagekit";
+  storageProvider: MediaStorageProvider;
   storageFileId: string;
   filePath: string;
   mimeType: string;
