@@ -1,14 +1,21 @@
 import type { ComposeSceneTitleOverlay } from "../compose-scene-video.types";
+import {
+  buildOnScreenTextRenderSpec,
+  isAccentTitleLine,
+  OST_COLORS,
+  OST_FONT_FAMILY,
+  OST_TIMING,
+  type OstAnimationPreset,
+} from "@/brain/content-studio/on-screen-text-spec";
+import type { OnScreenTextLayout } from "@/brain/content-studio/on-screen-text-layout";
 
-import { resolveComposeFontFamily } from "./resolve-compose-font";
-
-/** Escape ASS dialogue text. */
+/**
+ * Escape ASS dialogue text. Only newline → \N; braces are stripped (libass
+ * renders stray braces literally, and valid override-looking braces would be
+ * interpreted — stripping is safer than backslash-littering).
+ */
 export function escapeAss(text: string): string {
-  return text
-    .replace(/\\/g, "\\\\")
-    .replace(/\{/g, "\\{")
-    .replace(/\}/g, "\\}")
-    .replace(/\n/g, "\\N");
+  return text.replace(/\{/g, "").replace(/\}/g, "").replace(/\n/g, "\\N");
 }
 
 export function formatAssTime(seconds: number): string {
@@ -17,38 +24,62 @@ export function formatAssTime(seconds: number): string {
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   const whole = Math.floor(sec);
-  const cs = Math.round((sec - whole) * 100);
+  const cs = Math.min(99, Math.floor((sec - whole) * 100));
   return `${h}:${String(m).padStart(2, "0")}:${String(whole).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
 }
 
-function accentTitleBody(
-  titleRaw: string,
-  accentWord: string | undefined,
+function msToSeconds(ms: number): number {
+  return ms / 1000;
+}
+
+function assColor(hex: string): string {
+  const h = hex.replace("#", "");
+  const r = h.slice(0, 2);
+  const g = h.slice(2, 4);
+  const b = h.slice(4, 6);
+  return `&H00${b}${g}${r}`;
+}
+
+function titleLineBody(
+  line: string,
   primary: string,
   accent: string
 ): string {
-  if (!titleRaw) return "";
-  if (!accentWord) return escapeAss(titleRaw);
-  const re = new RegExp(
-    `(${accentWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`,
-    "gi"
-  );
-  const parts = titleRaw.split(re);
-  return parts
-    .map((part) =>
-      part.toLowerCase() === accentWord.toLowerCase()
-        ? `{\\c${accent}&}${escapeAss(part)}{\\c${primary}&}`
-        : escapeAss(part)
-    )
-    .join("");
+  if (isAccentTitleLine(line)) {
+    return `{\\c${accent}&}${escapeAss(line)}{\\c${primary}&}`;
+  }
+  return escapeAss(line);
+}
+
+function overlayLayoutFromRequest(
+  overlay: ComposeSceneTitleOverlay
+): OnScreenTextLayout {
+  const titleLines = overlay.titleLines.filter((l) => l.trim().length > 0);
+  const supportLines =
+    overlay.supportingLines?.filter((l) => l.trim().length > 0) ??
+    (overlay.supportingText?.trim()
+      ? overlay.supportingText.split("\n").map((l) => l.trim()).filter(Boolean)
+      : []);
+  const accentLine =
+    titleLines.find((l) => isAccentTitleLine(l)) ??
+    (overlay.accentLine?.trim() || null);
+
+  return {
+    title: titleLines.join("\n"),
+    titleLines,
+    support: overlay.supportingText,
+    supportLines,
+    disclaimer: overlay.disclaimer,
+    accentLine,
+    accentWord: accentLine ?? overlay.accentWord ?? null,
+    sceneLabel: overlay.sceneLabel?.trim() ?? "",
+    roleBadge: overlay.roleBadge?.trim().toLowerCase() ?? "hook",
+    showSceneBadge: overlay.showSceneBadge === true,
+  };
 }
 
 /**
- * ASS overlay aligned to Studio DOM preview direction (left stack, bottom disclaimer).
- * PlayRes matches output (typically 1080×1920).
- *
- * Font: resolveComposeFontFamily() — DOM uses Bricolage Grotesque; compositor uses
- * the closest server-safe face (Segoe UI / DejaVu / Arial). Not pixel-identical.
+ * ASS overlay — geometry + timing from buildOnScreenTextRenderSpec only.
  */
 export function buildTitleAssOverlay(input: {
   overlay: ComposeSceneTitleOverlay;
@@ -56,62 +87,133 @@ export function buildTitleAssOverlay(input: {
   width: number;
   height: number;
   fontFamily?: string;
+  animationPreset?: OstAnimationPreset;
 }): string {
   const { overlay, durationSeconds, width, height } = input;
-  const end = formatAssTime(durationSeconds);
-  const font = input.fontFamily ?? resolveComposeFontFamily();
+  const font = input.fontFamily?.trim() || OST_FONT_FAMILY;
+  const preset = input.animationPreset ?? "stagger-fade-slide";
 
-  // Match globals.css overlay tokens (ASS uses &HAABBGGRR).
-  const primary = "&H00F4F8FA"; // #FAF8F4 off-white
-  const accent = "&H006EAB9A"; // #9AAB6E olive/sage
-  const dim = "&H00B8E0EB"; // muted warm disclaimer
+  const layout = overlayLayoutFromRequest(overlay);
+  const spec = buildOnScreenTextRenderSpec({
+    layout,
+    durationSeconds,
+    width,
+    height,
+  });
+  if (!spec) return "";
 
-  const marginL = Math.round(width * 0.06);
-  const marginR = Math.round(width * 0.36); // ≈58% max title column
-  const titleTop = Math.round(height * 0.07);
-  const titleFont = Math.round(height * 0.053); // ~102 @ 1920
-  const supportFont = Math.round(height * 0.036); // ~69 @ 1920
-  const disclaimerFont = Math.round(height * 0.018); // ~35 @ 1920
-  const titleLines = overlay.titleLines.filter((l) => l.trim().length > 0);
-  const lineCount = Math.max(1, titleLines.length);
-  const supportTop =
-    titleTop +
-    Math.round(lineCount * titleFont * 1.08) +
-    Math.round(height * 0.028);
-  const disclaimerBottom = Math.round(height * 0.12);
+  const { metrics, timing } = spec;
+  const titleLines = layout.titleLines;
+  const supportLines = layout.supportLines;
+  const animate = preset !== "static" && timing.animate;
 
-  const titleRaw = titleLines.join("\n").trim();
-  const titleBody = accentTitleBody(
-    titleRaw,
-    overlay.accentWord?.trim() || undefined,
-    primary,
-    accent
-  );
+  const primary = assColor(OST_COLORS.primary);
+  const accent = assColor(OST_COLORS.accent);
+  const dim = assColor(OST_COLORS.disclaimer);
+  const roleBadgeColor = assColor("#FFFFFF");
+  const roleBadgeBack = assColor(OST_COLORS.roleBadgeBg);
 
-  const showBadge =
-    overlay.showSceneBadge === true && Boolean(overlay.sceneLabel?.trim());
+  const {
+    marginL,
+    marginR,
+    badgeTop,
+    titleTop,
+    titleFont,
+    supportFont,
+    disclaimerFont,
+    linePitch,
+    ruleTop,
+    ruleWidth,
+    ruleThickness,
+    supportTop,
+    disclaimerBottom,
+    badgeFont,
+  } = metrics;
+
+  const slide = OST_TIMING.entranceSlidePx;
+  const fullEnd = formatAssTime(durationSeconds);
+  const titleEnd = animate
+    ? formatAssTime(msToSeconds(timing.eventEndMs))
+    : fullEnd;
+  const supportEnd = titleEnd;
 
   const dialogue: string[] = [];
-  if (showBadge) {
-    dialogue.push(
-      `Dialogue: 0,0:00:00.00,${end},Badge,,${marginL},${marginR},${Math.round(height * 0.045)},,${escapeAss(overlay.sceneLabel!.trim())}`
+  const showBadges =
+    layout.showSceneBadge && Boolean(layout.sceneLabel.trim());
+
+  const styleLines = [
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+  ];
+  if (showBadges) {
+    styleLines.push(
+      `Style: BadgeScene,${font},${badgeFont},${primary},&H000000FF,&H00000000,${accent},1,0,0,0,100,100,0,0,1,0,1,7,${marginL},${marginR},${badgeTop},1`,
+      `Style: BadgeRole,${font},${badgeFont},${roleBadgeColor},&H000000FF,&H00000000,${roleBadgeBack},0,0,0,0,100,100,0,0,1,0,1,7,${marginL},${marginR},${badgeTop},1`
     );
   }
-  if (titleBody) {
+  styleLines.push(
+    `Style: Title,${font},${titleFont},${primary},&H000000FF,&H00000000,&H40000000,1,0,0,0,100,100,-1,0,1,0,1,7,${marginL},${marginR},${titleTop},1`,
+    `Style: Support,${font},${supportFont},${primary},&H000000FF,&H00000000,&H40000000,0,0,0,0,100,100,0,0,1,0,1,7,${marginL},${marginR},${supportTop},1`,
+    `Style: Rule,${font},${Math.max(1, ruleThickness)},${accent},&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,${marginL},${marginR},${ruleTop},1`,
+    `Style: Disclaimer,${font},${disclaimerFont},${dim},&H000000FF,&H00000000,&H40000000,0,0,0,0,100,100,0,0,1,0,1,2,${Math.round(width * 0.08)},${Math.round(width * 0.08)},${disclaimerBottom},1`
+  );
+
+  if (showBadges) {
     dialogue.push(
-      `Dialogue: 0,0:00:00.00,${end},Title,,${marginL},${marginR},${titleTop},,${titleBody}`
+      `Dialogue: 0,0:00:00.00,${fullEnd},BadgeScene,,${marginL},${marginR},${badgeTop},,${escapeAss(layout.sceneLabel.trim())}`
+    );
+    dialogue.push(
+      `Dialogue: 0,0:00:00.00,${fullEnd},BadgeRole,,${marginL + Math.round(ruleWidth * 0.55)},${marginR},${badgeTop},,${escapeAss(layout.roleBadge)}`
     );
   }
-  if (overlay.supportingText?.trim()) {
-    // Sage rule (DOM border-top) then upright support copy — not italic.
-    const supportBody = `{\\c${accent}&}{\\fsp2}────────{\\r}\\N{\\c${primary}&}${escapeAss(overlay.supportingText.trim())}`;
+
+  titleLines.forEach((line, i) => {
+    const y = titleTop + i * linePitch;
+    const body = titleLineBody(line, primary, accent);
+    if (!body) return;
+    if (animate) {
+      const startMs =
+        timing.lineStartMs[i] ??
+        timing.lineStartMs[timing.lineStartMs.length - 1]!;
+      const start = formatAssTime(msToSeconds(startMs));
+      const tags = `{\\fad(${timing.entranceFadeMs},${timing.exitFadeMs})\\move(${marginL},${y + slide},${marginL},${y},0,${timing.entranceDurationMs})}`;
+      dialogue.push(
+        `Dialogue: 0,${start},${titleEnd},Title,,${marginL},${marginR},0,,${tags}${body}`
+      );
+    } else {
+      dialogue.push(
+        `Dialogue: 0,0:00:00.00,${titleEnd},Title,,${marginL},${marginR},${y},,${body}`
+      );
+    }
+  });
+
+  if (ruleWidth > 0) {
+    const ruleY = ruleTop;
+    const ruleBody = `{\\p1\\bord0\\shad0\\c${accent}&\\1a&H00}m 0 0 l ${ruleWidth} 0{\\p0}`;
     dialogue.push(
-      `Dialogue: 0,0:00:00.00,${end},Support,,${marginL},${marginR},${supportTop},,${supportBody}`
+      `Dialogue: 0,0:00:00.00,${fullEnd},Rule,,${marginL},${marginR},${ruleY},,${ruleBody}`
     );
   }
+
+  if (supportLines.length > 0) {
+    const supportBody = supportLines
+      .map((line) => escapeAss(line))
+      .join("\\N");
+    if (animate) {
+      const start = formatAssTime(msToSeconds(timing.supportStartMs));
+      const tags = `{\\fad(${timing.entranceFadeMs},${timing.exitFadeMs})\\move(${marginL},${supportTop + slide},${marginL},${supportTop},0,${timing.entranceDurationMs})}`;
+      dialogue.push(
+        `Dialogue: 0,${start},${supportEnd},Support,,${marginL},${marginR},0,,${tags}${supportBody}`
+      );
+    } else {
+      dialogue.push(
+        `Dialogue: 0,0:00:00.00,${supportEnd},Support,,${marginL},${marginR},${supportTop},,${supportBody}`
+      );
+    }
+  }
+
   if (overlay.disclaimer?.trim()) {
     dialogue.push(
-      `Dialogue: 0,0:00:00.00,${end},Disclaimer,,${Math.round(width * 0.08)},${Math.round(width * 0.08)},${disclaimerBottom},,${escapeAss(overlay.disclaimer.trim())}`
+      `Dialogue: 0,0:00:00.00,${fullEnd},Disclaimer,,${Math.round(width * 0.08)},${Math.round(width * 0.08)},${disclaimerBottom},,${escapeAss(overlay.disclaimer.trim())}`
     );
   }
 
@@ -124,12 +226,7 @@ export function buildTitleAssOverlay(input: {
     "ScaledBorderAndShadow: yes",
     "",
     "[V4+ Styles]",
-    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-    // Alignment 7 = top-left; 2 = bottom-center. Outline/shadow ≈ DOM text-shadow.
-    `Style: Badge,${font},36,${primary},&H000000FF,&H64000000,${accent},1,0,0,0,100,100,0,0,3,0,0,7,${marginL},${marginR},${Math.round(height * 0.045)},1`,
-    `Style: Title,${font},${titleFont},${primary},&H000000FF,&H64000000,&H00000000,1,0,0,0,100,100,-2,0,1,3,2,7,${marginL},${marginR},${titleTop},1`,
-    `Style: Support,${font},${supportFont},${primary},&H000000FF,&H64000000,&H00000000,0,0,0,0,100,100,0,0,1,2,1,7,${marginL},${marginR},${supportTop},1`,
-    `Style: Disclaimer,${font},${disclaimerFont},${dim},&H000000FF,&H64000000,&H00000000,0,0,0,0,100,100,0,0,1,2,1,2,${Math.round(width * 0.08)},${Math.round(width * 0.08)},${disclaimerBottom},1`,
+    ...styleLines,
     "",
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",

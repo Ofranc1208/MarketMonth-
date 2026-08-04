@@ -39,6 +39,7 @@ export type StudioEditActionsDeps = {
   setIngestBusy: (busy: boolean) => void;
   setIngestError: (error: string | null) => void;
   setRenderBusy: (op: RenderOp, busy: boolean) => void;
+  clearRenderBusy: () => void;
   renderBusyMap: import("../render-busy").RenderBusyMap;
   setRenderMessage: (message: string | null) => void;
   setRenderError: (error: string | null) => void;

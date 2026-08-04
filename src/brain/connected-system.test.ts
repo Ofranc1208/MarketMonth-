@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 
 import {
   approveAtom,
+  deriveLimitations,
   isAtomBuildSuccessful,
   lockAtom,
   validateContentAtom,
@@ -119,7 +120,19 @@ describe("canonical content pipeline", () => {
     assert.equal(brain.ok, true);
     if (!brain.ok) return;
 
-    const approved = approveAtom(brain.atom);
+    const limitations = deriveLimitations(brain.atom, null);
+    const approved = approveAtom(brain.atom, {
+      limitationsAcknowledgement:
+        brain.atom.buildStatus === "limited"
+          ? {
+              acknowledgedAt: new Date().toISOString(),
+              limitations:
+                limitations.length > 0
+                  ? limitations
+                  : ["limited atom acknowledged for connected-system test"],
+            }
+          : undefined,
+    });
     assert.equal(approved.ok, true);
     if (!approved.ok) return;
     const locked = lockAtom(approved.atom);

@@ -1,0 +1,117 @@
+SCENE 1
+
+VISUAL PROMPT
+
+Create a premium photorealistic vertical 9:16 wellness lifestyle scene set in a
+cozy bedroom at night.
+
+Recurring character:
+A relatable woman in her early thirties with warm medium-brown skin, dark
+loosely curled hair gathered into a relaxed high bun with several natural curls
+framing her face, expressive brown eyes, natural skin texture, minimal makeup,
+small delicate necklace, and a calm thoughtful personality.
+
+Subject and action:
+The woman sits naturally on the right side of a neatly made bed. Her body is
+angled slightly toward the camera while her face turns downward toward a small
+amber supplement bottle held gently in her right hand. She studies the bottle
+with a curious, reflective expression rather than smiling directly at the
+camera. Her left hand rests naturally on her leg.
+
+Wardrobe:
+Soft neutral-colored sleepwear in warm beige and taupe tones, including a
+lightweight loose robe or cardigan over a fitted but modest sleep top and
+comfortable lounge shorts. The clothing should feel premium, natural, relaxed,
+and appropriate for an evening routine.
+
+Product treatment:
+Use a small generic dark amber supplement bottle with a matte black cap. The
+bottle must be unbranded and must not contain readable label text, logos,
+trademarks, or recognizable packaging. The bottle should look realistic and
+clearly identifiable as a wellness supplement container.
+
+Environment:
+A warm, intimate bedroom at night. Include a softly glowing bedside lamp on a
+wooden nightstand, a clear glass of water, two or three stacked books, and a
+small leafy plant. The bed should have textured neutral bedding, a knitted
+blanket, and soft pillows.
+
+Background:
+Behind the woman, show a large bedroom window with a dark blue nighttime sky,
+a bright full moon, a few subtle stars, and softly silhouetted trees outside.
+The night exterior should contrast gently with the warm amber bedroom lighting.
+
+Lighting:
+Use warm cinematic bedside lighting from the lower left side of the frame,
+creating soft amber highlights on the woman’s face, hair, hands, and clothing.
+Add gentle shadow falloff for depth. Use subtle cool moonlight from the window
+to create a warm-versus-cool color contrast. Preserve realistic skin tones and
+avoid harsh highlights or crushed shadows.
+
+Camera and lens:
+Medium-full portrait framing, slightly above eye level, with a natural
+50-millimeter lens appearance. The woman and supplement bottle should be sharp,
+while the background remains softly blurred with controlled shallow depth of
+field.
+
+Composition:
+Place the woman primarily in the lower-right and center-right portions of the
+frame. Keep the upper-left and center-left portions of the image dark,
+uncluttered, and visually simple as intentional negative space for a large
+headline and smaller supporting copy.
+
+Visual hierarchy:
+The first focal point is the woman’s face. The second focal point is the
+supplement bottle. The lamp and moon should support the nighttime mood without
+competing for attention.
+
+Emotional tone:
+Curious, calm, intimate, thoughtful, premium, trustworthy, and educational.
+The image should feel like the beginning of a personal wellness investigation,
+not a medical advertisement or aggressive product promotion.
+
+Avoid:
+No readable text, no headlines, no subtitles, no labels, no logos, no
+watermarks, no medical symbols, no exaggerated facial expression, no direct
+sales pose, no plastic-looking skin, no distorted hands, no extra fingers, no
+warped bottle, no cluttered background, and no overly glamorous fashion
+editorial styling.
+
+Premium photorealistic vertical 9:16 composition. Create a sharp, clean,
+visually attractive primary focal point with natural anatomy, realistic skin
+texture, controlled depth of field, balanced highlights and shadows, coherent
+warm amber and cool blue color harmony, believable materials, and uncluttered
+visual hierarchy. Preserve intentional negative space for later editable text
+overlays. Keep critical subjects and objects inside platform-safe areas. Do not
+generate headlines, captions, subtitles, logos, watermarks, disclaimers,
+readable product labels, interface text, or other readable writing inside the
+visual.
+
+NARRATION
+
+Why is magnesium attracting so much attention as part of a bedtime routine? Many people are curious about its role in winding down before sleep.
+
+ON-SCREEN TEXT
+
+Why is
+magnesium
+attracting attention?
+
+Especially before bed.
+
+For entertainment and educational purposes only.
+
+ASSET TYPE
+
+video
+
+MOTION PROMPT
+
+She begins seated, calmly studying the supplement bottle. She gently opens the
+bottle, reaches toward the bedside table, lifts the glass of water, takes the
+supplement, drinks naturally, lowers the glass, and settles calmly.
+
+Preserve her face, hairstyle, wardrobe, body proportions, bedroom, lighting,
+and composition. Keep her on the right side and preserve the clear title area
+on the left. Use a locked vertical camera. No text, logos, extra people, new
+objects, distorted hands, or background changes.

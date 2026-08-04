@@ -4,7 +4,10 @@ import type {
 } from "@/brain/content-studio/schemas/format-package";
 
 import { markDownstreamAfterVoiceRegen } from "../asset-stale-rules";
-import { persistShortPackage } from "../persist-short-package";
+import {
+  persistShortPackageMutation,
+  readStudioGeneration,
+} from "../persist-short-package";
 import type { SceneVoiceState } from "../scene-voice-state";
 
 export function withSceneVoice(
@@ -48,7 +51,11 @@ export async function persistSceneVoice(
   bundle: ContentProductionBundle;
   shortPkg: YouTubeShortFormatPackage;
 }> {
-  const nextPkg = withSceneVoice(shortPkg, sceneId, voice);
-  const nextBundle = await persistShortPackage(bundle, nextPkg);
-  return { bundle: nextBundle, shortPkg: nextPkg };
+  return persistShortPackageMutation({
+    atomId: bundle.atomId,
+    atomRevision: bundle.atomRevision,
+    expectedStudioGeneration: readStudioGeneration(shortPkg),
+    sceneId,
+    mutate: (latest) => withSceneVoice(latest, sceneId, voice),
+  });
 }

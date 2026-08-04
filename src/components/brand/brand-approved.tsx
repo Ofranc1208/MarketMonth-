@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 
-import { MARKETING_TOPIC_HREF } from "@/components/dashboard/dashboard-home/phase-query";
 import { buttonVariants } from "@/components/ui/button";
+import { MARKETING_TOPIC_HREF } from "@/lib/routes/dashboard";
 import { cn } from "@/lib/utils";
 
 export function BrandApproved() {

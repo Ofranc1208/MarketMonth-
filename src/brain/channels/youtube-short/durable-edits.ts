@@ -19,9 +19,11 @@ function sceneBaselineFromScene(
   return {
     visualPrompt: scene.visualPrompt,
     narration: scene.narration,
+    voiceDirection: scene.voiceDirection,
     onScreenText: scene.onScreenText,
     motionPrompt: scene.motionPrompt,
     assetType: scene.assetType ?? "image",
+    ...(scene.characterId ? { characterId: scene.characterId } : {}),
   };
 }
 
@@ -37,6 +39,9 @@ export function baselineFromPackage(
     voiceoverPrompt: pkg.voiceoverPrompt,
     script: pkg.script,
     globalVisualStyle: pkg.globalVisualStyle,
+    ...(pkg.primaryCharacter
+      ? { primaryCharacter: pkg.primaryCharacter }
+      : {}),
     scenes,
   });
 }
@@ -50,11 +55,15 @@ export function resolveEffectiveScene(
   baselineScene: YouTubeShortDurableSceneBaseline | undefined,
   durableSceneEdit: YouTubeShortDurableSceneEdit | undefined
 ): SceneCard {
-  return {
+  const merged: SceneCard = {
     ...generatedScene,
     ...(baselineScene ?? {}),
     ...(durableSceneEdit ?? {}),
   };
+  // An empty durable characterId means "this scene has no character". The scene
+  // card carries either a non-empty id or no key at all.
+  if (!merged.characterId?.trim()) delete merged.characterId;
+  return merged;
 }
 
 export function applyEffectiveFieldsToShortPackage(
@@ -73,6 +82,8 @@ export function applyEffectiveFieldsToShortPackage(
 
   const globalVisualStyle =
     durable?.globalVisualStyle ?? baseline.globalVisualStyle;
+  const primaryCharacter =
+    durable?.primaryCharacter ?? baseline.primaryCharacter;
 
   return {
     ...pkg,
@@ -81,6 +92,7 @@ export function applyEffectiveFieldsToShortPackage(
     voiceoverPrompt: durable?.voiceoverPrompt ?? baseline.voiceoverPrompt,
     script: durable?.script ?? baseline.script,
     globalVisualStyle,
+    primaryCharacter,
     scenes,
   };
 }
@@ -104,9 +116,13 @@ export function mergeDurableEdits(
       const cleaned: YouTubeShortDurableSceneEdit = {};
       if (next.visualPrompt !== undefined) cleaned.visualPrompt = next.visualPrompt;
       if (next.narration !== undefined) cleaned.narration = next.narration;
+      if (next.voiceDirection !== undefined) {
+        cleaned.voiceDirection = next.voiceDirection;
+      }
       if (next.onScreenText !== undefined) cleaned.onScreenText = next.onScreenText;
       if (next.motionPrompt !== undefined) cleaned.motionPrompt = next.motionPrompt;
       if (next.assetType !== undefined) cleaned.assetType = next.assetType;
+      if (next.characterId !== undefined) cleaned.characterId = next.characterId;
       if (Object.keys(cleaned).length === 0) {
         delete mergedScenes[sceneId];
       } else {
@@ -130,6 +146,9 @@ export function mergeDurableEdits(
   }
   if (parsedIncoming.globalVisualStyle !== undefined) {
     merged.globalVisualStyle = parsedIncoming.globalVisualStyle;
+  }
+  if (parsedIncoming.primaryCharacter !== undefined) {
+    merged.primaryCharacter = parsedIncoming.primaryCharacter;
   }
   if (Object.keys(mergedScenes).length > 0) {
     merged.scenes = mergedScenes;
@@ -173,6 +192,7 @@ export function resetShortPackageToGeneratedBaseline(
     voiceoverPrompt: baseline.voiceoverPrompt,
     script: baseline.script,
     globalVisualStyle: baseline.globalVisualStyle,
+    primaryCharacter: baseline.primaryCharacter,
     scenes,
     generatedBaseline: baseline,
   };
@@ -204,7 +224,8 @@ export function resetShortSceneToGeneratedBaseline(
       durableEdits.imagePrompt !== undefined ||
       durableEdits.voiceoverPrompt !== undefined ||
       durableEdits.script !== undefined ||
-      durableEdits.globalVisualStyle !== undefined;
+      durableEdits.globalVisualStyle !== undefined ||
+      durableEdits.primaryCharacter !== undefined;
     if (!hasPackageOverride && !durableEdits.scenes) {
       durableEdits = undefined;
     } else if (durableEdits) {

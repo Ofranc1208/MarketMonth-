@@ -4,6 +4,12 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS,
+  SCENE_MOTION_PROMPT_MAX_CHARS,
+  SCENE_PASTE_PROMPT_MAX_CHARS,
+  SCENE_VISUAL_PROMPT_MAX_CHARS,
+} from "./scene-field-limits";
+import {
   parseLabeledScenePrompt,
   pasteHasRecognizedSectionHeaders,
   validateLabeledScenePrompt,
@@ -20,16 +26,17 @@ attracting attention?
 
 Especially before bed.
 
-Educational only • not medical advice`;
+For entertainment and educational purposes only.`;
 
 function labeledBrief(overrides?: {
-  ost?: string;
+  ost?: string | null;
   asset?: string;
   motion?: string | null;
   overlay?: boolean;
   crlf?: boolean;
 }): string {
-  const ost = overrides?.ost ?? OST;
+  const omitOst = overrides?.ost === null;
+  const ost = omitOst ? "" : (overrides?.ost ?? OST);
   const asset = overrides?.asset ?? "video";
   const motion =
     overrides?.motion === null
@@ -45,11 +52,15 @@ Premium photorealistic vertical 9:16 bedroom still. Woman studies amber bottle.
 NARRATION
 
 Why is magnesium attracting so much attention as part of a bedtime routine?
-
+`;
+  if (!omitOst) {
+    text += `
 ON-SCREEN TEXT
 
 ${ost}
-
+`;
+  }
+  text += `
 ASSET TYPE
 
 ${asset}
@@ -78,7 +89,7 @@ describe("parseLabeledScenePrompt (deterministic)", () => {
     if (!validated.ok) throw new Error("expected fixture to validate");
     const { fields } = validated;
     assert.ok(fields.visualPrompt.length > 100);
-    assert.ok(fields.visualPrompt.length <= 8000);
+    assert.ok(fields.visualPrompt.length <= SCENE_VISUAL_PROMPT_MAX_CHARS);
     assert.match(fields.visualPrompt, /photorealistic|bedroom|supplement/i);
     assert.doesNotMatch(fields.visualPrompt, /^NARRATION$/m);
     assert.doesNotMatch(fields.visualPrompt, /^ON-SCREEN TEXT$/m);
@@ -93,8 +104,45 @@ describe("parseLabeledScenePrompt (deterministic)", () => {
     assert.ok(fields.onScreenText.includes("\n\n"));
     assert.equal(fields.assetType, "video");
     assert.ok(fields.motionPrompt && fields.motionPrompt.length > 40);
-    assert.ok(fields.motionPrompt!.length <= 8000);
+    assert.ok(fields.motionPrompt!.length <= SCENE_MOTION_PROMPT_MAX_CHARS);
     assert.match(fields.motionPrompt!, /opens the bottle|locked vertical/i);
+  });
+
+  it("maps VOICE DIRECTION separately and keeps narration spoken-only", () => {
+    const text = `VISUAL PROMPT
+
+Still plate.
+
+NARRATION
+
+Why is magnesium suddenly everywhere at bedtime?
+
+VOICE DIRECTION
+
+Deliver with confident, curious energy. Emphasize “magnesium” and “bedtime.”
+
+ON-SCREEN TEXT
+
+${OST}
+
+ASSET TYPE
+
+video
+
+MOTION PROMPT
+
+She opens the bottle and drinks.
+`;
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true);
+    if (!v.ok) return;
+    assert.equal(
+      v.fields.narration,
+      "Why is magnesium suddenly everywhere at bedtime?"
+    );
+    assert.doesNotMatch(v.fields.narration, /VOICE DIRECTION|confident/i);
+    assert.match(v.fields.voiceDirection ?? "", /confident, curious energy/i);
+    assert.ok(v.recognizedSections.includes("voiceDirection"));
   });
 
   it("preserves onScreenText line breaks and blank blocks", () => {
@@ -161,11 +209,18 @@ She lifts the glass and drinks.
     assert.match(v.error, /image|video/i);
   });
 
-  it("fails when ON-SCREEN TEXT heading is present but empty", () => {
+  it("allows empty ON-SCREEN TEXT (no burned-in titles)", () => {
     const v = validateLabeledScenePrompt(labeledBrief({ ost: "   " }));
-    assert.equal(v.ok, false);
-    if (v.ok) return;
-    assert.match(v.error, /ON-SCREEN TEXT/i);
+    assert.equal(v.ok, true);
+    if (!v.ok) return;
+    assert.equal(v.fields.onScreenText.trim(), "");
+  });
+
+  it("allows paste without ON-SCREEN TEXT section", () => {
+    const v = validateLabeledScenePrompt(labeledBrief({ ost: null }));
+    assert.equal(v.ok, true);
+    if (!v.ok) return;
+    assert.equal(v.fields.onScreenText.trim(), "");
   });
 
   it("fails video without motionPrompt", () => {
@@ -193,6 +248,353 @@ She lifts the glass and drinks.
     assert.doesNotMatch(parsed.motionPrompt ?? "", /bold title/i);
     const v = validateLabeledScenePrompt(labeledBrief({ overlay: true }));
     assert.equal(v.ok, true);
+  });
+
+  it("CHARACTER section populates package character without contaminating visualPrompt", () => {
+    const text = `SCENE 1
+
+CHARACTER NAME
+Nighttime Woman
+
+CHARACTER
+A woman with warm medium-brown skin and a messy high bun.
+
+CHARACTER CONTINUITY
+Preserve the same face and necklace.
+
+VISUAL PROMPT
+Premium bedroom still of the subject.
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title line
+
+ASSET TYPE
+image
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.equal(parsed.character?.name, "Nighttime Woman");
+    assert.match(parsed.character?.identityPrompt ?? "", /messy high bun/);
+    assert.match(parsed.character?.continuityPrompt ?? "", /necklace/);
+    assert.doesNotMatch(parsed.visualPrompt ?? "", /CHARACTER/);
+    assert.doesNotMatch(parsed.visualPrompt ?? "", /messy high bun/);
+    assert.match(parsed.visualPrompt ?? "", /Premium bedroom/);
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true);
+    if (!v.ok) return;
+    assert.ok(v.character);
+    assert.equal(v.character?.name, "Nighttime Woman");
+  });
+
+  it("absent CHARACTER does not invent character fields", () => {
+    const v = validateLabeledScenePrompt(labeledBrief());
+    assert.equal(v.ok, true);
+    if (!v.ok) return;
+    assert.equal(v.character, undefined);
+  });
+
+  it("CHARACTER IDENTITY and CHARACTER CONTINUITY PROMPT aliases route correctly", () => {
+    const text = `SCENE 1
+
+CHARACTER IDENTITY
+Warm medium-brown skin and a messy high bun.
+
+CHARACTER CONTINUITY PROMPT
+Preserve the same face and necklace across scenes.
+
+VISUAL PROMPT
+Premium bedroom still.
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.match(parsed.character?.identityPrompt ?? "", /messy high bun/);
+    assert.match(parsed.character?.continuityPrompt ?? "", /necklace/);
+    assert.ok(parsed.recognizedSections.includes("visualPrompt"));
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true, v.ok ? "" : v.error);
+  });
+
+  it("bare CONTINUITY PROMPT inside VISUAL does not start character continuity", () => {
+    const text = `VISUAL PROMPT
+
+Continuity prompt:
+Keep framing calm.
+
+NARRATION
+Spoken.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.equal(parsed.character, undefined);
+    assert.match(parsed.visualPrompt ?? "", /Continuity prompt/);
+  });
+
+  it("CHARACTER CONTINUITY subhead inside MOTION stays in motionPrompt", () => {
+    const text = `CHARACTER
+Identity for Nighttime Woman.
+
+CHARACTER CONTINUITY
+Preserve the same face and necklace.
+
+VISUAL PROMPT
+Premium bedroom still.
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+video
+
+MOTION PROMPT
+Use the approved still as the opening frame.
+
+CHARACTER CONTINUITY:
+Preserve the recurring character exactly during movement.
+OBJECT AND ENVIRONMENT CONTINUITY:
+Preserve bottle and glass.
+OUTPUT:
+Create one clean motion clip only.
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.match(parsed.character?.continuityPrompt ?? "", /same face and necklace/);
+    assert.doesNotMatch(
+      parsed.character?.continuityPrompt ?? "",
+      /OBJECT AND ENVIRONMENT CONTINUITY/
+    );
+    assert.doesNotMatch(parsed.character?.continuityPrompt ?? "", /OUTPUT:/);
+    assert.match(parsed.motionPrompt ?? "", /CHARACTER CONTINUITY:/);
+    assert.match(parsed.motionPrompt ?? "", /OBJECT AND ENVIRONMENT CONTINUITY/);
+    assert.match(parsed.motionPrompt ?? "", /OUTPUT:/);
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true, v.ok ? "" : v.error);
+  });
+
+  it("continuity at 3999 with normal visual passes; 4001 fails with parsed lengths", () => {
+    const okCont = "C".repeat(PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS - 1);
+    const overCont = "C".repeat(PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS + 1);
+    const ok = validateLabeledScenePrompt(`CHARACTER CONTINUITY
+${okCont}
+
+VISUAL PROMPT
+Premium bedroom still of the subject.
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`);
+    assert.equal(ok.ok, true, ok.ok ? "" : ok.error);
+
+    const over = validateLabeledScenePrompt(`CHARACTER CONTINUITY
+${overCont}
+
+VISUAL PROMPT
+Premium bedroom still of the subject.
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`);
+    assert.equal(over.ok, false);
+    if (over.ok) return;
+    assert.match(over.error, /CHARACTER CONTINUITY exceeds 4,?000 characters/);
+    assert.match(over.error, /Parsed lengths:/);
+    assert.match(over.error, /characterContinuity=/);
+    assert.match(over.error, /visualPrompt=/);
+  });
+
+  it("long continuity without visualPrompt section yields swallow diagnostic before generic VISUAL required", () => {
+    const continuity = "Preserve face. ".repeat(120); // > 1500
+    assert.ok(continuity.length >= 1_500);
+    const text = `CHARACTER CONTINUITY
+${continuity}
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`;
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, false);
+    if (v.ok) return;
+    assert.match(v.error, /no usable Visual Prompt section was found/i);
+    assert.match(v.error, /Parsed lengths:/);
+    assert.equal(
+      v.error.includes("VISUAL PROMPT is required and must be non-empty"),
+      false
+    );
+  });
+
+  it("long continuity with empty VISUAL PROMPT body yields swallow diagnostic", () => {
+    const continuity = "Preserve face and wardrobe. ".repeat(80);
+    assert.ok(continuity.length >= 1_500);
+    const text = `CHARACTER CONTINUITY
+${continuity}
+
+VISUAL PROMPT
+
+NARRATION
+Spoken line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.ok(parsed.recognizedSections.includes("visualPrompt"));
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, false);
+    if (v.ok) return;
+    assert.match(v.error, /no usable Visual Prompt section was found/i);
+    assert.equal(
+      v.error.includes("VISUAL PROMPT is required and must be non-empty"),
+      false
+    );
+  });
+
+  it("long continuity with short-but-present visualPrompt is accepted", () => {
+    const continuity = "Preserve the same face across scenes. ".repeat(50);
+    assert.ok(continuity.length >= 1_500);
+    const visual = "A".repeat(120);
+    const text = `CHARACTER CONTINUITY
+${continuity}
+
+VISUAL PROMPT
+${visual}
+
+NARRATION
+Spoken line for the scene.
+
+ON-SCREEN TEXT
+Title line
+
+ASSET TYPE
+image
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.ok(parsed.recognizedSections.includes("visualPrompt"));
+    assert.equal(parsed.visualPrompt?.trim().length, 120);
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true, v.ok ? "" : v.error);
+  });
+
+  it("routes a large CHARACTER+scene labeled paste without field contamination", () => {
+    // Near field ceilings so total paste exceeds the old 16k gate.
+    const identity = ("Identity lock: warm medium-brown skin, messy high bun. ").repeat(
+      70
+    ).slice(0, 3_900);
+    const visual = (
+      "Premium photorealistic vertical 9:16 bedroom still. Subject studies bottle. "
+    )
+      .repeat(110)
+      .slice(0, 7_900);
+    const motion = (
+      "She opens the bottle, lifts the glass, drinks, and settles back. "
+    )
+      .repeat(110)
+      .slice(0, 7_900);
+    const text = `SCENE 1
+
+CHARACTER NAME
+Nighttime Woman
+
+CHARACTER
+${identity}
+
+CHARACTER CONTINUITY
+Preserve the same face, bun, and necklace across scenes.
+
+VISUAL PROMPT
+${visual}
+
+NARRATION
+Why is magnesium attracting so much attention as part of a bedtime routine?
+
+ON-SCREEN TEXT
+Why is magnesium attracting attention?
+
+ASSET TYPE
+video
+
+MOTION PROMPT
+${motion}
+`;
+    assert.ok(text.length > 16_000, `expected large paste, got ${text.length}`);
+    assert.ok(
+      text.length <= SCENE_PASTE_PROMPT_MAX_CHARS,
+      `paste must fit gate, got ${text.length}`
+    );
+    const parsed = parseLabeledScenePrompt(text);
+    assert.equal(parsed.character?.name, "Nighttime Woman");
+    assert.match(parsed.character?.identityPrompt ?? "", /Identity lock/);
+    assert.match(parsed.character?.continuityPrompt ?? "", /necklace/);
+    assert.doesNotMatch(parsed.visualPrompt ?? "", /Identity lock/);
+    assert.doesNotMatch(parsed.visualPrompt ?? "", /CHARACTER CONTINUITY/);
+    assert.match(parsed.visualPrompt ?? "", /Premium photorealistic/);
+    assert.match(parsed.narration ?? "", /magnesium/);
+    assert.equal(parsed.assetType, "video");
+    assert.match(parsed.motionPrompt ?? "", /opens the bottle/);
+    assert.doesNotMatch(parsed.motionPrompt ?? "", /Identity lock/);
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true, v.ok ? "" : v.error);
+    if (!v.ok) return;
+    assert.ok(v.character?.identityPrompt);
+    assert.equal(v.fields.assetType, "video");
+    assert.ok(v.fields.motionPrompt);
+  });
+
+  it("RECURRING CHARACTER inside VISUAL stays in visualPrompt", () => {
+    const text = `VISUAL PROMPT
+
+Recurring character:
+A relatable woman in her early thirties.
+
+NARRATION
+Line.
+
+ON-SCREEN TEXT
+Title
+
+ASSET TYPE
+image
+`;
+    const parsed = parseLabeledScenePrompt(text);
+    assert.equal(parsed.character, undefined);
+    assert.match(parsed.visualPrompt ?? "", /Recurring character/);
+    assert.match(parsed.visualPrompt ?? "", /early thirties/);
   });
 
   it("pasteHasRecognizedSectionHeaders is true for labeled briefs only", () => {

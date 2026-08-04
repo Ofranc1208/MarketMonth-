@@ -5,6 +5,7 @@ import {
 } from "../in-flight-guard";
 import type { ResolvedLockedShortScene } from "../resolve-locked-short-scene";
 import { resolveLockedShortScene } from "../resolve-locked-short-scene";
+import { hashSceneVoiceSource } from "../scene-source-revision";
 import type { SceneVoiceState } from "../scene-voice-state";
 
 import { persistSceneVoice } from "./persist-scene-voice";
@@ -15,6 +16,10 @@ import type {
 
 export type PreparedSceneVoice = ResolvedLockedShortScene & {
   narration: string;
+  /** TTS delivery notes — not spoken. */
+  voiceDirection: string;
+  /** Content revision for stale-result protection. */
+  sourceRevision: string;
   attempt: number;
   priorVoice: SceneVoiceState | undefined;
 };
@@ -41,6 +46,7 @@ export async function prepareSceneVoice(
   let { bundle, shortPkg } = resolved.resolved;
   const { scene } = resolved.resolved;
   const narration = scene.narration.trim();
+  const voiceDirection = (scene.voiceDirection ?? "").trim();
   if (!narration) {
     return {
       ok: false,
@@ -101,6 +107,11 @@ export async function prepareSceneVoice(
     };
   }
 
+  const sourceRevision = hashSceneVoiceSource({
+    narration,
+    voiceDirection,
+  });
+
   return {
     ok: true,
     prepared: {
@@ -109,6 +120,8 @@ export async function prepareSceneVoice(
       shortPkg,
       scene,
       narration,
+      voiceDirection,
+      sourceRevision,
       attempt: nextAttempt(scene.voice),
       priorVoice: scene.voice,
     },

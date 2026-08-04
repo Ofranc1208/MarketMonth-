@@ -3,8 +3,8 @@ title: MarketMonth Product
 status: active
 authority: canonical
 owner: product
-last_verified: 2026-07-29
-verified_against_commit: ffaf395
+last_verified: 2026-07-30
+verified_against_commit: c5e9f7a55069076c814fbbdb15132c971158b9f5
 related_paths:
   - project-knowledge/PRODUCT.md
   - project-knowledge/CURRENT_STATE.md

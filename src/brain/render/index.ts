@@ -1,8 +1,4 @@
 export {
-  compileScenePlanToJson2Video,
-  submitJson2VideoPayload,
-} from "./compile-json2video";
-export {
   createDryRunAdapter,
   defaultDryRunAdapter,
 } from "./adapters/dry-run-adapter";
@@ -37,6 +33,11 @@ export {
   type ImageKitUploadDeps,
 } from "./adapters/imagekit-upload";
 export {
+  deleteImageKitFile,
+  sanitizeImageKitPathSegment,
+  uploadBytesToImageKit,
+} from "./adapters/imagekit-core";
+export {
   deleteSceneVoiceFromImageKit,
   uploadSceneVoiceToImageKit,
   type StoredAudioAsset,
@@ -46,9 +47,25 @@ export {
   uploadSceneVideoToImageKit,
   type StoredVideoAsset,
 } from "./adapters/imagekit-video-upload";
-export { uploadSceneComposedVideoToImageKit } from "./adapters/imagekit-composed-video-upload";
-export { uploadFinalShortToImageKit } from "./adapters/imagekit-final-short-upload";
+export {
+  deleteSceneComposedVideoFromImageKit,
+  uploadSceneComposedVideoToImageKit,
+} from "./adapters/imagekit-composed-video-upload";
+export {
+  deleteFinalShortFromImageKit,
+  uploadFinalShortToImageKit,
+} from "./adapters/imagekit-final-short-upload";
 export { ffmpegConcatSceneClips } from "./adapters/ffmpeg-concat-scenes";
+export {
+  downloadMediaUrl,
+  downloadMediaUrlToFile,
+  guessImageMimeFromUrl,
+  isTransientMediaDownloadFailure,
+  MediaDownloadError,
+  type DownloadMediaUrlDeps,
+  type DownloadMediaUrlResult,
+  type MediaDownloadRole,
+} from "./adapters/download-media-url";
 export { resolveFfmpegPath } from "./adapters/resolve-ffmpeg-path";
 export {
   runMediaPreflight,
@@ -103,12 +120,15 @@ export {
   toGeneratedVoiceSummary,
   type GeneratedVoiceMedia,
   type VoiceGenerateDeps,
+  type VoiceGenerateOptions,
 } from "./generate-voice";
 export {
+  VEO_SUPPORTED_DURATION_SECONDS,
   VEO_VIDEO_ASPECT_RATIO_DEFAULT,
   VEO_VIDEO_DURATION_DEFAULT,
   VEO_VIDEO_MODEL_DEFAULT,
   VEO_VIDEO_RESOLUTION_DEFAULT,
+  chooseSupportedVeoDuration,
   defaultVideoProviderConfig,
   generateVideo,
   type GeneratedVideoMedia,

@@ -33,8 +33,14 @@ export const sceneComposedVideoStateSchema = z.object({
   sourceVoiceUrl: z.string().url().optional(),
   voiceScriptUsed: z.string().max(1200).optional(),
   onScreenTextUsed: z.string().max(2000).optional(),
+  /** OST layout/typography version used at compose time. Bump → stale. */
+  ostLayoutVersion: z.number().int().positive().optional(),
+  /** OST animation preset used at compose time. */
+  ostAnimationPreset: z.string().min(1).max(64).optional(),
   storageProvider: z.string().min(1).max(64).optional(),
   storageFileId: z.string().min(1).max(256).optional(),
+  /** Content revision at prepare time — blocks stale success attach. */
+  sourceRevision: z.string().min(1).max(128).optional(),
   error: sceneRenderErrorSchema.optional(),
   attempt: z.number().int().nonnegative().optional(),
   requestedAt: z.string().datetime().optional(),

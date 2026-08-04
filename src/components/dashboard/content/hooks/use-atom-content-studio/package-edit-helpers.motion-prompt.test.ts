@@ -6,6 +6,7 @@ import type { SceneCard, YouTubeShortFormatPackage } from "@/brain/content-studi
 import {
   baselineSceneFields,
   buildScenePatches,
+  mergeScenePatchMaps,
   sceneEditsFromPackage,
   sceneFieldsFromScene,
 } from "./package-edit-helpers";
@@ -121,6 +122,25 @@ describe("package-edit-helpers motionPrompt", () => {
       },
     });
     assert.deepEqual(patches.sm_1, { motionPrompt: "New motion" });
+  });
+
+  it("mergeScenePatchMaps keeps prompt fields when linking character", () => {
+    const scenePatches = {
+      sm_1: {
+        visualPrompt: "Plate",
+        narration: "Line",
+        onScreenText: "Title",
+        motionPrompt: "Move",
+        assetType: "video" as const,
+      },
+    };
+    const linkPatches = { sm_1: { characterId: "chr_test" } };
+    const broken = { ...scenePatches, ...linkPatches };
+    assert.equal((broken.sm_1 as { visualPrompt?: string }).visualPrompt, undefined);
+    const merged = mergeScenePatchMaps(scenePatches, linkPatches);
+    assert.equal(merged.sm_1?.visualPrompt, "Plate");
+    assert.equal(merged.sm_1?.narration, "Line");
+    assert.equal(merged.sm_1?.characterId, "chr_test");
   });
 
   it("baselineSceneFields restores generated motionPrompt", () => {

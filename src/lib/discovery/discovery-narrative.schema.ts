@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 
-export const discoveryClassificationSchema = z.enum([
+const discoveryClassificationSchema = z.enum([
   "observed",
   "inferred",
   "recommended",
@@ -13,10 +13,10 @@ export type DiscoveryClassification = z.infer<
   typeof discoveryClassificationSchema
 >;
 
-export const discoveryConfidenceSchema = z.enum(["high", "medium", "low"]);
+const discoveryConfidenceSchema = z.enum(["high", "medium", "low"]);
 export type DiscoveryConfidence = z.infer<typeof discoveryConfidenceSchema>;
 
-export const discoveryEvidenceRefSchema = z.object({
+const discoveryEvidenceRefSchema = z.object({
   field: z.string().min(1),
   sourceUrl: z.string().min(1),
   evidenceType: discoveryClassificationSchema,
@@ -31,13 +31,12 @@ export type DiscoveryEvidenceRef = z.infer<typeof discoveryEvidenceRefSchema>;
  * the row copy deterministically. Never affects `text`, `classification`, or
  * `evidence`.
  */
-export const discoveryDisplayCopySchema = z.object({
+const discoveryDisplayCopySchema = z.object({
   title: z.string().min(1).max(80),
   summary: z.string().min(1).max(260),
 });
-export type DiscoveryDisplayCopy = z.infer<typeof discoveryDisplayCopySchema>;
 
-export const discoveryBulletSchema = z.object({
+const discoveryBulletSchema = z.object({
   text: z.string().min(1),
   classification: discoveryClassificationSchema,
   evidence: z.array(discoveryEvidenceRefSchema).min(1),
@@ -45,14 +44,13 @@ export const discoveryBulletSchema = z.object({
 });
 export type DiscoveryBullet = z.infer<typeof discoveryBulletSchema>;
 
-export const discoverySectionIdSchema = z.enum([
+const discoverySectionIdSchema = z.enum([
   "doing-well",
   "win",
   "content-play",
 ]);
-export type DiscoverySectionId = z.infer<typeof discoverySectionIdSchema>;
 
-export const discoverySectionSchema = z.object({
+const discoverySectionSchema = z.object({
   id: discoverySectionIdSchema,
   label: z.string().min(1),
   subheading: z.string().min(1),
@@ -64,7 +62,7 @@ export const discoverySectionSchema = z.object({
 });
 export type DiscoverySection = z.infer<typeof discoverySectionSchema>;
 
-export const cadenceLevelSchema = z.enum([
+const cadenceLevelSchema = z.enum([
   "light",
   "consistent",
   "active",
@@ -72,7 +70,7 @@ export const cadenceLevelSchema = z.enum([
 ]);
 export type CadenceLevel = z.infer<typeof cadenceLevelSchema>;
 
-export const cadenceRecommendationSchema = z.object({
+const cadenceRecommendationSchema = z.object({
   level: cadenceLevelSchema,
   label: z.string().min(1),
   postsPerWeekRange: z.tuple([z.number().int().positive(), z.number().int().positive()]),
@@ -82,18 +80,15 @@ export const cadenceRecommendationSchema = z.object({
 });
 export type CadenceRecommendation = z.infer<typeof cadenceRecommendationSchema>;
 
-export const contentUniverseObjectiveSchema = z.enum([
+const contentUniverseObjectiveSchema = z.enum([
   "awareness",
   "education",
   "trust",
   "consideration",
   "conversion",
 ]);
-export type ContentUniverseObjective = z.infer<
-  typeof contentUniverseObjectiveSchema
->;
 
-export const contentUniversePieceSchema = z.object({
+const contentUniversePieceSchema = z.object({
   dayOffset: z.number().int().nonnegative(),
   platform: z.string().min(1),
   format: z.string().min(1),
@@ -102,9 +97,8 @@ export const contentUniversePieceSchema = z.object({
   objective: contentUniverseObjectiveSchema,
   evidenceRefs: z.array(z.string().min(1)).min(1),
 });
-export type ContentUniversePiece = z.infer<typeof contentUniversePieceSchema>;
 
-export const contentUniverseSchema = z.object({
+const contentUniverseSchema = z.object({
   coreTopic: z.string().min(1),
   strategicPurpose: z.string().min(1),
   audienceProblem: z.string().min(1),
@@ -112,7 +106,7 @@ export const contentUniverseSchema = z.object({
 });
 export type ContentUniverse = z.infer<typeof contentUniverseSchema>;
 
-export const contentPillarSchema = z.object({
+const contentPillarSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   description: z.string().min(1),
@@ -120,7 +114,7 @@ export const contentPillarSchema = z.object({
 });
 export type ContentPillar = z.infer<typeof contentPillarSchema>;
 
-export const platformAdaptationSchema = z.object({
+const platformAdaptationSchema = z.object({
   platform: z.string().min(1),
   status: z.enum(["link-detected", "link-not-detected"]),
   sourceUrl: z.string().optional(),
@@ -130,7 +124,7 @@ export const platformAdaptationSchema = z.object({
 });
 export type PlatformAdaptation = z.infer<typeof platformAdaptationSchema>;
 
-export const detectedChannelSchema = z.object({
+const detectedChannelSchema = z.object({
   platform: z.string().min(1),
   status: z.enum(["link-detected", "link-not-detected"]),
   sourceUrl: z.string().optional(),

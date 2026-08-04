@@ -8,21 +8,20 @@ import type {
 } from "@/brain/content-studio/schemas/format-package";
 import type { NormalizedRenderResult } from "@/brain/render";
 
-import { hashSceneRenderSource } from "../compose-effective-image-prompt";
 import { mapRendererResultToSceneRender } from "../map-renderer-result-to-scene-render";
 import {
   SHORT_RENDER_ERROR_CODES,
   SHORT_RENDER_ERROR_MESSAGES,
   type ShortRenderErrorCode,
 } from "../render-errors";
+import { currentImageSourceRevision } from "../scene-source-revision";
 import type { SceneRenderState } from "../scene-render-state";
 import { formatPackageToYouTubeShortDraft } from "../to-youtube-short-draft";
 
+import { StalePackagePersistError } from "../persist-short-package";
+
 import { fail } from "./fail";
-import {
-  persistShortPackage,
-  withSceneRender,
-} from "./persist-scene-render";
+import { persistSceneRender } from "./persist-scene-render";
 import type { PreparedSceneRender } from "./prepare-scene-render";
 import type { RenderSavedSceneImageResult } from "./types";
 
@@ -70,10 +69,7 @@ export async function applyStaleOrFinal(args: {
   if (!currentScene) {
     return fail(SHORT_RENDER_ERROR_CODES.SCENE_NOT_FOUND, { bundle });
   }
-  const currentRevision = hashSceneRenderSource({
-    visualPrompt: currentScene.visualPrompt,
-    assetType: currentScene.assetType ?? "image",
-  });
+  const currentRevision = currentImageSourceRevision(currentScene, shortPkg);
   if (currentRevision !== sourceRevision) {
     const stale: SceneRenderState = {
       status: "failed",
@@ -112,11 +108,15 @@ export async function applyStaleOrFinal(args: {
       currentScene.render?.status === "running" ||
       currentScene.render?.status === "queued";
     if (stillOurs) {
-      shortPkg = withSceneRender(shortPkg, sceneId, stale);
       try {
-        bundle = await persistShortPackage(bundle, shortPkg);
+        ({ bundle, shortPkg } = await persistSceneRender(
+          bundle,
+          shortPkg,
+          sceneId,
+          stale
+        ));
       } catch {
-        /* best-effort */
+        /* best-effort — including clean-slate stale package */
       }
     }
     return fail(SHORT_RENDER_ERROR_CODES.STALE_SCENE_REVISION, {
@@ -138,10 +138,21 @@ export async function applyStaleOrFinal(args: {
     startedAt: running.startedAt,
   });
 
-  shortPkg = withSceneRender(shortPkg, sceneId, finalRender);
   try {
-    bundle = await persistShortPackage(bundle, shortPkg);
-  } catch {
+    ({ bundle, shortPkg } = await persistSceneRender(
+      bundle,
+      shortPkg,
+      sceneId,
+      finalRender
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return fail(SHORT_RENDER_ERROR_CODES.STALE_SCENE_REVISION, {
+        bundle,
+        render: finalRender,
+        message: err.message,
+      });
+    }
     return fail(SHORT_RENDER_ERROR_CODES.BUNDLE_PERSISTENCE_FAILED, {
       bundle,
       render: finalRender,

@@ -91,6 +91,9 @@ function AtomDeepLinkStudio({ atomId }: { atomId: string }) {
       onSceneNarrationChange={(v) =>
         atomStudio.setSceneEditField("narration", v)
       }
+      onSceneVoiceDirectionChange={(v) =>
+        atomStudio.setSceneEditField("voiceDirection", v)
+      }
       onSceneOnScreenTextChange={(v) =>
         atomStudio.setSceneEditField("onScreenText", v)
       }
@@ -102,11 +105,19 @@ function AtomDeepLinkStudio({ atomId }: { atomId: string }) {
       }
       onResetScene={atomStudio.resetSelectedScene}
       onRemoveScene={atomStudio.removeSelectedScene}
+      onClearScene={atomStudio.clearSelectedScene}
       onAddScene={atomStudio.addScene}
+      onResetStudioCleanSlate={atomStudio.resetStudioCleanSlate}
       globalVisualStyle={atomStudio.edits.globalVisualStyle}
       onGlobalVisualStyleChange={(v) =>
         atomStudio.setEditField("globalVisualStyle", v)
       }
+      primaryCharacter={atomStudio.edits.primaryCharacter}
+      onPrimaryCharacterChange={atomStudio.setPrimaryCharacter}
+      onSceneCharacterLinkChange={(v) =>
+        atomStudio.setSceneEditField("characterId", v)
+      }
+      onSaveCharacter={atomStudio.saveCharacter}
       onPastePromptFill={atomStudio.ingestScenePrompt}
       onStartFromGenerated={atomStudio.startFromGeneratedScene}
       onValidateImageRender={atomStudio.validateImageRender}

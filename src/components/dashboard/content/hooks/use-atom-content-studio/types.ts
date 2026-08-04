@@ -8,13 +8,28 @@ export type StudioPromptMode = "generated" | "manual";
 
 export type SceneAssetType = "image" | "video";
 
+export type PrimaryCharacterDraft = {
+  id: string;
+  name: string;
+  identityPrompt: string;
+  continuityPrompt: string;
+  referenceImageUrl: string;
+  referenceAssetRef: string;
+  status: "draft" | "locked";
+  updatedAt: string;
+};
+
 export type SceneEditFields = {
   visualPrompt: string;
   narration: string;
+  /** TTS delivery notes — not spoken. */
+  voiceDirection: string;
   onScreenText: string;
   /** Durable Veo action instructions — used when assetType is video. */
   motionPrompt: string;
   assetType: SceneAssetType;
+  /** Link to Short-level primaryCharacter.id when set. */
+  characterId: string;
 };
 
 export type AtomLoadState =
@@ -41,12 +56,24 @@ export type BundleState =
     }
   | { status: "error"; error: string };
 
-/** Package-level durable-edit fields (Short Manual includes globalVisualStyle). */
+/** Package-level durable-edit fields (Short Manual includes globalVisualStyle + character). */
 export type FormatEdits = {
   imagePrompt: string;
   voiceoverPrompt: string;
   script: string;
   globalVisualStyle: string;
+  primaryCharacter: PrimaryCharacterDraft;
+};
+
+export const EMPTY_CHARACTER: PrimaryCharacterDraft = {
+  id: "",
+  name: "",
+  identityPrompt: "",
+  continuityPrompt: "",
+  referenceImageUrl: "",
+  referenceAssetRef: "",
+  status: "draft",
+  updatedAt: "",
 };
 
 export const EMPTY_EDITS: FormatEdits = {
@@ -54,12 +81,15 @@ export const EMPTY_EDITS: FormatEdits = {
   voiceoverPrompt: "",
   script: "",
   globalVisualStyle: "",
+  primaryCharacter: { ...EMPTY_CHARACTER },
 };
 
 export const EMPTY_SCENE: SceneEditFields = {
   visualPrompt: "",
   narration: "",
+  voiceDirection: "",
   onScreenText: "",
   motionPrompt: "",
   assetType: "image",
+  characterId: "",
 };

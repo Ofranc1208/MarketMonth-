@@ -1,24 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardPaste, ImageIcon, Mic, Type } from "lucide-react";
+import { ClipboardPaste } from "lucide-react";
 
-import {
-  SCENE_NARRATION_MAX_CHARS,
-  SCENE_ON_SCREEN_TEXT_MAX_CHARS,
-  SCENE_VISUAL_PROMPT_MAX_CHARS,
-  type ContentFormatPackage,
-} from "@/brain/content-studio";
+import type { ContentFormatPackage } from "@/brain/content-studio";
 import { Button } from "@/components/ui/button";
 
 import type {
+  PrimaryCharacterDraft,
   SceneAssetType,
   SceneEditFields,
 } from "../../hooks/use-atom-content-studio";
-import type { FullGenerateProgress } from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
+import type {
+  FullGenerateProgress,
+  SceneIngestResult,
+} from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
 import { PastePromptSheet } from "./paste-prompt-sheet";
-import { PromptCard } from "./prompt-card";
+
+import { PromptFieldAccordion } from "./prompt-field-accordion";
 import { SceneAssetPanel } from "./scene-asset-panel";
+import { SceneCharacterLink } from "./scene-character-link";
 
 type SceneEditorProps = {
   pkg: ContentFormatPackage;
@@ -37,7 +38,7 @@ type SceneEditorProps = {
   saveLabel?: string;
   onSave?: () => void | Promise<void>;
   onResetFormat?: () => void | Promise<void>;
-  onPastePromptFill?: (prompt: string) => Promise<boolean>;
+  onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
@@ -49,10 +50,14 @@ type SceneEditorProps = {
   fullGenerateProgress?: FullGenerateProgress | null;
   onSceneVisualPromptChange: (v: string) => void;
   onSceneNarrationChange: (v: string) => void;
+  onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onResetScene?: () => void | Promise<void>;
+  /** Short-level character profile, for the per-scene presence control. */
+  primaryCharacter?: PrimaryCharacterDraft;
+  onSceneCharacterLinkChange?: (characterId: string) => void;
 };
 
 export function SceneEditor({
@@ -83,12 +88,16 @@ export function SceneEditor({
   fullGenerateProgress = null,
   onSceneVisualPromptChange,
   onSceneNarrationChange,
+  onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
+  primaryCharacter,
+  onSceneCharacterLinkChange,
 }: SceneEditorProps) {
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const selectedScene = pkg.scenes.find((s) => s.id === selectedSceneId);
   const sceneIndex = selectedScene ? selectedScene.order + 1 : null;
   const sceneCount = pkg.scenes.length;
@@ -182,36 +191,37 @@ export function SceneEditor({
             : "mt-1.5 space-y-1.5 border-t border-border/50 pt-1.5"
         }
       >
-        <PromptCard
-          title="Visual Prompt"
-          icon={<ImageIcon className="h-3 w-3" aria-hidden />}
-          value={sceneEdits.visualPrompt}
-          onChange={onSceneVisualPromptChange}
-          maxHint={SCENE_VISUAL_PROMPT_MAX_CHARS}
-          copyTestId="studio-copy-scene-visual"
-          readOnly={fieldsReadOnly}
-          compact
+        <PromptFieldAccordion
+          sceneEdits={sceneEdits}
+          fieldsReadOnly={fieldsReadOnly}
+          onSceneVisualPromptChange={onSceneVisualPromptChange}
+          onSceneNarrationChange={onSceneNarrationChange}
+          onSceneVoiceDirectionChange={onSceneVoiceDirectionChange}
+          onSceneOnScreenTextChange={onSceneOnScreenTextChange}
+          onSceneMotionPromptChange={onSceneMotionPromptChange}
+          savedSnapshot={
+            selectedScene
+              ? {
+                  visualPrompt: selectedScene.visualPrompt,
+                  narration: selectedScene.narration,
+                  voiceDirection: selectedScene.voiceDirection ?? "",
+                  onScreenText: selectedScene.onScreenText ?? "",
+                  motionPrompt: selectedScene.motionPrompt ?? "",
+                  assetType: selectedScene.assetType ?? "image",
+                  characterId: selectedScene.characterId ?? "",
+                }
+              : null
+          }
         />
-        <PromptCard
-          title="Narration"
-          icon={<Mic className="h-3 w-3" aria-hidden />}
-          value={sceneEdits.narration}
-          onChange={onSceneNarrationChange}
-          maxHint={SCENE_NARRATION_MAX_CHARS}
-          copyTestId="studio-copy-scene-narration"
-          readOnly={fieldsReadOnly}
-          compact
-        />
-        <PromptCard
-          title="On-Screen Text"
-          icon={<Type className="h-3 w-3" aria-hidden />}
-          value={sceneEdits.onScreenText}
-          onChange={onSceneOnScreenTextChange}
-          maxHint={SCENE_ON_SCREEN_TEXT_MAX_CHARS}
-          copyTestId="studio-copy-scene-onscreen"
-          readOnly={fieldsReadOnly}
-          compact
-        />
+
+        {onSceneCharacterLinkChange ? (
+          <SceneCharacterLink
+            character={primaryCharacter}
+            linkedId={sceneEdits.characterId}
+            disabled={fieldsReadOnly}
+            onChange={onSceneCharacterLinkChange}
+          />
+        ) : null}
 
         {showAssetWorkflow && onSave && onResetFormat ? (
           <SceneAssetPanel
@@ -243,11 +253,11 @@ export function SceneEditor({
             className="flex items-center justify-between gap-2 text-xs"
             data-testid="studio-scene-asset-type"
           >
-            <span className="text-text-muted">Asset Type</span>
+            <span className="text-text-muted">Scene Visual</span>
             <div
               className="studio-prompt-mode"
               role="group"
-              aria-label="Asset type"
+              aria-label="Scene visual"
             >
               <button
                 type="button"
@@ -260,7 +270,7 @@ export function SceneEditor({
                 onClick={() => onSceneAssetTypeChange("image")}
                 data-testid="studio-scene-asset-image"
               >
-                Image
+                Still image
               </button>
               <button
                 type="button"
@@ -273,7 +283,7 @@ export function SceneEditor({
                 onClick={() => onSceneAssetTypeChange("video")}
                 data-testid="studio-scene-asset-video"
               >
-                Video
+                Motion video
               </button>
             </div>
           </div>
@@ -283,13 +293,26 @@ export function SceneEditor({
       {onPastePromptFill ? (
         <PastePromptSheet
           open={pasteOpen}
-          onOpenChange={setPasteOpen}
+          onOpenChange={(next) => {
+            setPasteOpen(next);
+            if (!next) setPasteNotice(null);
+          }}
           sceneLabel={sceneLabel}
           busy={ingestBusy}
           error={ingestError}
+          notice={pasteNotice}
           onFillScene={async (prompt) => {
-            const ok = await onPastePromptFill(prompt);
-            if (ok) setPasteOpen(false);
+            setPasteNotice(null);
+            const result = await onPastePromptFill(prompt);
+            // Notices stay on screen — the fields are filled either way, so the
+            // user closes the sheet once they have read it.
+            if (result.ok && result.notice) {
+              setPasteNotice(result.notice);
+              return;
+            }
+            if (result.ok) setPasteOpen(false);
+            // Failures: hook returns concrete error and sets ingestError —
+            // do not invent a fallback from stale React error state.
           }}
         />
       ) : null}

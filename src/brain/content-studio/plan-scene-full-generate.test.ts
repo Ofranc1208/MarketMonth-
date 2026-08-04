@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { composeEffectiveVeoPrompt } from "./compose-effective-veo-prompt";
+import {
+  OST_DEFAULT_ANIMATION_PRESET,
+  OST_LAYOUT_VERSION,
+} from "./on-screen-text-layout-metrics";
 import { planSceneFullGenerate } from "./plan-scene-full-generate";
 import type { SceneCard } from "./schemas/format-package";
 
@@ -9,6 +13,7 @@ const baseTarget = {
   visualPrompt: "Still plate prompt",
   narration: "Hook line for voice.",
   onScreenText: "TITLE\nSupport",
+  voiceDirection: "Curious wellness presenter energy.",
   motionPrompt: "She lifts the glass and drinks.",
   assetType: "video" as const,
 };
@@ -65,6 +70,7 @@ describe("planSceneFullGenerate", () => {
           status: "succeeded",
           assetUrl: voiceUrl,
           scriptUsed: baseTarget.narration,
+          voiceDirectionUsed: baseTarget.voiceDirection,
         },
         video: {
           status: "succeeded",
@@ -80,6 +86,8 @@ describe("planSceneFullGenerate", () => {
           sourceVoiceUrl: voiceUrl,
           sourceVisualUrl: motion,
           sourceImageUrl: still,
+          ostLayoutVersion: OST_LAYOUT_VERSION,
+          ostAnimationPreset: OST_DEFAULT_ANIMATION_PRESET,
         },
       }),
       target: baseTarget,
@@ -115,6 +123,7 @@ describe("planSceneFullGenerate", () => {
           status: "succeeded",
           assetUrl: voiceUrl,
           scriptUsed: baseTarget.narration,
+          voiceDirectionUsed: baseTarget.voiceDirection,
         },
         video: {
           status: "succeeded",
@@ -162,6 +171,7 @@ describe("planSceneFullGenerate", () => {
           status: "succeeded",
           assetUrl: voiceUrl,
           scriptUsed: baseTarget.narration,
+          voiceDirectionUsed: baseTarget.voiceDirection,
         },
         video: {
           status: "succeeded",
@@ -202,6 +212,7 @@ describe("planSceneFullGenerate", () => {
           status: "succeeded",
           assetUrl: "https://cdn.example.com/voice.wav",
           scriptUsed: baseTarget.narration,
+          voiceDirectionUsed: baseTarget.voiceDirection,
         },
       }),
       target: { ...baseTarget, visualPrompt: "Changed still essay" },

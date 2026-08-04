@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 
-import { MARKETING_TOPIC_HREF } from "@/components/dashboard/dashboard-home/phase-query";
+import { MARKETING_TOPIC_HREF } from "@/lib/routes/dashboard";
 import { useDevWorkspace } from "@/lib/dev/use-dev-workspace";
 import { cn } from "@/lib/utils";
 import { PRODUCT_IDENTITY } from "@/seo/config/product-identity";

@@ -2,8 +2,6 @@
 
 import { Video } from "lucide-react";
 
-import { SCENE_MOTION_PROMPT_MAX_CHARS } from "@/brain/content-studio";
-
 import type { SceneAssetType, SceneEditFields } from "../../../hooks/use-atom-content-studio";
 import type { AssetActionState } from "./asset-action-state";
 import { StatusBadge } from "./status-badge";
@@ -30,13 +28,11 @@ export function StillTypeSection({
   renderMessage,
   state,
   onSceneAssetTypeChange,
-  onSceneMotionPromptChange,
   onValidateImageRender,
   onGenerateSceneVideo,
   onClearSceneVideo,
 }: StillTypeSectionProps) {
   const {
-    motionPrompt,
     showMotionPrompt,
     durableDryRunOk,
     durableFailed,
@@ -53,6 +49,7 @@ export function StillTypeSection({
     videoDisabled,
     videoDisabledReason,
     videoLabel,
+    videoStatus,
     hasVideoClip,
     videoBusy,
     durableVideo,
@@ -64,15 +61,15 @@ export function StillTypeSection({
       data-testid="studio-scene-asset-type"
     >
       <div className="studio-asset-panel__row-label">
-        <p className="studio-asset-panel__section-label">Asset Type</p>
+        <p className="studio-asset-panel__section-label">Scene Visual</p>
         <p className="studio-asset-panel__helper studio-asset-panel__helper--inline">
-          Source format for this scene
+          Visual treatment for this scene
         </p>
       </div>
       <div
         className="studio-asset-type"
         role="group"
-        aria-label="Asset type"
+        aria-label="Scene visual"
       >
         <button
           type="button"
@@ -83,7 +80,7 @@ export function StillTypeSection({
           onClick={() => onSceneAssetTypeChange("image")}
           data-testid="studio-scene-asset-image"
         >
-          Image
+          Still image
         </button>
         <button
           type="button"
@@ -94,59 +91,40 @@ export function StillTypeSection({
           onClick={() => onSceneAssetTypeChange("video")}
           data-testid="studio-scene-asset-video"
         >
-          Video
+          Motion video
         </button>
       </div>
+      <p
+        className="studio-asset-panel__hint"
+        data-testid="studio-asset-type-mode-hint"
+      >
+        {sceneEdits.assetType === "image"
+          ? "Still image: one image + voice → final MP4. No motion video."
+          : "Motion video: animates the current scene image, then adds voice + on-screen text."}
+      </p>
 
       {showMotionPrompt ? (
         <>
-          <div
-            className="studio-asset-motion"
-            data-testid="studio-motion-prompt"
-          >
-            <div className="studio-asset-panel__row-label">
-              <p className="studio-asset-panel__section-label">
-                Motion Prompt
-              </p>
-              <p className="studio-asset-panel__helper studio-asset-panel__helper--inline">
-                {motionPrompt.length}/{SCENE_MOTION_PROMPT_MAX_CHARS}
-              </p>
-            </div>
-            <textarea
-              className="studio-prompt-card__field"
-              value={motionPrompt}
-              maxLength={SCENE_MOTION_PROMPT_MAX_CHARS}
-              readOnly={fieldsReadOnly}
-              disabled={fieldsReadOnly}
-              placeholder="Describe what the subject does during this video…"
-              rows={5}
-              aria-label="Motion Prompt"
-              data-testid="studio-motion-prompt-field"
-              onChange={(e) => onSceneMotionPromptChange(e.target.value)}
-            />
-            <p className="studio-asset-panel__helper">
-              Describe movement and action only. The Visual Prompt controls
-              the subject, room, lighting, and composition.
-            </p>
-          </div>
-
           <div
             className="studio-asset-inline studio-asset-inline--veo"
             data-testid="studio-source-video-block"
           >
             <span className="studio-asset-inline__label">
               <Video className="h-3 w-3" aria-hidden />
-              Generate Video
+              Motion clip
             </span>
-            {videoStale ? (
-              <StatusBadge tone="warning" testId="studio-video-stale-badge">
-                Outdated
-              </StatusBadge>
-            ) : videoSucceeded ? (
-              <StatusBadge tone="success" testId="studio-video-ready-badge">
-                Ready
-              </StatusBadge>
-            ) : null}
+            <StatusBadge
+              tone={videoStatus.tone}
+              testId={
+                videoSucceeded
+                  ? "studio-video-ready-badge"
+                  : videoStale
+                    ? "studio-video-stale-badge"
+                    : "studio-video-status-badge"
+              }
+            >
+              {videoStatus.label}
+            </StatusBadge>
             <button
               type="button"
               className="studio-asset-btn studio-asset-btn--compact"

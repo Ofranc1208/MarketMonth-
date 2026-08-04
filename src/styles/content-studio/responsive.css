@@ -1,0 +1,80 @@
+@media (min-width: 1024px) {
+  /* Two-row header: brand | actions, then full-width centered platforms */
+  .studio-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .studio-header__brand {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .studio-header__actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    flex-wrap: nowrap;
+  }
+
+  .studio-header__platforms {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    width: 100%;
+  }
+
+  .studio-platforms {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .studio-workspace {
+    grid-template-columns: minmax(var(--studio-rail-min), var(--studio-rail-max))
+      minmax(0, 1fr);
+  }
+}
+
+/* Container: densify when short; larger preview band when shell is tall */
+@container studio (max-height: 620px) {
+  .studio-preview-band {
+    max-height: 50%;
+    flex-basis: 11rem;
+  }
+}
+
+@container studio (max-height: 520px) {
+  .studio-preview-band {
+    max-height: 48%;
+    flex-basis: 9.5rem;
+  }
+}
+
+@container studio (min-height: 720px) {
+  .studio-preview-band {
+    max-height: 58%;
+  }
+}
+
+@container storyboard (min-width: 520px) {
+  .studio-storyboard[data-format="video"] {
+    --studio-scene-card-w: clamp(10rem, 24cqi, 15rem);
+  }
+
+  .studio-storyboard[data-format="short"] {
+    --studio-scene-card-w: clamp(4.9rem, 11cqi, 6.8rem);
+  }
+}
+
+@container storyboard (min-width: 780px) {
+  .studio-storyboard[data-format="video"] {
+    --studio-scene-card-w: clamp(11rem, 22cqi, 16rem);
+  }
+
+  .studio-storyboard[data-format="short"] {
+    --studio-scene-card-w: clamp(5.1rem, 10.2cqi, 7.2rem);
+  }
+}
+

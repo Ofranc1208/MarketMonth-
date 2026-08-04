@@ -148,7 +148,7 @@ export function compileAtomSkeleton(envelope: AtomBuildEnvelope): ContentAtom {
     takeaway: thin ? "" : clamp(payoff, 400),
   };
 
-  const module: NarrativeModule = {
+  const narrativeModule: NarrativeModule = {
     keyQuestion: clamp(direction.questionAnswered || "", 400),
     supportingPoints: evidence.slice(0, 4).map((e) => ({
       point: clamp(e.summary, 400),
@@ -175,7 +175,7 @@ export function compileAtomSkeleton(envelope: AtomBuildEnvelope): ContentAtom {
   };
 
   const narrativeModules: ContentAtom["narrativeModules"] = {
-    [direction.angle]: module,
+    [direction.angle]: narrativeModule,
   };
 
   const lineage = {

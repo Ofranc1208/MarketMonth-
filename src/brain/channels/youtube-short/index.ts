@@ -24,6 +24,9 @@ export {
   YOUTUBE_SHORT_SCENE_INGEST_JSON_SCHEMA,
   YOUTUBE_SHORT_SCENE_COUNT_MIN,
   YOUTUBE_SHORT_SCENE_COUNT_MAX,
+  PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS,
+  PRIMARY_CHARACTER_IDENTITY_MAX_CHARS,
+  PRIMARY_CHARACTER_NAME_MAX_CHARS,
   SCENE_MOTION_PROMPT_MAX_CHARS,
   SCENE_NARRATION_MAX_CHARS,
   SCENE_ON_SCREEN_TEXT_MAX_CHARS,
@@ -34,6 +37,7 @@ export {
   youtubeShortGeneratedBaselineSchema,
   youtubeShortSceneAssetTypeSchema,
   youtubeShortDraftProvenanceSchema,
+  primaryCharacterSchema,
   type YouTubeShortDraft,
   type YouTubeShortDraftScene,
   type YouTubeShortDurableEdits,
@@ -44,6 +48,7 @@ export {
   type YouTubeShortGeneratedBaseline,
   type YouTubeShortSceneAssetType,
   type YouTubeShortDraftProvenance,
+  type PrimaryCharacter,
 } from "./youtube-short-draft";
 export {
   channelPackageToYouTubeShortDraft,
@@ -56,6 +61,7 @@ export {
   mergeDurableEdits,
   addShortScene,
   applyShortSceneStructureAction,
+  clearShortScene,
   composeEffectiveImagePrompt,
   composeShortSceneEffectiveImagePrompt,
   createEmptySceneCard,
@@ -112,3 +118,8 @@ export {
   type ShortRenderErrorCode,
   type ShortRenderInput,
 } from "./youtube-short-service";
+export {
+  CLEAN_SLATE_SHELL_PLACEHOLDER,
+  nextStudioGeneration,
+  resetShortPackageToCleanSlate,
+} from "./reset-clean-slate";

@@ -5,8 +5,10 @@ import type { ContentFormatId } from "@/brain/content-studio";
 import {
   addSceneAction,
   applySceneCountAction,
+  clearSelectedSceneAction,
   removeSelectedSceneAction,
   resetSelectedSceneAction,
+  resetStudioCleanSlateAction,
 } from "../studio-scene-actions";
 
 import type { StudioEditActionsDeps } from "./types";
@@ -18,8 +20,14 @@ type SceneStructureDeps = Pick<
   | "applyReadyBundle"
   | "setSaveLabel"
   | "setPromptModeState"
+  | "setIngestBusy"
+  | "setIngestError"
+  | "clearRenderBusy"
+  | "setRenderMessage"
+  | "setRenderError"
 > & {
   formatId: ContentFormatId;
+  clearFullGenerateProgress: () => void;
 };
 
 export function useSceneStructureActions({
@@ -28,6 +36,12 @@ export function useSceneStructureActions({
   applyReadyBundle,
   setSaveLabel,
   setPromptModeState,
+  setIngestBusy,
+  setIngestError,
+  clearRenderBusy,
+  setRenderMessage,
+  setRenderError,
+  clearFullGenerateProgress,
   formatId,
 }: SceneStructureDeps) {
   const resetSelectedScene = useCallback(
@@ -109,10 +123,66 @@ export function useSceneStructureActions({
     ]
   );
 
+  const clearSelectedScene = useCallback(
+    () =>
+      clearSelectedSceneAction({
+        atomState,
+        selectedSceneId,
+        applyReadyBundle,
+        setSaveLabel,
+        setPromptModeState,
+      }),
+    [
+      applyReadyBundle,
+      atomState,
+      selectedSceneId,
+      setPromptModeState,
+      setSaveLabel,
+    ]
+  );
+
+  const clearStudioEphemeral = useCallback(() => {
+    clearRenderBusy();
+    setRenderError(null);
+    setRenderMessage(null);
+    setIngestBusy(false);
+    setIngestError(null);
+    clearFullGenerateProgress();
+  }, [
+    clearFullGenerateProgress,
+    clearRenderBusy,
+    setIngestBusy,
+    setIngestError,
+    setRenderError,
+    setRenderMessage,
+  ]);
+
+  const resetStudioCleanSlate = useCallback(
+    () =>
+      resetStudioCleanSlateAction({
+        atomState,
+        selectedSceneId,
+        applyReadyBundle,
+        setSaveLabel,
+        setPromptModeState,
+        clearStudioEphemeral,
+      }),
+    [
+      applyReadyBundle,
+      atomState,
+      clearStudioEphemeral,
+      selectedSceneId,
+      setPromptModeState,
+      setSaveLabel,
+    ]
+  );
+
   return {
     resetSelectedScene,
     applySceneCount,
     addScene,
     removeSelectedScene,
+    clearSelectedScene,
+    resetStudioCleanSlate,
   };
 }

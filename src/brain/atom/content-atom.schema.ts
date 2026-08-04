@@ -6,14 +6,14 @@ export const CONTENT_ATOM_SCHEMA_VERSION = "content-atom-v2" as const;
 export const ATOM_POLICY_VERSION = "atom-policy-v2" as const;
 export const ATOM_PROMPT_VERSION = "content-atom-generate-v4" as const;
 
-export const hookFamilySchema = z.enum([
+const hookFamilySchema = z.enum([
   "belief_challenge",
   "curiosity_gap",
   "contrast",
   "progression",
 ]);
 
-export const creativeModeSchema = z.enum([
+const creativeModeSchema = z.enum([
   "story",
   "demonstration",
   "comparison",
@@ -23,7 +23,7 @@ export const creativeModeSchema = z.enum([
   "case_study",
 ]);
 
-export const buildStatusSchema = z.enum([
+const buildStatusSchema = z.enum([
   "draft",
   "complete",
   "limited",
@@ -31,7 +31,7 @@ export const buildStatusSchema = z.enum([
   "invalid",
 ]);
 
-export const approvalStatusSchema = z.enum([
+const approvalStatusSchema = z.enum([
   "unreviewed",
   "approved",
   "changes_requested",
@@ -39,20 +39,20 @@ export const approvalStatusSchema = z.enum([
   "locked",
 ]);
 
-export const ledgerClaimTypeSchema = z.enum([
+const ledgerClaimTypeSchema = z.enum([
   "observed",
   "inferred",
   "recommended",
 ]);
 
-export const centralClaimTypeSchema = z.enum([
+const centralClaimTypeSchema = z.enum([
   "observed",
   "inferred",
   "recommended",
   "opinion",
 ]);
 
-export const atomLineageSchema = z.object({
+const atomLineageSchema = z.object({
   companyId: z.string().min(1).max(200),
   generationId: z.string().min(1).max(64).optional(),
   selectedDirectionId: z.string().min(1).max(64),
@@ -73,7 +73,7 @@ export const atomLineageSchema = z.object({
   createdBy: z.enum(["deterministic", "model_assisted"]).optional(),
 });
 
-export const hookStrategySchema = z.object({
+const hookStrategySchema = z.object({
   family: hookFamilySchema,
   planted_question: z.string().min(1).max(280),
   withheld_information: z.string().max(200).optional(),
@@ -81,21 +81,21 @@ export const hookStrategySchema = z.object({
   opening_intent: z.string().min(1).max(400),
 });
 
-export const centralClaimSchema = z.object({
+const centralClaimSchema = z.object({
   claim_id: z.string().min(1).max(64),
   meaning: z.string().min(1).max(400),
   canonical_wording: z.string().min(1).max(400),
   claim_type: centralClaimTypeSchema,
 });
 
-export const supportingProofSchema = z.object({
+const supportingProofSchema = z.object({
   proof_id: z.string().min(1).max(64),
   meaning: z.string().min(1).max(400),
   /** Must be a real Brand Core proof_id (never a URL / source_ref). */
   evidence_id: z.string().min(1).max(64),
 });
 
-export const atomKernelSchema = z.object({
+const atomKernelSchema = z.object({
   audience_state: z.string().min(1).max(400),
   audience_problem: z.string().min(1).max(600),
   why_problem_exists: z.string().max(800),
@@ -112,23 +112,23 @@ export const atomKernelSchema = z.object({
   hook_strategy: hookStrategySchema,
 });
 
-export const supportingPointSchema = z.object({
+const supportingPointSchema = z.object({
   point: z.string().max(400),
   explanation: z.string().max(800),
   evidence_id: z.string().max(64),
 });
 
-export const distinctionSchema = z.object({
+const distinctionSchema = z.object({
   thisIs: z.string().max(400),
   thisIsNot: z.string().max(400),
 });
 
-export const misunderstandingSchema = z.object({
+const misunderstandingSchema = z.object({
   misunderstanding: z.string().max(400),
   correction: z.string().max(400),
 });
 
-export const canonicalNarrativeSpineSchema = z.object({
+const canonicalNarrativeSpineSchema = z.object({
   triggerConcept: z.string().max(400),
   setup: z.string().max(800),
   problem: z.string().max(800),
@@ -139,7 +139,7 @@ export const canonicalNarrativeSpineSchema = z.object({
 });
 
 /** Typed narrative modules per brief 7.3 — empty strings allowed on thin path. */
-export const narrativeModuleSchema = z.object({
+const narrativeModuleSchema = z.object({
   keyQuestion: z.string().max(400),
   supportingPoints: z.array(supportingPointSchema).max(12),
   importantDistinctions: z.array(distinctionSchema).max(8),
@@ -151,9 +151,9 @@ export const narrativeModuleSchema = z.object({
   canonicalNarrativeSpine: canonicalNarrativeSpineSchema,
 });
 
-export const narrativeModulesSchema = z.record(z.string(), narrativeModuleSchema);
+const narrativeModulesSchema = z.record(z.string(), narrativeModuleSchema);
 
-export const engagementStrategySchema = z.object({
+const engagementStrategySchema = z.object({
   internalAudienceTrigger: z.string().max(400),
   externalTriggerConcept: z.string().max(400),
   desiredConsumptionAction: z.string().max(280),
@@ -170,7 +170,7 @@ export const engagementStrategySchema = z.object({
 });
 
 /** Presentation fields stay flat (live consumers); strategy is nested and locked. */
-export const engagementBlueprintSchema = z.object({
+const engagementBlueprintSchema = z.object({
   creative_mode: creativeModeSchema,
   visual_concept: z.string().min(1).max(400),
   opening_device: z.string().max(280).optional(),
@@ -178,7 +178,7 @@ export const engagementBlueprintSchema = z.object({
   strategy: engagementStrategySchema.optional(),
 });
 
-export const atomClaimSchema = z.object({
+const atomClaimSchema = z.object({
   claimId: z.string().min(1).max(64),
   claimRuleId: z.string().max(80).optional(),
   statement: z.string().min(1).max(400),
@@ -191,7 +191,7 @@ export const atomClaimSchema = z.object({
 });
 
 /** Brief 7.5 claim ledger container. */
-export const claimLedgerSchema = z.object({
+const claimLedgerSchema = z.object({
   claims: z.array(atomClaimSchema).max(24),
   evidenceRefs: z.array(z.string().max(64)).max(32).default([]),
   missingInformation: z.array(z.string().max(400)).max(24).default([]),
@@ -200,10 +200,7 @@ export const claimLedgerSchema = z.object({
   mustNotImply: z.array(z.string().max(400)).max(24).default([]),
 });
 
-/** @deprecated transitional alias — prefer atomClaimSchema */
-export const claimLedgerEntrySchema = atomClaimSchema;
-
-export const distributionContractSchema = z.object({
+const distributionContractSchema = z.object({
   intended_channels: z.array(z.string().max(64)).max(8).default([]),
   channel_neutrality: z.boolean().default(true),
   notes: z.string().max(400).optional(),
@@ -216,7 +213,7 @@ export const distributionContractSchema = z.object({
   ctaBoundaries: z.array(z.string().max(280)).max(12).default([]),
 });
 
-export const atomSafetySchema = z.object({
+const atomSafetySchema = z.object({
   banned_claims: z.array(z.string()).default([]),
   required_qualifiers: z.array(z.string()).default([]),
   compliance_flags: z.array(z.string()).default([]),

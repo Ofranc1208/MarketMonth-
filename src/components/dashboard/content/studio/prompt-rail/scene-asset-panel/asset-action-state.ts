@@ -61,6 +61,8 @@ export type AssetActionState = {
   videoDisabledReason: string | null;
   videoDisabled: boolean;
   videoLabel: string;
+  videoStatus: StatusBadgeState;
+  hideStaleComposeError: boolean;
   durableVideo:
     | (ContentFormatPackage["scenes"][number] extends infer S
         ? S extends { video?: infer V }
@@ -117,12 +119,33 @@ export function computeAssetActionState({
   onComposeSceneMp4,
   onGenerateCompleteScene,
 }: ComputeAssetActionStateInput): AssetActionState {
-  const imageBusy = Boolean(renderBusyMap.image || renderBusyMap.full);
-  const voiceBusy = Boolean(renderBusyMap.voice || renderBusyMap.full);
-  const videoBusy = Boolean(renderBusyMap.video || renderBusyMap.full);
-  const composeBusy = Boolean(renderBusyMap.compose || renderBusyMap.full);
   const fullBusy = Boolean(renderBusyMap.full);
-  const anyBusy = renderBusy || imageBusy || voiceBusy || videoBusy || composeBusy;
+  const fullSteps = fullGenerateProgress?.active
+    ? fullGenerateProgress.steps
+    : null;
+  /** During full-generate, busy only for the step that is actually running. */
+  const imageBusy = Boolean(
+    renderBusyMap.image || fullSteps?.image === "running"
+  );
+  const voiceBusy = Boolean(
+    renderBusyMap.voice || fullSteps?.voice === "running"
+  );
+  const videoBusy = Boolean(
+    renderBusyMap.video || fullSteps?.veo === "running"
+  );
+  const composeBusy = Boolean(
+    renderBusyMap.compose || fullSteps?.compose === "running"
+  );
+  const anyBusy =
+    renderBusy ||
+    fullBusy ||
+    imageBusy ||
+    voiceBusy ||
+    videoBusy ||
+    composeBusy;
+  const hideStaleComposeError =
+    Boolean(fullGenerateProgress?.active) &&
+    fullGenerateProgress!.steps.compose !== "error";
 
   const selectedScene = pkg.scenes.find((s) => s.id === selectedSceneId);
   const motionPrompt = sceneEdits.motionPrompt ?? "";
@@ -320,6 +343,22 @@ export function computeAssetActionState({
   })();
 
   const composeStatus = (() => {
+    if (composeBusy) {
+      return { tone: "muted" as const, label: "Composing…" };
+    }
+    if (
+      fullGenerateProgress?.active &&
+      fullGenerateProgress.steps.compose === "pending" &&
+      fullGenerateProgress.steps.veo === "running"
+    ) {
+      return { tone: "neutral" as const, label: "Pending motion…" };
+    }
+    if (
+      fullGenerateProgress?.active &&
+      fullGenerateProgress.steps.compose === "pending"
+    ) {
+      return { tone: "neutral" as const, label: "Pending…" };
+    }
     if (composeStale) {
       return {
         tone: "warning" as const,
@@ -333,18 +372,49 @@ export function computeAssetActionState({
       ) {
         return {
           tone: "success" as const,
-          label: `Ready • ${durableComposed.durationSeconds.toFixed(2)}s`,
+          label: `Final Scene • ${durableComposed.durationSeconds.toFixed(2)}s`,
         };
       }
-      return { tone: "success" as const, label: "Ready" };
+      return { tone: "success" as const, label: "Final Scene ready" };
     }
     if (durableComposed?.status === "stubbed") {
       return { tone: "neutral" as const, label: "Stubbed" };
     }
-    if (durableComposed?.status === "failed") {
+    if (durableComposed?.status === "failed" && !hideStaleComposeError) {
       return { tone: "danger" as const, label: "Failed" };
     }
+    if (durableComposed?.status === "failed" && hideStaleComposeError) {
+      return { tone: "neutral" as const, label: "Previous failure — retrying" };
+    }
     return { tone: "neutral" as const, label: "Not created" };
+  })();
+
+  const videoStatus = (() => {
+    if (videoBusy) {
+      return { tone: "muted" as const, label: "Generating…" };
+    }
+    if (videoStale) {
+      return { tone: "warning" as const, label: "Outdated" };
+    }
+    if (videoSucceeded) {
+      if (
+        durableVideo?.durationSeconds != null &&
+        durableVideo.durationSeconds > 0
+      ) {
+        return {
+          tone: "success" as const,
+          label: `Ready • ${durableVideo.durationSeconds.toFixed(1)}s`,
+        };
+      }
+      return { tone: "success" as const, label: "Ready" };
+    }
+    if (durableVideo?.status === "stubbed") {
+      return { tone: "neutral" as const, label: "Stubbed" };
+    }
+    if (durableVideo?.status === "failed") {
+      return { tone: "danger" as const, label: "Failed" };
+    }
+    return { tone: "neutral" as const, label: "Missing" };
   })();
 
   return {
@@ -382,6 +452,8 @@ export function computeAssetActionState({
     videoDisabledReason,
     videoDisabled,
     videoLabel,
+    videoStatus,
+    hideStaleComposeError,
     durableVideo,
     hasComposedMp4,
     composeSucceeded,

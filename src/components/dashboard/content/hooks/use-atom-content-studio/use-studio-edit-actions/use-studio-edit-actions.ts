@@ -33,6 +33,7 @@ export function useStudioEditActions({
   setIngestBusy,
   setIngestError,
   setRenderBusy,
+  clearRenderBusy,
   renderBusyMap,
   setRenderMessage,
   setRenderError,
@@ -46,6 +47,7 @@ export function useStudioEditActions({
     dirty,
     setPromptMode,
     setEditField,
+    setPrimaryCharacter,
     setSceneEditField,
   } = useDerivedEditState({
     packages,
@@ -62,13 +64,14 @@ export function useStudioEditActions({
     setSaveLabel,
   });
 
-  const { saveEdits, resetEdits } = useSaveResetActions({
+  const { saveEdits, saveCharacter, resetEdits } = useSaveResetActions({
     atomState,
     formatId,
     activePackage,
     edits,
     setEditsByFormat,
     sceneEditsById,
+    selectedSceneId,
     promptMode,
     setPromptModeState,
     setSaveLabel,
@@ -84,7 +87,9 @@ export function useStudioEditActions({
     promptMode,
     selectedSceneId,
     activePackage,
+    edits,
     setSceneEditsById,
+    setEditsByFormat,
     setSaveLabel,
     setIngestBusy,
     setIngestError,
@@ -167,7 +172,11 @@ export function useStudioEditActions({
     applyReadyBundle,
   });
 
-  const { generateCompleteScene, fullGenerateProgress } = useSceneFullGenerate({
+  const {
+    generateCompleteScene,
+    fullGenerateProgress,
+    clearFullGenerateProgress,
+  } = useSceneFullGenerate({
     atomState,
     formatId,
     promptMode,
@@ -202,12 +211,20 @@ export function useStudioEditActions({
     applySceneCount,
     addScene,
     removeSelectedScene,
+    clearSelectedScene,
+    resetStudioCleanSlate,
   } = useSceneStructureActions({
     atomState,
     selectedSceneId,
     applyReadyBundle,
     setSaveLabel,
     setPromptModeState,
+    setIngestBusy,
+    setIngestError,
+    clearRenderBusy,
+    setRenderMessage,
+    setRenderError,
+    clearFullGenerateProgress,
     formatId,
   });
 
@@ -219,13 +236,17 @@ export function useStudioEditActions({
     dirty,
     setPromptMode,
     setEditField,
+    setPrimaryCharacter,
     setSceneEditField,
     saveEdits,
+    saveCharacter,
     resetEdits,
     resetSelectedScene,
     applySceneCount,
     addScene,
     removeSelectedScene,
+    clearSelectedScene,
+    resetStudioCleanSlate,
     ingestScenePrompt,
     startFromGeneratedScene,
     validateImageRender,

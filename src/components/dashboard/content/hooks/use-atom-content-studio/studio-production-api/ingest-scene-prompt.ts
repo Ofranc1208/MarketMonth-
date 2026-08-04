@@ -1,7 +1,18 @@
 import type { SceneEditFields } from "../types";
 
+export type IngestCharacterHint = {
+  name?: string;
+  identityPrompt?: string;
+  continuityPrompt?: string;
+};
+
 export type IngestScenePromptResult =
-  | { ok: true; extracted: SceneEditFields }
+  | {
+      ok: true;
+      extracted: SceneEditFields;
+      /** Absent when CHARACTER was not in the paste — preserve profile. */
+      character?: IngestCharacterHint;
+    }
   | { ok: false; error: string };
 
 export async function ingestScenePromptRequest(input: {
@@ -23,6 +34,7 @@ export async function ingestScenePromptRequest(input: {
     ok: boolean;
     error?: string;
     extracted?: SceneEditFields;
+    character?: IngestCharacterHint;
   };
   if (!res.ok || !data.ok || !data.extracted) {
     return {
@@ -30,5 +42,9 @@ export async function ingestScenePromptRequest(input: {
       error: data.error ?? "Could not extract scene fields",
     };
   }
-  return { ok: true, extracted: data.extracted };
+  return {
+    ok: true,
+    extracted: data.extracted,
+    ...(data.character ? { character: data.character } : {}),
+  };
 }

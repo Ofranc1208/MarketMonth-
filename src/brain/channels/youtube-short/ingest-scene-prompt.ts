@@ -9,12 +9,14 @@ import { getContentBundle } from "@/brain/use-cases/produce-content-bundle";
 import {
   pasteHasRecognizedSectionHeaders,
   validateLabeledScenePrompt,
+  type LabeledCharacterExtract,
 } from "./parse-labeled-scene-prompt";
 import {
   SCENE_NARRATION_MAX_CHARS,
   SCENE_ON_SCREEN_TEXT_MAX_CHARS,
   SCENE_PASTE_PROMPT_MAX_CHARS,
   SCENE_VISUAL_PROMPT_MAX_CHARS,
+  SCENE_VOICE_DIRECTION_MAX_CHARS,
   YOUTUBE_SHORT_SCENE_INGEST_JSON_SCHEMA,
   youtubeShortSceneIngestExtractSchema,
   type YouTubeShortSceneIngestExtract,
@@ -38,6 +40,11 @@ export type IngestScenePromptResult =
       model: string;
       tokenUsage?: BrainLlmTokenUsage;
       unknownSections?: string[];
+      /**
+       * Package-level Character Profile fields from labeled CHARACTER* sections.
+       * Absent when CHARACTER was not in the paste — client must preserve profile.
+       */
+      character?: LabeledCharacterExtract;
     }
   | {
       ok: false;
@@ -93,17 +100,18 @@ const SYSTEM_PROMPT = `You extract production fields for ONE YouTube Short scene
 
 Return ONLY JSON matching the schema with these keys:
 - visualPrompt: clean still-image creation instructions only (subject, lighting, composition, wardrobe, environment). Never include spoken script, on-screen title copy, asset type, or motion/action instructions.
-- narration: the exact spoken words for this scene only (not a multi-scene script). Do not rewrite or summarize.
+- narration: the exact spoken words for this scene only (not a multi-scene script). Do not rewrite or summarize. Never include voice/performance direction here.
+- voiceDirection: TTS delivery / performance notes only (tone, pace, emphasis). Empty string when absent. Never put spoken script here.
 - onScreenText: the exact designed on-screen title copy for this scene, preserving intended line breaks when present. Must not be empty when the brief includes title/overlay copy. Never put overlay design/styling notes here.
 - assetType: "image" or "video" only. When the brief clearly asks for video/motion, use "video".
 - motionPrompt: image-to-video action and continuity instructions only. Empty string when assetType is "image" and no motion is needed. Never merge motion into visualPrompt.
 
 Rules:
 - Stay faithful to the user's brief; do not invent brand claims.
-- Keep visualPrompt ≤ ${SCENE_VISUAL_PROMPT_MAX_CHARS} chars, narration ≤ ${SCENE_NARRATION_MAX_CHARS} chars, onScreenText ≤ ${SCENE_ON_SCREEN_TEXT_MAX_CHARS} chars.
+- Keep visualPrompt ≤ ${SCENE_VISUAL_PROMPT_MAX_CHARS} chars, narration ≤ ${SCENE_NARRATION_MAX_CHARS} chars, voiceDirection ≤ ${SCENE_VOICE_DIRECTION_MAX_CHARS} chars, onScreenText ≤ ${SCENE_ON_SCREEN_TEXT_MAX_CHARS} chars.
 - Preserve detailed visual production language when present.
 - Prefer concrete visual language suitable for later image generation.
-- Never include section headers or bodies for NARRATION, ON-SCREEN TEXT, ASSET TYPE, or MOTION PROMPT inside visualPrompt.`;
+- Never include section headers or bodies for NARRATION, VOICE DIRECTION, ON-SCREEN TEXT, ASSET TYPE, or MOTION PROMPT inside visualPrompt.`;
 
 function buildUserPrompt(prompt: string, sceneId: string): string {
   return `Scene id: ${sceneId}
@@ -113,7 +121,7 @@ Unstructured scene brief:
 ${prompt}
 ---
 
-Extract visualPrompt, narration, onScreenText, assetType, and motionPrompt.`;
+Extract visualPrompt, narration, voiceDirection, onScreenText, assetType, and motionPrompt.`;
 }
 
 function buildRepairPrompt(
@@ -238,6 +246,9 @@ export async function ingestYouTubeShortScenePrompt(
     const extracted: YouTubeShortSceneIngestExtract = {
       visualPrompt: labeled.fields.visualPrompt,
       narration: labeled.fields.narration,
+      ...(labeled.fields.voiceDirection
+        ? { voiceDirection: labeled.fields.voiceDirection }
+        : {}),
       onScreenText: labeled.fields.onScreenText,
       assetType: labeled.fields.assetType,
       ...(labeled.fields.motionPrompt
@@ -252,6 +263,7 @@ export async function ingestYouTubeShortScenePrompt(
       repairUsed: false,
       model: "deterministic-labeled",
       unknownSections: labeled.unknownSections,
+      ...(labeled.character ? { character: labeled.character } : {}),
     };
   }
 

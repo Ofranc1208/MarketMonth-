@@ -1,7 +1,13 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { computeSceneReadiness } from "@/brain/content-studio";
 
+import {
+  studioAgentLog,
+  studioFieldLens,
+} from "../../hooks/use-atom-content-studio/seed-short-editors";
 import { PromptRailActions } from "./prompt-rail-actions";
 import { computeAssetActionState } from "./scene-asset-panel/asset-action-state";
 import { ComposeCard } from "./scene-asset-panel/compose-card";
@@ -56,13 +62,68 @@ export function SceneAssetPanel({
   });
 
   const selectedScene = pkg.scenes.find((s) => s.id === selectedSceneId);
+  // Overlay draft assetType so Motion shows Not required as soon as Still image
+  // is selected (package may still be "video" until Save / Complete Scene).
   const readiness =
     selectedScene && "visualPrompt" in selectedScene
       ? computeSceneReadiness({
-          scene: selectedScene,
+          scene: {
+            ...selectedScene,
+            assetType: sceneEdits.assetType,
+            // Draft narration drives the advisory 8s motion-clip budget hint.
+            narration: sceneEdits.narration,
+          },
           promptSaved: !dirty,
         })
       : null;
+
+  // #region agent log
+  const readinessLogKeyRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!selectedScene || !readiness) return;
+    const draftLens = studioFieldLens(sceneEdits);
+    const pkgLens = studioFieldLens(selectedScene);
+    const readinessKey = JSON.stringify({
+      selectedSceneId,
+      dirty,
+      promptReady: readiness.promptSaved,
+      draftLens,
+      pkgLens,
+      completeDisabled: state.completeDisabled,
+    });
+    if (readinessLogKeyRef.current === readinessKey) return;
+    readinessLogKeyRef.current = readinessKey;
+    studioAgentLog(
+      "E",
+      "scene-asset-panel.tsx:readiness",
+      "studio.readiness.compute",
+      {
+        sceneId: selectedSceneId,
+        dirty: Boolean(dirty),
+        promptSavedFlag: !dirty,
+        promptReady: readiness.promptSaved,
+        completeDisabled: state.completeDisabled,
+        completeDisabledReason: state.completeDisabledReason,
+        assetType: sceneEdits.assetType,
+        draft: draftLens,
+        package: pkgLens,
+        draftVsPackageMismatch:
+          draftLens.visualLength !== pkgLens.visualLength ||
+          draftLens.narrationLength !== pkgLens.narrationLength,
+        sceneCount: pkg.scenes.length,
+      }
+    );
+  }, [
+    selectedScene,
+    readiness,
+    sceneEdits,
+    selectedSceneId,
+    dirty,
+    state.completeDisabled,
+    state.completeDisabledReason,
+    pkg.scenes.length,
+  ]);
+  // #endregion
 
   return (
     <section

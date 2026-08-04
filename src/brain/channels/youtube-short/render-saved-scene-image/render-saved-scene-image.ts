@@ -13,9 +13,11 @@ import {
 import { applyStaleOrFinal } from "./apply-stale-or-final";
 import { fail } from "./fail";
 import {
-  persistShortPackage,
+  StalePackagePersistError,
+} from "../persist-short-package";
+import {
+  persistSceneRender,
   priorAssetFields,
-  withSceneRender,
 } from "./persist-scene-render";
 import { prepareSceneRender } from "./prepare-scene-render";
 import {
@@ -81,10 +83,20 @@ async function renderYouTubeShortSavedSceneImageLocked(
     error: undefined,
   };
 
-  shortPkg = withSceneRender(shortPkg, sceneId, queued);
   try {
-    bundle = await persistShortPackage(bundle, shortPkg);
-  } catch {
+    ({ bundle, shortPkg } = await persistSceneRender(
+      bundle,
+      shortPkg,
+      sceneId,
+      queued
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return fail(SHORT_RENDER_ERROR_CODES.STALE_SCENE_REVISION, {
+        bundle,
+        message: err.message,
+      });
+    }
     return fail(SHORT_RENDER_ERROR_CODES.BUNDLE_PERSISTENCE_FAILED, { bundle });
   }
 
@@ -94,10 +106,21 @@ async function renderYouTubeShortSavedSceneImageLocked(
     startedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  shortPkg = withSceneRender(shortPkg, sceneId, running);
   try {
-    bundle = await persistShortPackage(bundle, shortPkg);
-  } catch {
+    ({ bundle, shortPkg } = await persistSceneRender(
+      bundle,
+      shortPkg,
+      sceneId,
+      running
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return fail(SHORT_RENDER_ERROR_CODES.STALE_SCENE_REVISION, {
+        bundle,
+        render: queued,
+        message: err.message,
+      });
+    }
     return fail(SHORT_RENDER_ERROR_CODES.BUNDLE_PERSISTENCE_FAILED, {
       bundle,
       render: queued,
@@ -135,11 +158,15 @@ async function renderYouTubeShortSavedSceneImageLocked(
         retryable: true,
       },
     };
-    shortPkg = withSceneRender(shortPkg, sceneId, failed);
     try {
-      bundle = await persistShortPackage(bundle, shortPkg);
+      ({ bundle, shortPkg } = await persistSceneRender(
+        bundle,
+        shortPkg,
+        sceneId,
+        failed
+      ));
     } catch {
-      /* best-effort */
+      /* best-effort — including stale package after clean slate */
     }
     return fail(SHORT_RENDER_ERROR_CODES.RENDERER_UNAVAILABLE, {
       bundle,

@@ -43,6 +43,10 @@ export function useAtomContentStudio(atomId: string | null) {
     });
   }, []);
 
+  const clearRenderBusy = useCallback(() => {
+    setRenderBusyMap({});
+  }, []);
+
   const renderBusy = isAnyRenderBusy(renderBusyMap);
 
   const { atomState, bundleState, applyReadyBundle, regenerate, reloadAtom } =
@@ -68,13 +72,17 @@ export function useAtomContentStudio(atomId: string | null) {
     dirty,
     setPromptMode,
     setEditField,
+    setPrimaryCharacter,
     setSceneEditField,
     saveEdits,
+    saveCharacter,
     resetEdits,
     resetSelectedScene,
     applySceneCount,
     addScene,
     removeSelectedScene,
+    clearSelectedScene,
+    resetStudioCleanSlate,
     ingestScenePrompt,
     startFromGeneratedScene,
     validateImageRender,
@@ -103,6 +111,7 @@ export function useAtomContentStudio(atomId: string | null) {
     setIngestBusy,
     setIngestError,
     setRenderBusy,
+    clearRenderBusy,
     renderBusyMap,
     setRenderMessage,
     setRenderError,
@@ -131,16 +140,20 @@ export function useAtomContentStudio(atomId: string | null) {
     setPromptMode,
     edits,
     setEditField,
+    setPrimaryCharacter,
     selectedSceneEdits,
     setSceneEditField,
     dirty,
     saveLabel,
     saveEdits,
+    saveCharacter,
     resetEdits,
     resetSelectedScene,
     applySceneCount,
     addScene,
     removeSelectedScene,
+    clearSelectedScene,
+    resetStudioCleanSlate,
     ingestScenePrompt,
     startFromGeneratedScene,
     validateImageRender,

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
   "kind": "daily-closeout",
-  "date": "2026-07-28",
-  "commit": "unavailable",
-  "status": "READY WITH WARNINGS",
+  "date": "2026-07-31",
+  "commit": "76ea62f",
+  "status": "NOT READY TO CLOSE",
   "scoreType": "Internal Engineering Quality Score",
   "officialScore": {
     "label": "Internal Engineering Quality Score",
-    "totalPoints": 84,
+    "totalPoints": 87,
     "maxScore": 100,
-    "scoreOutOf10": 8.4,
-    "formula": "84/100 = 8.4/10",
+    "scoreOutOf10": 8.7,
+    "formula": "87/100 = 8.7/10",
     "evaluationsComplete": true,
     "perfectEligible": false,
     "notEvaluatedRules": [],
@@ -22,11 +22,11 @@
     "rubricVersion": "2.1.0",
     "rubricFile": "project-knowledge/quality-rules.json",
     "rubricFileHash": "16cf6a0540c1e5f9",
-    "commitSha": "unavailable",
-    "commitShort": "unavailable",
-    "workingTreeStatus": "unavailable",
-    "gitScope": "parent-repo-outside-project",
-    "gitNote": "MarketMonth is not its own git root; a parent directory owns .git. Commit SHA is intentionally unavailable until MarketMonth is a dedicated repository (or a documented monorepo package with an explicit root policy).",
+    "commitSha": "76ea62febc335ebecbb6763c848e2898f58d27d0",
+    "commitShort": "76ea62f",
+    "workingTreeStatus": "dirty",
+    "gitScope": "project-root",
+    "gitNote": null,
     "commandsExecuted": [
       "npm run typecheck",
       "npm run lint",
@@ -41,23 +41,24 @@
         "error": null
       },
       "lint": {
-        "status": "pass",
-        "exitCode": 0,
+        "status": "fail",
+        "exitCode": 1,
         "error": null
       },
       "test": {
-        "status": "pass",
-        "exitCode": 0,
+        "status": "fail",
+        "exitCode": 1,
         "error": null
       }
     },
     "generatedFromRealExecution": true,
     "skippedProbes": [],
-    "failedProbes": [],
-    "passedProbes": [
-      "typecheck",
+    "failedProbes": [
       "lint",
       "test"
+    ],
+    "passedProbes": [
+      "typecheck"
     ],
     "notEvaluatedProbes": [],
     "visibleIgnorePatterns": [
@@ -65,14 +66,15 @@
       ".next",
       "Refrence folder",
       "generated",
-      "node_modules"
+      "node_modules",
+      "reference-library"
     ],
     "aiAffectsOfficialScore": false
   },
   "externalBaseline": {
     "schemaVersion": 1,
     "label": "External Baseline Coverage",
-    "coveragePercent": 52,
+    "coveragePercent": 50,
     "externalValidationStatus": "Limited",
     "externalCertification": "None",
     "areas": [
@@ -86,15 +88,15 @@
       {
         "id": "eslint_static",
         "label": "ESLint / static analysis",
-        "status": "covered",
-        "evidence": "eslint.config present; lint exit=0",
+        "status": "partial",
+        "evidence": "eslint.config present; lint exit=1",
         "recommended": "now"
       },
       {
         "id": "automated_tests",
         "label": "Automated testing with meaningful assertions",
-        "status": "covered",
-        "evidence": "npm test + 48 feature test files under src/",
+        "status": "partial",
+        "evidence": "npm test + 107 feature test files under src/",
         "recommended": "now"
       },
       {
@@ -212,7 +214,7 @@
       {
         "id": "docs_ownership",
         "label": "Documentation and ownership",
-        "status": "partial",
+        "status": "covered",
         "evidence": "ownership-rules.json + CURRENT_STATE freshness + FEATURES docs checks",
         "recommended": "now"
       },
@@ -230,9 +232,9 @@
     {
       "id": "architecture",
       "label": "Architecture quality",
-      "points": 19,
+      "points": 20,
       "maxPoints": 20,
-      "scoreOutOf10": 9.5,
+      "scoreOutOf10": 10,
       "checksContributing": [
         "PK-QUALITY-001",
         "PK-QUALITY-002",
@@ -245,9 +247,9 @@
     {
       "id": "organization",
       "label": "File and folder organization",
-      "points": 12,
+      "points": 14,
       "maxPoints": 15,
-      "scoreOutOf10": 8,
+      "scoreOutOf10": 9.3,
       "checksContributing": [
         "PK-QUALITY-060",
         "PK-QUALITY-061",
@@ -257,9 +259,9 @@
     {
       "id": "ownership",
       "label": "Ownership clarity",
-      "points": 7,
+      "points": 15,
       "maxPoints": 15,
-      "scoreOutOf10": 4.7,
+      "scoreOutOf10": 10,
       "checksContributing": [
         "PK-QUALITY-004",
         "PK-QUALITY-005"
@@ -280,9 +282,9 @@
     {
       "id": "code_quality",
       "label": "Type safety and code quality",
-      "points": 15,
+      "points": 12,
       "maxPoints": 15,
-      "scoreOutOf10": 10,
+      "scoreOutOf10": 8,
       "checksContributing": [
         "PK-QUALITY-030",
         "PK-QUALITY-031",
@@ -294,9 +296,9 @@
     {
       "id": "testing",
       "label": "Testing and verification",
-      "points": 10,
+      "points": 5,
       "maxPoints": 10,
-      "scoreOutOf10": 10,
+      "scoreOutOf10": 5,
       "checksContributing": [
         "PK-QUALITY-040",
         "PK-QUALITY-041",
@@ -318,84 +320,47 @@
       ]
     }
   ],
-  "hardFailures": [],
+  "hardFailures": [
+    "lint failed (exit 1)",
+    "test failed (exit 1)"
+  ],
   "softWarnings": [],
   "deductions": [
-    {
-      "ruleId": "PK-QUALITY-063",
-      "category": "architecture",
-      "description": "Features must not deep-import another feature’s internals",
-      "reason": "Cross-feature coupling must go through declared public APIs.",
-      "deducted": 1,
-      "findingCount": 1,
-      "evidence": [
-        "src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query (bypass dashboard public API)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
     {
       "ruleId": "PK-QUALITY-060",
       "category": "organization",
       "description": "Source files should stay under the agreed line threshold",
       "reason": "Oversized files hide mixed responsibilities.",
-      "deducted": 2,
-      "findingCount": 2,
-      "evidence": [
-        "src/engine/discovery/build-activation-profile.ts (599 lines > 500)",
-        "src/lib/dev/bootstrap-dev-workspace.ts (532 lines > 500)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-061",
-      "category": "organization",
-      "description": "Files should not mix many architectural layers",
-      "reason": "UI + engine + db + server in one file is a responsibility smell.",
       "deducted": 1,
       "findingCount": 1,
       "evidence": [
-        "src/app/api/onboarding/workspace-context/route.ts layers=[db,server,next,engine] (min 3)"
+        "src/lib/company-profile/csv-contract.ts (959 lines > 500)"
       ],
       "evidenceTruncated": false,
       "status": "deducted"
     },
     {
-      "ruleId": "PK-QUALITY-004",
-      "category": "ownership",
-      "description": "Structural src paths must have an owner",
-      "reason": "Unowned paths drift without a responsible surface.",
-      "deducted": 8,
-      "findingCount": 27,
+      "ruleId": "PK-QUALITY-034",
+      "category": "code_quality",
+      "description": "Lint must pass",
+      "reason": "Lint failures block a perfect code-quality score.",
+      "deducted": 3,
+      "findingCount": 1,
       "evidence": [
-        "src/app/api/dev/brain/idea-lab/generate/route.ts",
-        "src/app/api/dev/brain/idea-lab/runs/route.ts",
-        "src/app/api/onboarding/create-plan/route.ts",
-        "src/app/api/onboarding/workspace-context/route.ts",
-        "src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf",
-        "src/app/dev/brain/idea-lab/Flow Refernce/Marketing Hook.txt",
-        "src/app/dev/brain/idea-lab/idea-lab-candidate-list.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-candidates-panel.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-client.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-directions-panel.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-evaluation-drawer.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-test-inspector.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-title-hook-badge.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-ui.test.ts",
-        "src/app/dev/brain/idea-lab/ili/candidates-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/compare-mini.tsx",
-        "src/app/dev/brain/idea-lab/ili/controls-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/history-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/inputs-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/overview-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/row.tsx",
-        "src/app/dev/brain/idea-lab/ili/trace-tab.tsx",
-        "src/app/dev/brain/idea-lab/layout.tsx",
-        "src/app/dev/brain/idea-lab/map-idea-to-variation.ts",
-        "src/app/dev/brain/idea-lab/page.tsx",
-        "src/app/dev/brain/idea-lab/SANDBOX.md",
-        "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts"
+        "lint failed (exit 1)"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-043",
+      "category": "testing",
+      "description": "npm test suite must pass",
+      "reason": "Failing tests block a perfect testing score.",
+      "deducted": 5,
+      "findingCount": 1,
+      "evidence": [
+        "test failed (exit 1)"
       ],
       "evidenceTruncated": false,
       "status": "deducted"
@@ -406,10 +371,20 @@
       "description": "Referenced process.env keys should appear in .env.example",
       "reason": "Undocumented env vars hide required configuration.",
       "deducted": 4,
-      "findingCount": 15,
+      "findingCount": 28,
       "evidence": [
+        "ALLOW_DEV_COMPANY_ALIASES",
+        "ATOM_CRAFT_POLISH_PROVIDER",
+        "BRAIN_HISTORY_STORE",
+        "BRAIN_JUDGE_SAMPLE_RATE",
+        "BRAIN_TENANT_DAILY_TOKEN_CAP",
         "DISCOVERY_PLAYWRIGHT",
+        "GEMINI_API_KEY",
+        "GEMINI_IMAGE_MODEL",
         "HOOK_ENRICHMENT_PROVIDER",
+        "IMAGEKIT_PRIVATE_KEY",
+        "IMAGEKIT_PUBLIC_KEY",
+        "IMAGEKIT_URL_ENDPOINT",
         "INDUSTRY_RESEARCH_ENABLED",
         "INDUSTRY_RESEARCH_LIVE",
         "JSON2VIDEO_API_KEY",
@@ -417,11 +392,14 @@
         "MM_IMAGE_MODEL",
         "MM_IMAGE_PROVIDER",
         "MM_IMAGE_RENDER",
+        "MM_PIPELINE_TRACE",
+        "MM_PROVENANCE",
+        "MM_VOICE_ID",
         "MM_VOICE_MODEL",
         "MM_VOICE_PROVIDER",
-        "OPENAI_CONTENT_BRAIN_MODEL",
-        "OPENAI_DIRECTIONS_MODEL",
-        "OPENAI_HOOK_ENRICHMENT_MODEL",
+        "MM_VOICE_RENDER",
+        "OPENAI_MAX_CONCURRENCY",
+        "RATE_LIMIT_STORE",
         "TOPIC_TITLE_HOOK_PROVIDER"
       ],
       "evidenceTruncated": false,
@@ -435,13 +413,13 @@
       "error": null
     },
     "lint": {
-      "status": "pass",
-      "exitCode": 0,
+      "status": "fail",
+      "exitCode": 1,
       "error": null
     },
     "test": {
-      "status": "pass",
-      "exitCode": 0,
+      "status": "fail",
+      "exitCode": 1,
       "error": null
     }
   },
@@ -458,13 +436,13 @@
     },
     {
       "script": "lint",
-      "ok": true,
-      "status": 0
+      "ok": false,
+      "status": 1
     },
     {
       "script": "test",
-      "ok": true,
-      "status": 0
+      "ok": false,
+      "status": 1
     },
     {
       "script": "knowledge:check",
@@ -486,21 +464,78 @@
     "responseGeneratedFromLiveApi": true,
     "aiAffectsOfficialScore": false,
     "advisoryOnly": true,
-    "summary": "Summary review (sanitized context). Concrete observations and recommendations.\n\n1) Top architecture risks\n- Ownership drifting (high risk)\n  - Evidence: PK-QUALITY-004 (−8) — 27 unowned/undesignated source paths under src/app/dev/brain/idea-lab and several API routes.\n  - Risk: unowned code becomes stale, unreviewed, and may violate import/ownership rules or ship accidental behavior.\n  - Recommendation: immediately assign owners for each listed path (or move to an explicit dev/sandbox area), update ownership-rules.json, and run knowledge:update / knowledge:check to close the deduction.\n\n- Deep imports / cross-feature coupling\n  - Evidence: PK-QUALITY-063 (−1) — deep import: src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query.\n  - Risk: bypassing public API increases coupling, breaks surface ownership rules, and makes refactors risky.\n  - Recommendation: replace deep imports with a documented public API entry (index.ts) for the target surface or extract the shared piece into a genuinely shared domain or ui/lib location.\n\n- Large files and mixed responsibilities\n  - Evidence: PK-QUALITY-060 (−2) — build-activation-profile.ts (599 lines), bootstrap-dev-workspace.ts (532 lines).\n  - Risk: monolithic files hide mixed responsibilities, hard to test, and increase merge conflict surface.\n  - Recommendation: split files by responsibility (parsing / transforming / builders / adapters). Prefer small modules with well-named exports and unit tests.\n"
+    "summary": "Summary audit (based on provided files). I do not change or comment on the official score — these are advisory observations and recommendations only.\n\n1) Top architecture risks\n- Failing probes block confidence in correctness and merges\n  - npm test = failing; lint = failing (QUALITY_SCORE shows tests & lint failed). Tests/lint failures increase risk of regressions and undetected contract breaks.\n- Missing runtime configuration documentation\n  - 28 referenced process.env keys are not in .env.example (QUALITY_SCORE → PK-QUALITY-051). Undocumented envs make local/dev/CI setup error-prone and hide security/config risks.\n- Large, monolithic source file\n  - src/lib/company-profile/csv-contract.ts = 959 lines (> 500). Long files hide mixed responsibilities and increase merge-conflict / review friction.\n- Partial / mocked subsystems in scope of integrations\n  - Current_State: Discovery Phase partial, Content Brain partial, many routes are Prototype/Mocked. There’s a concrete risk of other teams or agents integrating against non-live behavior or drifting expectations.\n- Diffuse separation of shared contracts vs feature internals\n  - ARCHITECTURE.md requires explicit shared domain contracts (e.g., src/domain/*) but the repo shows limited evidence of a canonical domain contract surface; that increases coupling risk when features reach into internals.\n\n2) Independence / coupling concerns\n- Import boundary enforcement\n  - Architecture rules forbid components/* → engine/* and feature-to-f"
   },
-  "changedFiles": [],
+  "changedFiles": [
+    "data/fixtures/golden-topics-report.json",
+    "data/fixtures/industry-agnostic-measurement.json",
+    "docs/ai/phase2-baseline-failures.md",
+    "project-knowledge/CURRENT_STATE.md",
+    "project-knowledge/PRODUCT.md",
+    "project-knowledge/generated/indexes/manifest.json",
+    "project-knowledge/generated/maps/API_MAP.md",
+    "project-knowledge/generated/maps/ENV_MAP.md",
+    "project-knowledge/generated/maps/FILE_OWNERSHIP.md",
+    "project-knowledge/generated/reports/AI_AUDIT.md",
+    "project-knowledge/generated/reports/QUALITY_SCORE.md",
+    "project-knowledge/generated/reports/STRUCTURE_WARNINGS.md",
+    "project-knowledge/generated/reports/ai-audit.json",
+    "project-knowledge/generated/reports/quality-score.json",
+    "project-knowledge/ownership-rules.json",
+    "project-knowledge/scripts/lib/quality-collect/docs.mjs",
+    "src/app/(app)/dashboard/page.tsx",
+    "src/app/(app)/strategy/page.tsx",
+    "src/app/api/brain/content/production/route.ts",
+    "src/app/api/onboarding/workspace-context/route.ts",
+    "src/app/dev/brain/idea-lab/idea-lab-ui.test.ts",
+    "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts",
+    "src/app/globals.css",
+    "src/brain/atom/compile/index.ts",
+    "src/brain/atom/content-atom.schema.ts",
+    "src/brain/atom/generate.ts",
+    "src/brain/atom/index.ts",
+    "src/brain/atom/validate/index.ts",
+    "src/brain/channels/youtube-short/index.ts",
+    "src/brain/channels/youtube-short/ingest-scene-prompt.ts",
+    "src/brain/channels/youtube-short/render-saved-scene-image.ts",
+    "src/brain/channels/youtube-short/validate-format-package.ts",
+    "src/brain/channels/youtube-short/youtube-short-service.ts",
+    "src/brain/connected-system.test.ts",
+    "src/brain/content-studio/schemas/format-package.ts",
+    "src/brain/core/get-brand-core.ts",
+    "src/brain/evaluation/subjects/extract-outcome-subjects.ts",
+    "src/brain/policy/model-registry.ts",
+    "src/brain/render/generate-voice.ts",
+    "src/brain/render/index.ts",
+    "src/brain/use-cases/generate-content-directions.e2e.test.ts",
+    "src/components/brand/brand-approved.tsx",
+    "src/components/dashboard/content/content-studio.test.ts",
+    "src/components/dashboard/content/content-studio.tsx",
+    "src/components/dashboard/content/hooks/use-atom-content-studio/studio-production-api.ts",
+    "src/components/dashboard/content/hooks/use-atom-content-studio/use-atom-content-studio.ts",
+    "src/components/dashboard/content/hooks/use-atom-content-studio/use-studio-edit-actions.ts",
+    "src/components/dashboard/content/studio/preview-canvas.tsx",
+    "src/components/dashboard/content/studio/prompt-rail/prompt-rail-actions.tsx",
+    "src/components/dashboard/content/studio/prompt-rail/scene-editor.tsx",
+    "src/components/dashboard/content/studio/prompt-rail/studio-prompt-rail.tsx",
+    "src/components/dashboard/content/studio/storyboard.tsx",
+    "src/components/dashboard/content/studio/vision-shell.tsx",
+    "src/components/dashboard/dashboard-home/phase-query.ts",
+    "src/components/dashboard/marketing-topic/hooks/use-content-directions.ts",
+    "src/components/dashboard/marketing-topic/marketing-topic-session.test.ts",
+    "src/components/layout/app-sidebar.tsx",
+    "src/engine/discovery/index.ts",
+    "src/lib/dev/bootstrap-dev-workspace.ts",
+    "src/lib/discovery/discovery-narrative.schema.ts"
+  ],
   "improvementsNote": "See git diff / session commits for completed work; this report does not invent progress.",
   "remainingIssues": [
     {
-      "ruleId": "PK-QUALITY-004",
+      "ruleId": "PK-QUALITY-043",
       "priority": "high",
-      "action": "Structural src paths must have an owner",
+      "action": "npm test suite must pass",
       "evidenceSample": [
-        "src/app/api/dev/brain/idea-lab/generate/route.ts",
-        "src/app/api/dev/brain/idea-lab/runs/route.ts",
-        "src/app/api/onboarding/create-plan/route.ts",
-        "src/app/api/onboarding/workspace-context/route.ts",
-        "src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf"
+        "test failed (exit 1)"
       ],
       "status": "deducted"
     },
@@ -509,42 +544,32 @@
       "priority": "high",
       "action": "Referenced process.env keys should appear in .env.example",
       "evidenceSample": [
-        "DISCOVERY_PLAYWRIGHT",
-        "HOOK_ENRICHMENT_PROVIDER",
-        "INDUSTRY_RESEARCH_ENABLED",
-        "INDUSTRY_RESEARCH_LIVE",
-        "JSON2VIDEO_API_KEY"
+        "ALLOW_DEV_COMPANY_ALIASES",
+        "ATOM_CRAFT_POLISH_PROVIDER",
+        "BRAIN_HISTORY_STORE",
+        "BRAIN_JUDGE_SAMPLE_RATE",
+        "BRAIN_TENANT_DAILY_TOKEN_CAP"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-034",
+      "priority": "medium",
+      "action": "Lint must pass",
+      "evidenceSample": [
+        "lint failed (exit 1)"
       ],
       "status": "deducted"
     },
     {
       "ruleId": "PK-QUALITY-060",
-      "priority": "medium",
+      "priority": "low",
       "action": "Source files should stay under the agreed line threshold",
       "evidenceSample": [
-        "src/engine/discovery/build-activation-profile.ts (599 lines > 500)",
-        "src/lib/dev/bootstrap-dev-workspace.ts (532 lines > 500)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-063",
-      "priority": "low",
-      "action": "Features must not deep-import another feature’s internals",
-      "evidenceSample": [
-        "src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query (bypass dashboard public API)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-061",
-      "priority": "low",
-      "action": "Files should not mix many architectural layers",
-      "evidenceSample": [
-        "src/app/api/onboarding/workspace-context/route.ts layers=[db,server,next,engine] (min 3)"
+        "src/lib/company-profile/csv-contract.ts (959 lines > 500)"
       ],
       "status": "deducted"
     }
   ],
-  "recommendedNextPriority": "Structural src paths must have an owner"
+  "recommendedNextPriority": "npm test suite must pass"
 }

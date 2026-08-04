@@ -1,3 +1,7 @@
+import type {
+  ContentProductionBundle,
+  YouTubeShortFormatPackage,
+} from "@/brain/content-studio/schemas/format-package";
 import {
   defaultVoiceProviderConfig,
   generateVoice,
@@ -5,11 +9,21 @@ import {
 } from "@/brain/render";
 
 import { priorSucceededAssetFields } from "../in-flight-guard";
+import { StalePackagePersistError } from "../persist-short-package";
 import {
   renderStepLockKey,
   withRenderStepLock,
 } from "../render-step-lock";
+import {
+  currentVoiceSourceRevision,
+  verifySceneContentRevision,
+  type ContentRevisionStale,
+} from "../scene-source-revision";
 import type { SceneVoiceState } from "../scene-voice-state";
+import {
+  traceShortRenderEnd,
+  traceShortRenderStart,
+} from "../short-pipeline-trace";
 
 import { persistSceneVoice } from "./persist-scene-voice";
 import { prepareSceneVoice } from "./prepare-scene-voice";
@@ -33,6 +47,65 @@ export async function renderYouTubeShortSavedSceneVoice(
   );
 }
 
+async function failStaleVoice(args: {
+  check: ContentRevisionStale;
+  atomId: string;
+  sceneId: string;
+  sourceRevision: string;
+  narration: string;
+  attempt: number;
+  requestedAt: string;
+  priorVoice: SceneVoiceState | undefined;
+  bundle: ContentProductionBundle;
+  shortPkg: YouTubeShortFormatPackage;
+}): Promise<RenderSavedSceneVoiceResult> {
+  let bundle = args.check.bundle ?? args.bundle;
+  if (args.check.stillOurs) {
+    const completedAt = new Date().toISOString();
+    const stale: SceneVoiceState = {
+      status: "failed",
+      ...priorSucceededAssetFields(args.priorVoice),
+      scriptUsed: args.narration,
+      sourceRevision: args.sourceRevision,
+      attempt: args.attempt,
+      requestedAt: args.requestedAt,
+      startedAt: args.requestedAt,
+      completedAt,
+      updatedAt: completedAt,
+      error: {
+        code: args.check.code,
+        message: args.check.message,
+        retryable: true,
+      },
+    };
+    try {
+      ({ bundle } = await persistSceneVoice(
+        args.bundle,
+        args.shortPkg,
+        args.sceneId,
+        stale
+      ));
+    } catch {
+      /* best-effort — including clean-slate stale package */
+    }
+    return {
+      ok: false,
+      status: 409,
+      error: args.check.message,
+      code: args.check.code,
+      bundle,
+      voice: stale,
+    };
+  }
+  return {
+    ok: false,
+    status: 409,
+    error: args.check.message,
+    code: args.check.code,
+    bundle,
+  };
+}
+
 async function renderYouTubeShortSavedSceneVoiceLocked(
   input: RenderSavedSceneVoiceInput,
   deps: RenderSavedSceneVoiceDeps
@@ -41,8 +114,25 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
   if (!preparedOutcome.ok) return preparedOutcome.result;
 
   let { bundle, shortPkg } = preparedOutcome.prepared;
-  const { atomId, sceneId, narration, attempt, priorVoice } =
-    preparedOutcome.prepared;
+  const {
+    atomId,
+    sceneId,
+    narration,
+    voiceDirection,
+    sourceRevision,
+    attempt,
+    priorVoice,
+  } = preparedOutcome.prepared;
+  const atomRevision = bundle.atomRevision;
+  const startedMs = Date.now();
+  traceShortRenderStart({
+    atomId,
+    atomRevision,
+    sceneId,
+    assetKind: "voice",
+    attempt,
+    sourceRevision,
+  });
 
   const requestedAt = new Date().toISOString();
   const running: SceneVoiceState = {
@@ -52,20 +142,75 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
     attempt,
     updatedAt: requestedAt,
     scriptUsed: narration,
+    sourceRevision,
+    ...(voiceDirection ? { voiceDirectionUsed: voiceDirection } : {}),
   };
-  ({ bundle, shortPkg } = await persistSceneVoice(
-    bundle,
-    shortPkg,
-    sceneId,
-    running
-  ));
+  try {
+    ({ bundle, shortPkg } = await persistSceneVoice(
+      bundle,
+      shortPkg,
+      sceneId,
+      running
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
+    throw err;
+  }
 
   const runGenerate = deps.generateVoice ?? generateVoice;
   const runUpload = deps.uploadSceneVoice ?? uploadSceneVoiceToImageKit;
 
   try {
-    const media = await runGenerate(narration, defaultVoiceProviderConfig());
+    const media = await runGenerate(
+      narration,
+      defaultVoiceProviderConfig(),
+      undefined,
+      voiceDirection ? { voiceDirection } : undefined
+    );
     const completedAt = new Date().toISOString();
+
+    const revisionCheck = verifySceneContentRevision({
+      atomId,
+      atomRevision,
+      sceneId,
+      expectedRevision: sourceRevision,
+      computeCurrent: (scene) => currentVoiceSourceRevision(scene),
+      assetField: "voice",
+      codePrefix: "short_voice",
+    });
+    if (!revisionCheck.ok) {
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "voice",
+        outcome: "stale_revision",
+        errorCode: revisionCheck.code,
+        durationMs: Date.now() - startedMs,
+      });
+      return failStaleVoice({
+        check: revisionCheck,
+        atomId,
+        sceneId,
+        sourceRevision,
+        narration,
+        attempt,
+        requestedAt,
+        priorVoice,
+        bundle: revisionCheck.bundle ?? bundle,
+        shortPkg,
+      });
+    }
+    bundle = revisionCheck.bundle;
+    shortPkg = revisionCheck.shortPkg;
 
     if (media.status === "stubbed" || media.status === "skipped") {
       const voice: SceneVoiceState = {
@@ -74,6 +219,8 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
         model: media.model,
         assetRef: media.asset_ref || undefined,
         scriptUsed: media.script_used,
+        sourceRevision,
+        ...(voiceDirection ? { voiceDirectionUsed: voiceDirection } : {}),
         attempt,
         requestedAt,
         startedAt: requestedAt,
@@ -86,6 +233,16 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
         sceneId,
         voice
       ));
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "voice",
+        outcome: "stubbed",
+        durationMs: Date.now() - startedMs,
+        provider: media.provider,
+        modelId: media.model,
+      });
       return {
         ok: true,
         status: 200,
@@ -122,6 +279,8 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
         ? { durationSeconds: media.durationSeconds }
         : {}),
       scriptUsed: media.script_used,
+      sourceRevision,
+      ...(voiceDirection ? { voiceDirectionUsed: voiceDirection } : {}),
       storageProvider: storedAudio.storageProvider,
       storageFileId: storedAudio.storageFileId,
       attempt,
@@ -131,6 +290,16 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
       updatedAt: completedAt,
     };
     ({ bundle } = await persistSceneVoice(bundle, shortPkg, sceneId, voice));
+    traceShortRenderEnd({
+      atomId,
+      atomRevision,
+      sceneId,
+      assetKind: "voice",
+      outcome: "succeeded",
+      durationMs: Date.now() - startedMs,
+      provider: media.provider,
+      modelId: media.model,
+    });
     return {
       ok: true,
       status: 200,
@@ -141,6 +310,24 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
       message: "Voice generated",
     };
   } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "voice",
+        outcome: "stale_cas",
+        errorCode: err.code,
+        durationMs: Date.now() - startedMs,
+      });
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
     const message =
       err instanceof Error ? err.message.slice(0, 400) : "Voice generation failed";
     const completedAt = new Date().toISOString();
@@ -148,6 +335,7 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
       status: "failed",
       ...priorSucceededAssetFields(priorVoice),
       scriptUsed: narration,
+      sourceRevision,
       attempt,
       requestedAt,
       startedAt: requestedAt,
@@ -162,8 +350,17 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
     try {
       ({ bundle } = await persistSceneVoice(bundle, shortPkg, sceneId, voice));
     } catch {
-      /* best-effort */
+      /* best-effort — including stale after clean-slate reset */
     }
+    traceShortRenderEnd({
+      atomId,
+      atomRevision,
+      sceneId,
+      assetKind: "voice",
+      outcome: "failed",
+      errorCode: "short_voice.provider_failed",
+      durationMs: Date.now() - startedMs,
+    });
     return {
       ok: false,
       status: 502,

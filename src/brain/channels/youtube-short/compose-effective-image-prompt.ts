@@ -10,18 +10,35 @@ export const SHORT_IMAGE_PROMPT_EXCLUSIONS = [
 
 const ASPECT_REQUIREMENT = "Vertical 9:16 frame.";
 
+export type EffectiveImageCharacterConstraints = {
+  identityPrompt?: string;
+  continuityPrompt?: string;
+};
+
 /**
- * Pure helper: Global Visual Style + scene visualPrompt (+ aspect / exclusions).
- * Preserves the full scene prompt; never truncates.
+ * Pure helper: Global Visual Style + character constraints (once) + scene
+ * visualPrompt (+ aspect / exclusions). Preserves the full scene prompt;
+ * never truncates.
  */
 export function composeEffectiveImagePrompt(
   globalVisualStyle: string | undefined,
-  sceneVisualPrompt: string
+  sceneVisualPrompt: string,
+  character?: EffectiveImageCharacterConstraints
 ): string {
+  const parts: string[] = [];
   const global = globalVisualStyle?.trim() ?? "";
+  if (global) parts.push(global);
+
+  const identity = character?.identityPrompt?.trim() ?? "";
+  if (identity) parts.push(identity);
+
+  const continuity = character?.continuityPrompt?.trim() ?? "";
+  if (continuity) parts.push(continuity);
+
   const scene = sceneVisualPrompt.trim();
-  if (global && scene) return `${global}\n\n${scene}`;
-  return global || scene;
+  if (scene) parts.push(scene);
+
+  return parts.join("\n\n");
 }
 
 /**
@@ -29,11 +46,13 @@ export function composeEffectiveImagePrompt(
  */
 export function composeShortSceneEffectiveImagePrompt(
   globalVisualStyle: string | undefined,
-  sceneVisualPrompt: string
+  sceneVisualPrompt: string,
+  character?: EffectiveImageCharacterConstraints
 ): string {
   const core = composeEffectiveImagePrompt(
     globalVisualStyle,
-    sceneVisualPrompt
+    sceneVisualPrompt,
+    character
   );
   if (!core.trim()) return "";
 
@@ -49,15 +68,18 @@ export function hashEffectiveImagePrompt(effectivePrompt: string): string {
 
 /**
  * Deterministic scene content revision for stale-result protection.
- * Based on durable visualPrompt + assetType only (not narration/OST).
+ * Based on durable visualPrompt + assetType + whether the scene carries the
+ * recurring character (not narration/OST).
  */
 export function hashSceneRenderSource(input: {
   visualPrompt: string;
   assetType: string;
+  characterLinked?: boolean;
 }): string {
   const payload = JSON.stringify({
     visualPrompt: input.visualPrompt,
     assetType: input.assetType,
+    characterLinked: input.characterLinked === true,
   });
   return createHash("sha256").update(payload, "utf8").digest("hex");
 }

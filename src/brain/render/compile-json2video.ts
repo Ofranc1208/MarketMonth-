@@ -1,3 +1,8 @@
+/**
+ * RETIRED from Manual Shorts path (audit CP-8): not exported from `@/brain/render`.
+ * Kept on disk for a possible future JSON2Video activation — do not wire into
+ * Studio / youtube-short without an explicit product decision.
+ */
 import type { Json2VideoPayload } from "./types";
 import type { ScenePlan } from "./scene-plan.types";
 

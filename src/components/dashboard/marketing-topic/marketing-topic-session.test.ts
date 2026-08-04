@@ -29,6 +29,19 @@ function readSrc(name: string): string {
   return readFileSync(path.join(dir, name), "utf8");
 }
 
+const HOOK_SOURCE_PATHS = [
+  "hooks/use-content-directions/use-content-directions.ts",
+  "hooks/use-content-directions/session-control.ts",
+  "hooks/use-content-directions/content-directions-api.ts",
+  "hooks/use-content-directions/topic-candidates-api.ts",
+  "hooks/use-content-directions/atom-stage-api.ts",
+  "hooks/use-content-directions/entry-actions.ts",
+] as const;
+
+function readHookSources(): string {
+  return HOOK_SOURCE_PATHS.map(readSrc).join("\n");
+}
+
 const FIXTURE_CSV = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../../data/companies/zynava.com/approved.csv"
@@ -43,15 +56,18 @@ function loadFixtureContext(): ContentBrainContext {
 
 describe("Marketing Topic Phase 2 session + history", () => {
   it("1+2+13: hook never hydrates handoff and never calls directions API on mount", () => {
-    const hook = readSrc("hooks/use-content-directions.ts");
+    const hook = readHookSources();
+    const orchestrator = readSrc(
+      "hooks/use-content-directions/use-content-directions.ts"
+    );
     assert.doesNotMatch(hook, /loadContentDirectionsHandoff/);
     assert.doesNotMatch(hook, /loadContentDirectionsHandoffAsync/);
     assert.doesNotMatch(hook, /useSyncExternalStore/);
     assert.doesNotMatch(hook, /handoffToReadyResult/);
-    assert.doesNotMatch(hook, /useEffect\(/);
-    assert.match(hook, /useState<SessionStatus>\("idle"\)/);
-    assert.match(hook, /Does not write Studio localStorage handoff/);
-    assert.match(hook, /confirmDirectionAndBuildAtom/);
+    assert.doesNotMatch(orchestrator, /useEffect\(/);
+    assert.match(orchestrator, /useState<SessionStatus>\("idle"\)/);
+    assert.match(orchestrator, /Does not write Studio localStorage handoff/);
+    assert.match(orchestrator, /confirmDirectionAndBuildAtom/);
   });
 
   it("3: Auto-generate uses fixture Brand Core as primary truth", async () => {
@@ -214,17 +230,18 @@ describe("Marketing Topic Phase 2 session + history", () => {
       assert.ok(stillThere);
       assert.equal(stillThere.master_topic, result.masterTopic.punchline);
 
-      const hook = readSrc("hooks/use-content-directions.ts");
-      assert.match(hook, /function startOver/);
-      assert.match(hook, /setSessionStatus\("idle"\)/);
-      assert.match(hook, /setReadyResult\(null\)/);
-      assert.match(hook, /setTopicDraft\(""\)/);
-      const startOverBlock = hook.slice(
-        hook.indexOf("function startOver"),
-        hook.indexOf("async function requestDirections")
+      const sessionControl = readSrc(
+        "hooks/use-content-directions/session-control.ts"
       );
-      assert.doesNotMatch(startOverBlock, /\/api\/brain\/content-directions/);
-      assert.match(startOverBlock, /action: "abandon"/);
+      const atomStageApi = readSrc(
+        "hooks/use-content-directions/atom-stage-api.ts"
+      );
+      assert.match(sessionControl, /function startOver/);
+      assert.match(sessionControl, /setSessionStatus\("idle"\)/);
+      assert.match(sessionControl, /setReadyResult\(null\)/);
+      assert.match(sessionControl, /setTopicDraft\(""\)/);
+      assert.doesNotMatch(sessionControl, /\/api\/brain\/content-directions/);
+      assert.match(atomStageApi, /action: "abandon"/);
     } finally {
       process.chdir(prevCwd);
       rmSync(tempRoot, { recursive: true, force: true });
@@ -232,7 +249,7 @@ describe("Marketing Topic Phase 2 session + history", () => {
   });
 
   it("10: stale in-flight responses are ignored via request id + abort", () => {
-    const hook = readSrc("hooks/use-content-directions.ts");
+    const hook = readHookSources();
     assert.match(hook, /requestIdRef/);
     assert.match(hook, /AbortController/);
     assert.match(hook, /requestIdRef\.current !== requestId/);
@@ -278,8 +295,11 @@ describe("Marketing Topic Phase 2 session + history", () => {
       assert.equal(continued.selected_direction_id, selectedId);
       assert.equal(continued.status, "continued");
 
-      const hook = readSrc("hooks/use-content-directions.ts");
-      assert.match(hook, /confirmDirectionAndBuildAtom/);
+      const hook = readHookSources();
+      const orchestrator = readSrc(
+        "hooks/use-content-directions/use-content-directions.ts"
+      );
+      assert.match(orchestrator, /confirmDirectionAndBuildAtom/);
       assert.match(hook, /\/api\/brain\/content-atom/);
       assert.match(hook, /action: "continue"/);
       assert.doesNotMatch(hook, /saveContentDirectionsHandoff/);

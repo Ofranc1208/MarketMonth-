@@ -1,105 +1,115 @@
 "use client";
 
-import { splitOnScreenTextBlocks } from "@/brain/content-studio";
+import type { CSSProperties } from "react";
+
+import {
+  buildOnScreenTextLayout,
+  buildOnScreenTextRenderSpec,
+  isAccentTitleLine,
+  splitOnScreenTextBlocks,
+} from "@/brain/content-studio";
 import { cn } from "@/lib/utils";
 
-/** Highlight product keyword(s) in olive — matches Short ad treatment. */
-const ACCENT_WORD_RE = /(magnesium)/gi;
-
-function TitleWithAccent({ title }: { title: string }) {
-  const parts = title.split(ACCENT_WORD_RE);
-  return (
-    <p className="studio-preview-onscreen-overlay__title">
-      {parts.map((part, index) =>
-        /^magnesium$/i.test(part) ? (
-          <span
-            key={`accent-${index}`}
-            className="studio-preview-onscreen-overlay__accent"
-          >
-            {part}
-          </span>
-        ) : (
-          <span key={`plain-${index}`}>{part}</span>
-        )
-      )}
-    </p>
-  );
-}
-
-const DEFAULT_ROLE_BY_ORDER = [
-  "hook",
-  "context",
-  "claim",
-  "proof",
-  "payoff",
-] as const;
-
-export function resolveSceneRoleBadge(
-  order: number,
-  explicit?: string | null
-): string {
-  const trimmed = explicit?.trim();
-  if (trimmed) return trimmed.toLowerCase();
-  return DEFAULT_ROLE_BY_ORDER[order] ?? `scene`;
-}
-
-/** Re-export shared parser so Studio tests keep a stable import surface. */
 export { splitOnScreenTextBlocks };
+export { resolveSceneRoleBadge } from "@/brain/content-studio/on-screen-text-layout";
 
 export type SceneOnScreenOverlayProps = {
   onScreenText: string;
-  /** 0-based scene order — drives “Scene N” badge when showBadges. */
   sceneOrder?: number;
-  /** Optional role chip (hook / context / …). */
   roleBadge?: string | null;
+  /** Opt-in — Scene/role chips off by default (product frame). */
   showBadges?: boolean;
   compact?: boolean;
+  durationSeconds?: number;
 };
 
+/**
+ * DOM approx of ASS burn-in — uses buildOnScreenTextRenderSpec (shared geometry/timing).
+ */
 export function SceneOnScreenOverlay({
   onScreenText,
   sceneOrder = 0,
   roleBadge,
   showBadges = false,
   compact,
+  durationSeconds = 6,
 }: SceneOnScreenOverlayProps) {
-  const blocks = splitOnScreenTextBlocks(onScreenText);
-  if (!blocks.title) return null;
-  const role = resolveSceneRoleBadge(sceneOrder, roleBadge);
+  const layout = buildOnScreenTextLayout({
+    onScreenText,
+    sceneOrder,
+    showSceneBadge: showBadges,
+    roleBadge,
+  });
+  const spec = buildOnScreenTextRenderSpec({
+    layout,
+    durationSeconds,
+  });
+  if (!spec) return null;
+
+  const { timing } = spec;
+  const titleLines = layout.titleLines.filter((l) => l.trim().length > 0);
+  const supportLines = layout.supportLines;
 
   return (
     <div
       className={cn(
         "studio-preview-onscreen-overlay",
-        compact && "studio-preview-onscreen-overlay--compact"
+        compact && "studio-preview-onscreen-overlay--compact",
+        timing.animate && "studio-preview-onscreen-overlay--animate"
       )}
       data-testid="studio-preview-onscreen-overlay"
+      style={spec.cssVariables as CSSProperties}
       aria-hidden
     >
       <div className="studio-preview-onscreen-overlay__stack">
-        {showBadges ? (
+        {layout.showSceneBadge ? (
           <div
             className="studio-preview-onscreen-overlay__badges"
             data-testid="studio-preview-onscreen-badges"
           >
             <span className="studio-preview-onscreen-overlay__badge studio-preview-onscreen-overlay__badge--scene">
-              Scene {sceneOrder + 1}
+              {layout.sceneLabel}
             </span>
             <span className="studio-preview-onscreen-overlay__badge studio-preview-onscreen-overlay__badge--role">
-              {role}
+              {layout.roleBadge}
             </span>
           </div>
         ) : null}
-        <TitleWithAccent title={blocks.title} />
-        {blocks.support ? (
-          <p className="studio-preview-onscreen-overlay__support">
-            {blocks.support}
-          </p>
+        <div className="studio-preview-onscreen-overlay__title">
+          {titleLines.map((line, i) => (
+            <span
+              key={`line-${i}`}
+              className={cn(
+                "studio-preview-onscreen-overlay__title-line",
+                isAccentTitleLine(line) &&
+                  "studio-preview-onscreen-overlay__title-line--accent"
+              )}
+              style={
+                {
+                  "--ost-enter-delay": `${timing.lineStartMs[i] ?? 0}ms`,
+                } as CSSProperties
+              }
+            >
+              {line}
+            </span>
+          ))}
+        </div>
+        {supportLines.length > 0 ? (
+          <div className="studio-preview-onscreen-overlay__support">
+            {supportLines.map((line, i) => (
+              <span
+                key={`support-${i}`}
+                className="studio-preview-onscreen-overlay__support-line"
+              >
+                {line}
+              </span>
+            ))}
+          </div>
         ) : null}
       </div>
-      {blocks.disclaimer ? (
+      {layout.disclaimer ? (
         <p className="studio-preview-onscreen-overlay__disclaimer">
-          {blocks.disclaimer}
+          {layout.disclaimer}
         </p>
       ) : null}
     </div>

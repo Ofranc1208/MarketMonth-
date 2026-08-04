@@ -1,3 +1,7 @@
+import type {
+  ContentProductionBundle,
+  YouTubeShortFormatPackage,
+} from "@/brain/content-studio/schemas/format-package";
 import {
   defaultVideoProviderConfig,
   generateVideo,
@@ -5,11 +9,22 @@ import {
 } from "@/brain/render";
 
 import { priorSucceededAssetFields } from "../in-flight-guard";
+import { StalePackagePersistError } from "../persist-short-package";
 import {
   renderStepLockKey,
   withRenderStepLock,
 } from "../render-step-lock";
+import {
+  currentVideoSourceRevision,
+  verifySceneContentRevision,
+  type ContentRevisionStale,
+} from "../scene-source-revision";
 import type { SceneVideoState } from "../scene-video-state";
+import {
+  traceShortDurationResolve,
+  traceShortRenderEnd,
+  traceShortRenderStart,
+} from "../short-pipeline-trace";
 
 import { defaultFetchStill } from "./fetch-still";
 import { persistSceneVideo } from "./persist-scene-video";
@@ -34,6 +49,69 @@ export async function renderYouTubeShortSavedSceneVideo(
   );
 }
 
+async function failStaleVideo(args: {
+  check: ContentRevisionStale;
+  atomId: string;
+  sceneId: string;
+  sourceRevision: string;
+  veoPrompt: string;
+  sourceImageUrl: string;
+  sourceImageRef: string | undefined;
+  attempt: number;
+  requestedAt: string;
+  priorVideo: SceneVideoState | undefined;
+  bundle: ContentProductionBundle;
+  shortPkg: YouTubeShortFormatPackage;
+}): Promise<RenderSavedSceneVideoResult> {
+  let bundle = args.check.bundle ?? args.bundle;
+  if (args.check.stillOurs) {
+    const completedAt = new Date().toISOString();
+    const stale: SceneVideoState = {
+      status: "failed",
+      ...priorSucceededAssetFields(args.priorVideo),
+      promptUsed: args.veoPrompt,
+      sourceImageUrl: args.sourceImageUrl,
+      sourceImageRef: args.sourceImageRef,
+      sourceRevision: args.sourceRevision,
+      attempt: args.attempt,
+      requestedAt: args.requestedAt,
+      startedAt: args.requestedAt,
+      completedAt,
+      updatedAt: completedAt,
+      error: {
+        code: args.check.code,
+        message: args.check.message,
+        retryable: true,
+      },
+    };
+    try {
+      ({ bundle } = await persistSceneVideo(
+        args.bundle,
+        args.shortPkg,
+        args.sceneId,
+        stale
+      ));
+    } catch {
+      /* best-effort */
+    }
+    return {
+      ok: false,
+      status: 409,
+      error: args.check.message,
+      code: args.check.code,
+      bundle,
+      video: stale,
+    };
+  }
+  return {
+    ok: false,
+    status: 409,
+    error: args.check.message,
+    code: args.check.code,
+    bundle,
+  };
+}
+
 async function renderYouTubeShortSavedSceneVideoLocked(
   input: RenderSavedSceneVideoInput,
   deps: RenderSavedSceneVideoDeps
@@ -45,12 +123,40 @@ async function renderYouTubeShortSavedSceneVideoLocked(
   const {
     atomId,
     sceneId,
+    scene,
     veoPrompt,
     sourceImageUrl,
     sourceImageRef,
+    sourceRevision,
     attempt,
     priorVideo,
   } = preparedOutcome.prepared;
+  const atomRevision = bundle.atomRevision;
+  const startedMs = Date.now();
+
+  const voiceDurationSeconds = scene.voice?.durationSeconds;
+  const providerConfig = defaultVideoProviderConfig({
+    ...(voiceDurationSeconds != null && voiceDurationSeconds > 0
+      ? { voiceDurationSeconds }
+      : {}),
+  });
+  const requestedDurationSeconds = providerConfig.durationSeconds;
+  traceShortRenderStart({
+    atomId,
+    atomRevision,
+    sceneId,
+    assetKind: "video",
+    attempt,
+    sourceRevision,
+  });
+  if (voiceDurationSeconds != null && voiceDurationSeconds > 0) {
+    traceShortDurationResolve({
+      sceneId,
+      requestedSeconds: voiceDurationSeconds,
+      supportedSeconds: requestedDurationSeconds,
+      source: "veo",
+    });
+  }
 
   const requestedAt = new Date().toISOString();
   const running: SceneVideoState = {
@@ -62,13 +168,28 @@ async function renderYouTubeShortSavedSceneVideoLocked(
     promptUsed: veoPrompt,
     sourceImageUrl,
     sourceImageRef,
+    sourceRevision,
+    ...(requestedDurationSeconds > 0 ? { requestedDurationSeconds } : {}),
   };
-  ({ bundle, shortPkg } = await persistSceneVideo(
-    bundle,
-    shortPkg,
-    sceneId,
-    running
-  ));
+  try {
+    ({ bundle, shortPkg } = await persistSceneVideo(
+      bundle,
+      shortPkg,
+      sceneId,
+      running
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
+    throw err;
+  }
 
   const runGenerate = deps.generateVideo ?? generateVideo;
   const runUpload = deps.uploadSceneVideo ?? uploadSceneVideoToImageKit;
@@ -82,9 +203,46 @@ async function renderYouTubeShortSavedSceneVideoLocked(
         imageBytes: still.bytes,
         imageMimeType: still.mimeType,
       },
-      defaultVideoProviderConfig()
+      providerConfig
     );
     const completedAt = new Date().toISOString();
+
+    const revisionCheck = verifySceneContentRevision({
+      atomId,
+      atomRevision,
+      sceneId,
+      expectedRevision: sourceRevision,
+      computeCurrent: (s, pkg) => currentVideoSourceRevision(s, pkg),
+      assetField: "video",
+      codePrefix: "short_video",
+    });
+    if (!revisionCheck.ok) {
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "video",
+        outcome: "stale_revision",
+        errorCode: revisionCheck.code,
+        durationMs: Date.now() - startedMs,
+      });
+      return failStaleVideo({
+        check: revisionCheck,
+        atomId,
+        sceneId,
+        sourceRevision,
+        veoPrompt,
+        sourceImageUrl,
+        sourceImageRef,
+        attempt,
+        requestedAt,
+        priorVideo,
+        bundle: revisionCheck.bundle ?? bundle,
+        shortPkg,
+      });
+    }
+    bundle = revisionCheck.bundle;
+    shortPkg = revisionCheck.shortPkg;
 
     if (media.status === "stubbed" || media.status === "skipped") {
       const video: SceneVideoState = {
@@ -96,13 +254,25 @@ async function renderYouTubeShortSavedSceneVideoLocked(
         resolution: media.resolution,
         sourceImageUrl,
         sourceImageRef,
+        sourceRevision,
         attempt,
         requestedAt,
         startedAt: requestedAt,
         completedAt,
         updatedAt: completedAt,
+        ...(requestedDurationSeconds > 0 ? { requestedDurationSeconds } : {}),
       };
       ({ bundle } = await persistSceneVideo(bundle, shortPkg, sceneId, video));
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "video",
+        outcome: "stubbed",
+        durationMs: Date.now() - startedMs,
+        provider: media.provider,
+        modelId: media.model,
+      });
       return {
         ok: true,
         status: 200,
@@ -135,6 +305,7 @@ async function renderYouTubeShortSavedSceneVideoLocked(
       assetRef: storedVideo.assetRef,
       assetUrl: storedVideo.assetUrl,
       mimeType: storedVideo.mimeType,
+      ...(requestedDurationSeconds > 0 ? { requestedDurationSeconds } : {}),
       ...(media.durationSeconds != null && media.durationSeconds > 0
         ? { durationSeconds: media.durationSeconds }
         : {}),
@@ -142,6 +313,7 @@ async function renderYouTubeShortSavedSceneVideoLocked(
       promptUsed: media.prompt_used,
       sourceImageUrl,
       sourceImageRef,
+      sourceRevision,
       storageProvider: storedVideo.storageProvider,
       storageFileId: storedVideo.storageFileId,
       attempt,
@@ -151,6 +323,16 @@ async function renderYouTubeShortSavedSceneVideoLocked(
       updatedAt: completedAt,
     };
     ({ bundle } = await persistSceneVideo(bundle, shortPkg, sceneId, video));
+    traceShortRenderEnd({
+      atomId,
+      atomRevision,
+      sceneId,
+      assetKind: "video",
+      outcome: "succeeded",
+      durationMs: Date.now() - startedMs,
+      provider: media.provider,
+      modelId: media.model,
+    });
     return {
       ok: true,
       status: 200,
@@ -161,6 +343,24 @@ async function renderYouTubeShortSavedSceneVideoLocked(
       message: "Video generated",
     };
   } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "video",
+        outcome: "stale_cas",
+        errorCode: err.code,
+        durationMs: Date.now() - startedMs,
+      });
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
     const message =
       err instanceof Error ? err.message.slice(0, 400) : "Video generation failed";
     const completedAt = new Date().toISOString();
@@ -170,6 +370,7 @@ async function renderYouTubeShortSavedSceneVideoLocked(
       promptUsed: veoPrompt,
       sourceImageUrl,
       sourceImageRef,
+      sourceRevision,
       attempt,
       requestedAt,
       startedAt: requestedAt,
@@ -184,8 +385,17 @@ async function renderYouTubeShortSavedSceneVideoLocked(
     try {
       ({ bundle } = await persistSceneVideo(bundle, shortPkg, sceneId, video));
     } catch {
-      /* best-effort */
+      /* best-effort — including stale after clean-slate reset */
     }
+    traceShortRenderEnd({
+      atomId,
+      atomRevision,
+      sceneId,
+      assetKind: "video",
+      outcome: "failed",
+      errorCode: "short_video.provider_failed",
+      durationMs: Date.now() - startedMs,
+    });
     return {
       ok: false,
       status: 502,

@@ -5,6 +5,7 @@ import type {
   YouTubeShortFormatPackage,
 } from "@/brain/content-studio/schemas/format-package";
 
+import { DEFAULT_EMPTY_SCENE_SECONDS } from "./effective-scene-duration";
 import {
   YOUTUBE_SHORT_SCENE_COUNT_MAX,
   YOUTUBE_SHORT_SCENE_COUNT_MIN,
@@ -12,18 +13,18 @@ import {
   type YouTubeShortSceneStructureAction,
 } from "./youtube-short-draft";
 
-const DEFAULT_EMPTY_SCENE_SECONDS = 5;
-
 export function newManualSceneId(): string {
   return `sm_${randomBytes(6).toString("hex")}`;
 }
 
+/** New scenes start with no character — presence is opted into per scene. */
 export function createEmptySceneCard(order: number, id?: string): SceneCard {
   return {
     id: id ?? newManualSceneId(),
     order,
     durationSeconds: DEFAULT_EMPTY_SCENE_SECONDS,
     narration: "",
+    voiceDirection: "",
     onScreenText: "",
     visualPrompt: "",
     motionPrompt: "",
@@ -35,6 +36,7 @@ function emptyBaseline(): YouTubeShortDurableSceneBaseline {
   return {
     visualPrompt: "",
     narration: "",
+    voiceDirection: "",
     onScreenText: "",
     motionPrompt: "",
     assetType: "image",
@@ -72,6 +74,7 @@ function ensureBaseline(
       scenes[scene.id] = {
         visualPrompt: scene.visualPrompt,
         narration: scene.narration,
+        voiceDirection: scene.voiceDirection,
         onScreenText: scene.onScreenText,
         motionPrompt: scene.motionPrompt,
         assetType: scene.assetType ?? "image",
@@ -153,6 +156,61 @@ export function addShortScene(
     ok: true,
     package: increased.package,
     addedSceneId,
+  };
+}
+
+/**
+ * Replace one scene with a blank shell at the same index (new id, no assets).
+ * Scene count is unchanged — use for "redo this slot". Works at MIN.
+ */
+export function clearShortScene(
+  pkg: YouTubeShortFormatPackage,
+  sceneId: string
+):
+  | {
+      ok: true;
+      package: YouTubeShortFormatPackage;
+      clearedSceneId: string;
+    }
+  | { ok: false; error: string } {
+  const index = pkg.scenes.findIndex((s) => s.id === sceneId);
+  if (index < 0) {
+    return { ok: false, error: `Unknown scene id: ${sceneId}` };
+  }
+
+  const blank = createEmptySceneCard(index);
+  const scenes = renumberScenes(
+    pkg.scenes.map((scene, i) => (i === index ? blank : scene))
+  );
+
+  const baseline = ensureBaseline(pkg);
+  const nextBaselineScenes = { ...baseline.scenes };
+  delete nextBaselineScenes[sceneId];
+  nextBaselineScenes[blank.id] = emptyBaseline();
+
+  let durableEdits = pkg.durableEdits ? { ...pkg.durableEdits } : undefined;
+  if (durableEdits?.scenes) {
+    const nextScenes = { ...durableEdits.scenes };
+    delete nextScenes[sceneId];
+    if (Object.keys(nextScenes).length > 0) {
+      durableEdits = { ...durableEdits, scenes: nextScenes };
+    } else {
+      const { scenes: _drop, ...rest } = durableEdits;
+      durableEdits =
+        Object.keys(rest).length > 0
+          ? (rest as typeof durableEdits)
+          : undefined;
+    }
+  }
+
+  return {
+    ok: true,
+    package: {
+      ...withUpdatedDuration(pkg, scenes),
+      generatedBaseline: { ...baseline, scenes: nextBaselineScenes },
+      durableEdits,
+    },
+    clearedSceneId: blank.id,
   };
 }
 
@@ -249,6 +307,15 @@ export function applyShortSceneStructureAction(
       ok: true,
       package: result.package,
       selectedSceneIdHint: nearest?.id,
+    };
+  }
+  if (action.clearSceneId) {
+    const result = clearShortScene(pkg, action.clearSceneId);
+    if (!result.ok) return result;
+    return {
+      ok: true,
+      package: result.package,
+      selectedSceneIdHint: result.clearedSceneId,
     };
   }
   return { ok: false, error: "Invalid sceneStructure action" };

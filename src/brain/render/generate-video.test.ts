@@ -4,6 +4,7 @@ import { afterEach, describe, it } from "node:test";
 import {
   VEO_VIDEO_MODEL_DEFAULT,
   VEO_VIDEO_RESOLUTION_DEFAULT,
+  chooseSupportedVeoDuration,
   defaultVideoProviderConfig,
   generateVideo,
 } from "./generate-video";
@@ -133,5 +134,32 @@ describe("generateVideo (Checkpoint D)", () => {
     assert.equal(cfg.video_provider, "veo");
     assert.equal(cfg.video_model, VEO_VIDEO_MODEL_DEFAULT);
     assert.equal(cfg.resolution, VEO_VIDEO_RESOLUTION_DEFAULT);
+  });
+
+  it("chooseSupportedVeoDuration and voice-aware default config", () => {
+    snapEnv();
+    delete process.env.MM_VIDEO_DURATION_SECONDS;
+    assert.equal(chooseSupportedVeoDuration(3.2), 4);
+    assert.equal(chooseSupportedVeoDuration(5.4), 6);
+    assert.equal(chooseSupportedVeoDuration(7.1), 8);
+    assert.equal(chooseSupportedVeoDuration(12.7), 8);
+    assert.equal(
+      defaultVideoProviderConfig({ voiceDurationSeconds: 12.69 }).durationSeconds,
+      8
+    );
+    assert.equal(defaultVideoProviderConfig().durationSeconds, 4);
+  });
+
+  it("ignores MM_VIDEO_DURATION_SECONDS outside [4,6,8]", () => {
+    snapEnv();
+    process.env.MM_VIDEO_DURATION_SECONDS = "5";
+    assert.equal(defaultVideoProviderConfig().durationSeconds, 4);
+    process.env.MM_VIDEO_DURATION_SECONDS = "8";
+    assert.equal(defaultVideoProviderConfig().durationSeconds, 8);
+    process.env.MM_VIDEO_DURATION_SECONDS = "6";
+    assert.equal(
+      defaultVideoProviderConfig({ voiceDurationSeconds: 12 }).durationSeconds,
+      6
+    );
   });
 });

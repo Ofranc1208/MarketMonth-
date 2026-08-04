@@ -1,19 +1,19 @@
 import type { StreamInfo } from "./types";
 
+/** Parse `Duration: HH:MM:SS.cs` from ffmpeg -i stderr. Shared by compose + preflight. */
+export function parseFfmpegDurationSeconds(stderr: string): number | null {
+  const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  const sec = Number(m[3]);
+  if (![h, min, sec].every((n) => Number.isFinite(n))) return null;
+  const total = h * 3600 + min * 60 + sec;
+  return total > 0 ? total : null;
+}
+
 export function parseStreamInfoFromStderr(stderr: string): StreamInfo {
-  const durationMatch = stderr.match(
-    /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/
-  );
-  let durationSeconds: number | null = null;
-  if (durationMatch) {
-    const h = Number(durationMatch[1]);
-    const min = Number(durationMatch[2]);
-    const sec = Number(durationMatch[3]);
-    if ([h, min, sec].every((n) => Number.isFinite(n))) {
-      const total = h * 3600 + min * 60 + sec;
-      durationSeconds = total > 0 ? total : null;
-    }
-  }
+  const durationSeconds = parseFfmpegDurationSeconds(stderr);
 
   const streamPrefix = String.raw`Stream #\d+:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?`;
   const videoMatch = stderr.match(

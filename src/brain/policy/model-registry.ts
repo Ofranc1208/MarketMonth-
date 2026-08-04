@@ -35,6 +35,15 @@ export const MODEL_REGISTRY = {
     fallbackEnv: "OPENAI_DISCOVERY_MODEL",
     default: "gpt-5.4-nano",
   },
+  /**
+   * YouTube Short Manual "Paste Prompt" → scene field extraction.
+   * Small structured JSON; nano is enough. Override via env when comparing.
+   */
+  shortScenePromptIngest: {
+    env: "OPENAI_SHORT_SCENE_INGEST_MODEL",
+    fallbackEnv: "OPENAI_CONTENT_BRAIN_MODEL",
+    default: "gpt-5.4-nano",
+  },
 } as const;
 
 export type ModelRegistryKey = keyof typeof MODEL_REGISTRY;

@@ -71,6 +71,15 @@ describe("computeSceneStaleFlags", () => {
     assert.equal(flags.render, false);
   });
 
+  it("marks voice and composed stale when voiceDirection changes", () => {
+    const before = baseScene({ voiceDirection: "Calm read" });
+    const after = baseScene({ voiceDirection: "Curious energy" });
+    const flags = computeSceneStaleFlags(before, after);
+    assert.equal(flags.voice, true);
+    assert.equal(flags.composedVideo, true);
+    assert.equal(flags.render, false);
+  });
+
   it("marks render, video, and composed when visualPrompt changes", () => {
     const before = baseScene();
     const after = baseScene({ visualPrompt: "Different still" });
@@ -78,6 +87,23 @@ describe("computeSceneStaleFlags", () => {
     assert.equal(flags.render, true);
     assert.equal(flags.video, true);
     assert.equal(flags.composedVideo, true);
+  });
+
+  it("marks the visual stale when the character joins or leaves the scene", () => {
+    const joined = computeSceneStaleFlags(
+      baseScene(),
+      baseScene({ characterId: "chr_mira" })
+    );
+    assert.equal(joined.render, true);
+    assert.equal(joined.video, true);
+    assert.equal(joined.composedVideo, true);
+    assert.equal(joined.voice, false, "voice does not depend on the character");
+
+    const left = computeSceneStaleFlags(
+      baseScene({ characterId: "chr_mira" }),
+      baseScene()
+    );
+    assert.equal(left.render, true);
   });
 });
 
@@ -143,6 +169,41 @@ describe("applyAssetStaleRules", () => {
     const next = applyAssetStaleRules(before, after);
     assert.equal(next.scenes[0]!.voice?.status, "stale");
     assert.equal(next.scenes[0]!.composedVideo?.status, "stale");
+  });
+
+  it("a character edit only touches the scenes the character is in", () => {
+    const succeededImage = {
+      status: "succeeded" as const,
+      assetUrl: "https://cdn.example.com/still.png",
+    };
+    const character = {
+      id: "chr_mira",
+      name: "Mira",
+      identityPrompt: "Woman, 30s, short black hair",
+      continuityPrompt: "Same face and wardrobe",
+      status: "draft" as const,
+    };
+    const before = basePkg([
+      baseScene({ id: "scene_1", characterId: "chr_mira", render: succeededImage }),
+      baseScene({ id: "scene_2", order: 1, render: succeededImage }),
+    ]);
+    before.primaryCharacter = character;
+    const after = basePkg([
+      baseScene({ id: "scene_1", characterId: "chr_mira", render: succeededImage }),
+      baseScene({ id: "scene_2", order: 1, render: succeededImage }),
+    ]);
+    after.primaryCharacter = {
+      ...character,
+      identityPrompt: "Woman, 30s, long red hair",
+    };
+
+    const next = applyAssetStaleRules(before, after);
+    assert.equal(next.scenes[0]!.render?.status, "stale");
+    assert.equal(
+      next.scenes[1]!.render?.status,
+      "succeeded",
+      "a scene with no character must not be invalidated by a character edit"
+    );
   });
 
   it("invalidates finalShort when scene order/set changes", () => {

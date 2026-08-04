@@ -1,3 +1,7 @@
+import type {
+  ContentProductionBundle,
+  YouTubeShortFormatPackage,
+} from "@/brain/content-studio/schemas/format-package";
 import {
   ffmpegConcatSceneClips,
   uploadFinalShortToImageKit,
@@ -11,7 +15,11 @@ import {
 } from "../in-flight-guard";
 import { computePackageAssemblyFingerprint } from "../package-assembly-fingerprint";
 import type { PackageFinalShortState } from "../package-final-short-state";
-import { persistShortPackage } from "../persist-short-package";
+import {
+  persistShortPackageMutation,
+  readStudioGeneration,
+  StalePackagePersistError,
+} from "../persist-short-package";
 import { preparePackageAssembly } from "../prepare-package-assembly";
 
 import { assertUploadedUrlRetrievable } from "./assert-uploaded-url";
@@ -20,6 +28,19 @@ import type {
   AssembleFinalShortInput,
   AssembleFinalShortResult,
 } from "./types";
+
+async function persistFinalShortState(
+  bundle: ContentProductionBundle,
+  shortPkg: YouTubeShortFormatPackage,
+  finalShort: PackageFinalShortState
+) {
+  return persistShortPackageMutation({
+    atomId: bundle.atomId,
+    atomRevision: bundle.atomRevision,
+    expectedStudioGeneration: readStudioGeneration(shortPkg),
+    mutate: (latest) => ({ ...latest, finalShort }),
+  });
+}
 
 export async function assembleYouTubeShortFinalLocked(
   input: AssembleFinalShortInput,
@@ -56,8 +77,15 @@ export async function assembleYouTubeShortFinalLocked(
         retryable: true,
       },
     };
-    shortPkg = { ...shortPkg, finalShort: recovered };
-    bundle = await persistShortPackage(bundle, shortPkg);
+    try {
+      ({ bundle, shortPkg } = await persistFinalShortState(
+        bundle,
+        shortPkg,
+        recovered
+      ));
+    } catch {
+      /* best-effort */
+    }
     return {
       ok: false,
       status: 409,
@@ -79,8 +107,24 @@ export async function assembleYouTubeShortFinalLocked(
     sceneIds: clips.map((c) => c.sceneId),
     updatedAt: requestedAt,
   };
-  shortPkg = { ...shortPkg, finalShort: running };
-  bundle = await persistShortPackage(bundle, shortPkg);
+  try {
+    ({ bundle, shortPkg } = await persistFinalShortState(
+      bundle,
+      shortPkg,
+      running
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
+    throw err;
+  }
 
   const runConcat = deps.concat ?? ffmpegConcatSceneClips;
   const runUpload = deps.upload ?? uploadFinalShortToImageKit;
@@ -136,8 +180,11 @@ export async function assembleYouTubeShortFinalLocked(
       completedAt,
       updatedAt: completedAt,
     };
-    shortPkg = { ...shortPkg, finalShort };
-    bundle = await persistShortPackage(bundle, shortPkg);
+    ({ bundle, shortPkg } = await persistFinalShortState(
+      bundle,
+      shortPkg,
+      finalShort
+    ));
 
     return {
       ok: true,
@@ -148,6 +195,15 @@ export async function assembleYouTubeShortFinalLocked(
       message: "Final Short assembled — ready for manual YouTube upload",
     };
   } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
     const message =
       err instanceof Error
         ? err.message.slice(0, 400)
@@ -169,8 +225,7 @@ export async function assembleYouTubeShortFinalLocked(
       },
     };
     try {
-      shortPkg = { ...shortPkg, finalShort };
-      bundle = await persistShortPackage(bundle, shortPkg);
+      ({ bundle } = await persistFinalShortState(bundle, shortPkg, finalShort));
     } catch {
       /* best-effort */
     }

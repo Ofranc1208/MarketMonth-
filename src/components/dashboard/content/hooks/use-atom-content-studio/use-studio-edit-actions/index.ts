@@ -4,3 +4,4 @@ export type {
   FullGenerateStepId,
   FullGenerateStepStatus,
 } from "./use-scene-full-generate";
+export type { SceneIngestResult } from "./use-scene-ingest-actions";

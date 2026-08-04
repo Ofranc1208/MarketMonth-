@@ -19,9 +19,14 @@
       "src/brain/**",
       "src/app/api/brain/**"
     ],
+    "idea-lab": [
+      "src/app/dev/brain/idea-lab/**",
+      "src/app/api/dev/brain/idea-lab/**"
+    ],
     "dashboard-marketing-topic": [
       "src/components/dashboard/marketing-topic/**",
-      "src/components/dashboard/phases/marketing-topic-phase-panel.tsx"
+      "src/components/dashboard/phases/marketing-topic-phase-panel.tsx",
+      "src/components/topic-candidates/**"
     ],
     "content": [
       "src/components/content/**",
@@ -39,6 +44,7 @@
       "src/app/(app)/help/**",
       "src/app/layout.tsx",
       "src/app/globals.css",
+      "src/styles/content-studio.css",
       "src/app/favicon.ico"
     ],
     "db": ["src/db/**"],
@@ -57,7 +63,7 @@
     ],
     "aps": ["agent-prompt-system/**"],
     "mcp": ["mcp/**"],
-    "lib": ["src/lib/**"]
+    "lib": ["src/lib/**", "src/app/api/onboarding/**"]
   },
   "publicApiEntrypoints": {
     "discovery-ui": ["src/components/discovery/index.ts"],

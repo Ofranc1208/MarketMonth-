@@ -4,9 +4,29 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 const root = path.join(process.cwd(), "src/app/dev/brain/idea-lab");
+const hookRoot = path.join(root, "use-idea-lab-sandbox");
 
 function read(name: string): string {
   return readFileSync(path.join(root, name), "utf8");
+}
+
+function readHook(name: string): string {
+  return readFileSync(path.join(hookRoot, name), "utf8");
+}
+
+/** Orchestrator + API modules for sandbox string assertions. */
+function readHookSources(): string {
+  return [
+    "use-idea-lab-sandbox.ts",
+    "plain-error.ts",
+    "lab-inspect-api.ts",
+    "research-assist-api.ts",
+    "candidates-api.ts",
+    "directions-api.ts",
+    "atom-stage-api.ts",
+  ]
+    .map(readHook)
+    .join("\n");
 }
 
 describe("Idea Lab UI sandbox structure", () => {
@@ -21,7 +41,7 @@ describe("Idea Lab UI sandbox structure", () => {
 
   it("exposes Content Atom review stage after direction confirm", () => {
     const client = read("idea-lab-client.tsx");
-    const hook = read("use-idea-lab-sandbox.ts");
+    const hook = readHookSources();
     assert.match(client, /AtomReviewPanel/);
     assert.match(client, /idea-lab-atom-stage/);
     assert.match(hook, /\/api\/brain\/content-atom/);
@@ -37,7 +57,7 @@ describe("Idea Lab UI sandbox structure", () => {
   });
 
   it("calls Idea Lab sandbox APIs plus content-atom for the atom stage", () => {
-    const hook = read("use-idea-lab-sandbox.ts");
+    const hook = readHookSources();
     assert.match(hook, /\/api\/dev\/brain\/idea-lab\/generate/);
     assert.match(hook, /\/api\/dev\/brain\/idea-lab\/runs/);
     assert.match(hook, /\/api\/brain\/content-atom/);
@@ -49,7 +69,7 @@ describe("Idea Lab UI sandbox structure", () => {
 
   it("gates Auto-generate on topic category and uses candidates then directions stages", () => {
     const client = read("idea-lab-client.tsx");
-    const hook = read("use-idea-lab-sandbox.ts");
+    const hook = readHookSources();
     const candidatesPanel = read("idea-lab-candidates-panel.tsx");
     assert.match(
       hook,
@@ -90,7 +110,7 @@ describe("Idea Lab UI sandbox structure", () => {
 
   it("exposes thin Research Assist under helpful context", () => {
     const client = read("idea-lab-client.tsx");
-    const hook = read("use-idea-lab-sandbox.ts");
+    const hook = readHookSources();
     const panel = read("idea-lab-research-assist-panel.tsx");
     assert.match(client, /IdeaLabResearchAssistPanel/);
     assert.match(client, /open=\{lab\.contextExpanded\}/);
@@ -146,7 +166,7 @@ describe("Idea Lab UI sandbox structure", () => {
 
   it("keeps Test Inspector closed by default and behind a control", () => {
     const client = read("idea-lab-client.tsx");
-    const hook = read("use-idea-lab-sandbox.ts");
+    const hook = readHook("use-idea-lab-sandbox.ts");
     assert.match(
       hook,
       /useState\(false\).*inspectorOpen|inspectorOpen.*useState\(false\)/

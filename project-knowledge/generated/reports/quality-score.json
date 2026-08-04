@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "scoreType": "Internal Engineering Quality Score",
   "rubricVersion": "2.1.0",
-  "evaluatedAt": "2026-07-29T22:41:20.562Z",
+  "evaluatedAt": "2026-08-01T15:00:38.713Z",
   "withProbes": true,
   "probeStatus": {
     "typecheck": {
@@ -11,13 +11,13 @@
       "error": null
     },
     "lint": {
-      "status": "fail",
-      "exitCode": 1,
+      "status": "pass",
+      "exitCode": 0,
       "error": null
     },
     "test": {
-      "status": "fail",
-      "exitCode": 1,
+      "status": "pass",
+      "exitCode": 0,
       "error": null
     }
   },
@@ -27,8 +27,8 @@
     "rubricVersion": "2.1.0",
     "rubricFile": "project-knowledge/quality-rules.json",
     "rubricFileHash": "16cf6a0540c1e5f9",
-    "commitSha": "ffaf395a4dd1f3beb7f93137f3efbbadd42467f5",
-    "commitShort": "ffaf395",
+    "commitSha": "76ea62febc335ebecbb6763c848e2898f58d27d0",
+    "commitShort": "76ea62f",
     "workingTreeStatus": "dirty",
     "gitScope": "project-root",
     "gitNote": null,
@@ -46,24 +46,23 @@
         "error": null
       },
       "lint": {
-        "status": "fail",
-        "exitCode": 1,
+        "status": "pass",
+        "exitCode": 0,
         "error": null
       },
       "test": {
-        "status": "fail",
-        "exitCode": 1,
+        "status": "pass",
+        "exitCode": 0,
         "error": null
       }
     },
     "generatedFromRealExecution": true,
     "skippedProbes": [],
-    "failedProbes": [
+    "failedProbes": [],
+    "passedProbes": [
+      "typecheck",
       "lint",
       "test"
-    ],
-    "passedProbes": [
-      "typecheck"
     ],
     "notEvaluatedProbes": [],
     "visibleIgnorePatterns": [
@@ -78,19 +77,19 @@
   },
   "officialScore": {
     "label": "Internal Engineering Quality Score",
-    "totalPoints": 67,
+    "totalPoints": 100,
     "maxScore": 100,
-    "scoreOutOf10": 6.7,
-    "formula": "67/100 = 6.7/10",
+    "scoreOutOf10": 10,
+    "formula": "100/100 = 10/10",
     "evaluationsComplete": true,
-    "perfectEligible": false,
+    "perfectEligible": true,
     "notEvaluatedRules": [],
     "disclaimer": "MarketMonth Internal Engineering Quality Score against the project rubric only. Not industry-certified, independently certified, or externally validated."
   },
   "externalBaseline": {
     "schemaVersion": 1,
     "label": "External Baseline Coverage",
-    "coveragePercent": 48,
+    "coveragePercent": 57,
     "externalValidationStatus": "Limited",
     "externalCertification": "None",
     "areas": [
@@ -104,15 +103,15 @@
       {
         "id": "eslint_static",
         "label": "ESLint / static analysis",
-        "status": "partial",
-        "evidence": "eslint.config present; lint exit=1",
+        "status": "covered",
+        "evidence": "eslint.config present; lint exit=0",
         "recommended": "now"
       },
       {
         "id": "automated_tests",
         "label": "Automated testing with meaningful assertions",
-        "status": "partial",
-        "evidence": "npm test + 92 feature test files under src/",
+        "status": "covered",
+        "evidence": "npm test + 112 feature test files under src/",
         "recommended": "now"
       },
       {
@@ -167,7 +166,7 @@
       {
         "id": "env_handling",
         "label": "Secure environment-variable handling",
-        "status": "partial",
+        "status": "covered",
         "evidence": ".env.example + undocumented/NEXT_PUBLIC secret-name checks in rubric",
         "recommended": "now"
       },
@@ -230,7 +229,7 @@
       {
         "id": "docs_ownership",
         "label": "Documentation and ownership",
-        "status": "partial",
+        "status": "covered",
         "evidence": "ownership-rules.json + CURRENT_STATE freshness + FEATURES docs checks",
         "recommended": "now"
       },
@@ -248,24 +247,10 @@
     {
       "id": "architecture",
       "label": "Architecture quality",
-      "points": 19,
+      "points": 20,
       "maxPoints": 20,
-      "scoreOutOf10": 9.5,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-063",
-          "category": "architecture",
-          "description": "Features must not deep-import another feature’s internals",
-          "reason": "Cross-feature coupling must go through declared public APIs.",
-          "deducted": 1,
-          "findingCount": 1,
-          "evidence": [
-            "src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query (bypass dashboard public API)"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-001",
@@ -279,58 +264,10 @@
     {
       "id": "organization",
       "label": "File and folder organization",
-      "points": 5,
+      "points": 15,
       "maxPoints": 15,
-      "scoreOutOf10": 3.3,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-060",
-          "category": "organization",
-          "description": "Source files should stay under the agreed line threshold",
-          "reason": "Oversized files hide mixed responsibilities.",
-          "deducted": 6,
-          "findingCount": 7,
-          "evidence": [
-            "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts (638 lines > 500)",
-            "src/brain/atom/generate.ts (791 lines > 500)",
-            "src/brain/atom/validate/index.ts (870 lines > 500)",
-            "src/components/dashboard/content/hooks/use-content-studio.ts (629 lines > 500)",
-            "src/components/dashboard/marketing-topic/hooks/use-content-directions.ts (524 lines > 500)",
-            "src/lib/company-profile/csv-contract.ts (959 lines > 500)",
-            "src/lib/dev/bootstrap-dev-workspace.ts (532 lines > 500)"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        },
-        {
-          "ruleId": "PK-QUALITY-061",
-          "category": "organization",
-          "description": "Files should not mix many architectural layers",
-          "reason": "UI + engine + db + server in one file is a responsibility smell.",
-          "deducted": 1,
-          "findingCount": 1,
-          "evidence": [
-            "src/app/api/onboarding/workspace-context/route.ts layers=[db,server,next,engine] (min 3)"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        },
-        {
-          "ruleId": "PK-QUALITY-062",
-          "category": "organization",
-          "description": "Modules should not expose an excessive public surface",
-          "reason": "Too many exports usually means mixed jobs.",
-          "deducted": 3,
-          "findingCount": 3,
-          "evidence": [
-            "src/brain/atom/content-atom.schema.ts (44 export decls > 25)",
-            "src/engine/discovery/index.ts (26 export decls > 25)",
-            "src/lib/discovery/discovery-narrative.schema.ts (32 export decls > 25)"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-060",
@@ -341,57 +278,10 @@
     {
       "id": "ownership",
       "label": "Ownership clarity",
-      "points": 7,
+      "points": 15,
       "maxPoints": 15,
-      "scoreOutOf10": 4.7,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-004",
-          "category": "ownership",
-          "description": "Structural src paths must have an owner",
-          "reason": "Unowned paths drift without a responsible surface.",
-          "deducted": 8,
-          "findingCount": 34,
-          "evidence": [
-            "src/app/api/dev/brain/idea-lab/generate/route.ts",
-            "src/app/api/dev/brain/idea-lab/runs/route.ts",
-            "src/app/api/onboarding/create-plan/route.ts",
-            "src/app/api/onboarding/workspace-context/route.ts",
-            "src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf",
-            "src/app/dev/brain/idea-lab/Flow Refernce/Marketing Hook.txt",
-            "src/app/dev/brain/idea-lab/idea-lab-candidate-list.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-candidates-panel.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-client.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-directions-panel.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-research-assist-panel.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-test-inspector.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-title-hook-badge.tsx",
-            "src/app/dev/brain/idea-lab/idea-lab-ui.test.ts",
-            "src/app/dev/brain/idea-lab/ili/candidates-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/compare-mini.tsx",
-            "src/app/dev/brain/idea-lab/ili/controls-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/craft-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/evidence-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/history-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/inputs-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/overview-tab.tsx",
-            "src/app/dev/brain/idea-lab/ili/resolve-evidence.ts",
-            "src/app/dev/brain/idea-lab/ili/row.tsx",
-            "src/app/dev/brain/idea-lab/ili/trace-tab.tsx",
-            "src/app/dev/brain/idea-lab/layout.tsx",
-            "src/app/dev/brain/idea-lab/map-idea-to-variation.ts",
-            "src/app/dev/brain/idea-lab/page.tsx",
-            "src/app/dev/brain/idea-lab/SANDBOX.md",
-            "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts",
-            "src/components/topic-candidates/from-candidate.ts",
-            "src/components/topic-candidates/index.ts",
-            "src/components/topic-candidates/topic-candidate-list.tsx",
-            "src/components/topic-candidates/topic-candidates-panel.tsx"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-004",
@@ -401,24 +291,10 @@
     {
       "id": "documentation",
       "label": "Documentation freshness",
-      "points": 13,
+      "points": 15,
       "maxPoints": 15,
-      "scoreOutOf10": 8.7,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-022",
-          "category": "documentation",
-          "description": "Qualifying feature roots need FEATURES briefs",
-          "reason": "Meaningful surfaces need a short intent doc.",
-          "deducted": 2,
-          "findingCount": 1,
-          "evidence": [
-            "src/brain/content"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-020",
@@ -429,24 +305,10 @@
     {
       "id": "code_quality",
       "label": "Type safety and code quality",
-      "points": 12,
+      "points": 15,
       "maxPoints": 15,
-      "scoreOutOf10": 8,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-034",
-          "category": "code_quality",
-          "description": "Lint must pass",
-          "reason": "Lint failures block a perfect code-quality score.",
-          "deducted": 3,
-          "findingCount": 1,
-          "evidence": [
-            "lint failed (exit 1)"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-030",
@@ -459,24 +321,10 @@
     {
       "id": "testing",
       "label": "Testing and verification",
-      "points": 5,
+      "points": 10,
       "maxPoints": 10,
-      "scoreOutOf10": 5,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-043",
-          "category": "testing",
-          "description": "npm test suite must pass",
-          "reason": "Failing tests block a perfect testing score.",
-          "deducted": 5,
-          "findingCount": 1,
-          "evidence": [
-            "test failed (exit 1)"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-040",
@@ -488,44 +336,10 @@
     {
       "id": "security",
       "label": "Security and configuration",
-      "points": 6,
+      "points": 10,
       "maxPoints": 10,
-      "scoreOutOf10": 6,
-      "deductions": [
-        {
-          "ruleId": "PK-QUALITY-051",
-          "category": "security",
-          "description": "Referenced process.env keys should appear in .env.example",
-          "reason": "Undocumented env vars hide required configuration.",
-          "deducted": 4,
-          "findingCount": 21,
-          "evidence": [
-            "ALLOW_DEV_COMPANY_ALIASES",
-            "ATOM_CRAFT_POLISH_PROVIDER",
-            "BRAIN_HISTORY_STORE",
-            "BRAIN_JUDGE_SAMPLE_RATE",
-            "BRAIN_TENANT_DAILY_TOKEN_CAP",
-            "DISCOVERY_PLAYWRIGHT",
-            "HOOK_ENRICHMENT_PROVIDER",
-            "INDUSTRY_RESEARCH_ENABLED",
-            "INDUSTRY_RESEARCH_LIVE",
-            "JSON2VIDEO_API_KEY",
-            "MM_IMAGE_API_KEY",
-            "MM_IMAGE_MODEL",
-            "MM_IMAGE_PROVIDER",
-            "MM_IMAGE_RENDER",
-            "MM_PIPELINE_TRACE",
-            "MM_PROVENANCE",
-            "MM_VOICE_MODEL",
-            "MM_VOICE_PROVIDER",
-            "OPENAI_MAX_CONCURRENCY",
-            "RATE_LIMIT_STORE",
-            "TOPIC_TITLE_HOOK_PROVIDER"
-          ],
-          "evidenceTruncated": false,
-          "status": "deducted"
-        }
-      ],
+      "scoreOutOf10": 10,
+      "deductions": [],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-050",
@@ -535,196 +349,17 @@
       ]
     }
   ],
-  "deductions": [
-    {
-      "ruleId": "PK-QUALITY-063",
-      "category": "architecture",
-      "description": "Features must not deep-import another feature’s internals",
-      "reason": "Cross-feature coupling must go through declared public APIs.",
-      "deducted": 1,
-      "findingCount": 1,
-      "evidence": [
-        "src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query (bypass dashboard public API)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-060",
-      "category": "organization",
-      "description": "Source files should stay under the agreed line threshold",
-      "reason": "Oversized files hide mixed responsibilities.",
-      "deducted": 6,
-      "findingCount": 7,
-      "evidence": [
-        "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts (638 lines > 500)",
-        "src/brain/atom/generate.ts (791 lines > 500)",
-        "src/brain/atom/validate/index.ts (870 lines > 500)",
-        "src/components/dashboard/content/hooks/use-content-studio.ts (629 lines > 500)",
-        "src/components/dashboard/marketing-topic/hooks/use-content-directions.ts (524 lines > 500)",
-        "src/lib/company-profile/csv-contract.ts (959 lines > 500)",
-        "src/lib/dev/bootstrap-dev-workspace.ts (532 lines > 500)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-061",
-      "category": "organization",
-      "description": "Files should not mix many architectural layers",
-      "reason": "UI + engine + db + server in one file is a responsibility smell.",
-      "deducted": 1,
-      "findingCount": 1,
-      "evidence": [
-        "src/app/api/onboarding/workspace-context/route.ts layers=[db,server,next,engine] (min 3)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-062",
-      "category": "organization",
-      "description": "Modules should not expose an excessive public surface",
-      "reason": "Too many exports usually means mixed jobs.",
-      "deducted": 3,
-      "findingCount": 3,
-      "evidence": [
-        "src/brain/atom/content-atom.schema.ts (44 export decls > 25)",
-        "src/engine/discovery/index.ts (26 export decls > 25)",
-        "src/lib/discovery/discovery-narrative.schema.ts (32 export decls > 25)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-004",
-      "category": "ownership",
-      "description": "Structural src paths must have an owner",
-      "reason": "Unowned paths drift without a responsible surface.",
-      "deducted": 8,
-      "findingCount": 34,
-      "evidence": [
-        "src/app/api/dev/brain/idea-lab/generate/route.ts",
-        "src/app/api/dev/brain/idea-lab/runs/route.ts",
-        "src/app/api/onboarding/create-plan/route.ts",
-        "src/app/api/onboarding/workspace-context/route.ts",
-        "src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf",
-        "src/app/dev/brain/idea-lab/Flow Refernce/Marketing Hook.txt",
-        "src/app/dev/brain/idea-lab/idea-lab-candidate-list.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-candidates-panel.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-client.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-directions-panel.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-research-assist-panel.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-test-inspector.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-title-hook-badge.tsx",
-        "src/app/dev/brain/idea-lab/idea-lab-ui.test.ts",
-        "src/app/dev/brain/idea-lab/ili/candidates-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/compare-mini.tsx",
-        "src/app/dev/brain/idea-lab/ili/controls-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/craft-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/evidence-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/history-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/inputs-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/overview-tab.tsx",
-        "src/app/dev/brain/idea-lab/ili/resolve-evidence.ts",
-        "src/app/dev/brain/idea-lab/ili/row.tsx",
-        "src/app/dev/brain/idea-lab/ili/trace-tab.tsx",
-        "src/app/dev/brain/idea-lab/layout.tsx",
-        "src/app/dev/brain/idea-lab/map-idea-to-variation.ts",
-        "src/app/dev/brain/idea-lab/page.tsx",
-        "src/app/dev/brain/idea-lab/SANDBOX.md",
-        "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts",
-        "src/components/topic-candidates/from-candidate.ts",
-        "src/components/topic-candidates/index.ts",
-        "src/components/topic-candidates/topic-candidate-list.tsx",
-        "src/components/topic-candidates/topic-candidates-panel.tsx"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-022",
-      "category": "documentation",
-      "description": "Qualifying feature roots need FEATURES briefs",
-      "reason": "Meaningful surfaces need a short intent doc.",
-      "deducted": 2,
-      "findingCount": 1,
-      "evidence": [
-        "src/brain/content"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-034",
-      "category": "code_quality",
-      "description": "Lint must pass",
-      "reason": "Lint failures block a perfect code-quality score.",
-      "deducted": 3,
-      "findingCount": 1,
-      "evidence": [
-        "lint failed (exit 1)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-043",
-      "category": "testing",
-      "description": "npm test suite must pass",
-      "reason": "Failing tests block a perfect testing score.",
-      "deducted": 5,
-      "findingCount": 1,
-      "evidence": [
-        "test failed (exit 1)"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-051",
-      "category": "security",
-      "description": "Referenced process.env keys should appear in .env.example",
-      "reason": "Undocumented env vars hide required configuration.",
-      "deducted": 4,
-      "findingCount": 21,
-      "evidence": [
-        "ALLOW_DEV_COMPANY_ALIASES",
-        "ATOM_CRAFT_POLISH_PROVIDER",
-        "BRAIN_HISTORY_STORE",
-        "BRAIN_JUDGE_SAMPLE_RATE",
-        "BRAIN_TENANT_DAILY_TOKEN_CAP",
-        "DISCOVERY_PLAYWRIGHT",
-        "HOOK_ENRICHMENT_PROVIDER",
-        "INDUSTRY_RESEARCH_ENABLED",
-        "INDUSTRY_RESEARCH_LIVE",
-        "JSON2VIDEO_API_KEY",
-        "MM_IMAGE_API_KEY",
-        "MM_IMAGE_MODEL",
-        "MM_IMAGE_PROVIDER",
-        "MM_IMAGE_RENDER",
-        "MM_PIPELINE_TRACE",
-        "MM_PROVENANCE",
-        "MM_VOICE_MODEL",
-        "MM_VOICE_PROVIDER",
-        "OPENAI_MAX_CONCURRENCY",
-        "RATE_LIMIT_STORE",
-        "TOPIC_TITLE_HOOK_PROVIDER"
-      ],
-      "evidenceTruncated": false,
-      "status": "deducted"
-    }
-  ],
+  "deductions": [],
   "stats": {
-    "unownedCount": 34,
+    "unownedCount": 0,
     "duplicateRouteCount": 0,
-    "oversizedCount": 7,
-    "undocumentedEnvCount": 21,
+    "oversizedCount": 0,
+    "undocumentedEnvCount": 0,
     "guardianHard": 0,
-    "guardianSoft": 5,
-    "featureTestFiles": 92,
+    "guardianSoft": 0,
+    "featureTestFiles": 112,
     "knowledgeTestFiles": 5,
-    "deepCrossFeatureCount": 1,
+    "deepCrossFeatureCount": 0,
     "cycleCount": 0
   },
   "thresholds": {
@@ -733,103 +368,7 @@
     "excessiveExports": 25,
     "mixedLayerMin": 3
   },
-  "improvementPlan": [
-    {
-      "ruleId": "PK-QUALITY-004",
-      "priority": "high",
-      "action": "Structural src paths must have an owner",
-      "evidenceSample": [
-        "src/app/api/dev/brain/idea-lab/generate/route.ts",
-        "src/app/api/dev/brain/idea-lab/runs/route.ts",
-        "src/app/api/onboarding/create-plan/route.ts",
-        "src/app/api/onboarding/workspace-context/route.ts",
-        "src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-060",
-      "priority": "high",
-      "action": "Source files should stay under the agreed line threshold",
-      "evidenceSample": [
-        "src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts (638 lines > 500)",
-        "src/brain/atom/generate.ts (791 lines > 500)",
-        "src/brain/atom/validate/index.ts (870 lines > 500)",
-        "src/components/dashboard/content/hooks/use-content-studio.ts (629 lines > 500)",
-        "src/components/dashboard/marketing-topic/hooks/use-content-directions.ts (524 lines > 500)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-043",
-      "priority": "high",
-      "action": "npm test suite must pass",
-      "evidenceSample": [
-        "test failed (exit 1)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-051",
-      "priority": "high",
-      "action": "Referenced process.env keys should appear in .env.example",
-      "evidenceSample": [
-        "ALLOW_DEV_COMPANY_ALIASES",
-        "ATOM_CRAFT_POLISH_PROVIDER",
-        "BRAIN_HISTORY_STORE",
-        "BRAIN_JUDGE_SAMPLE_RATE",
-        "BRAIN_TENANT_DAILY_TOKEN_CAP"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-062",
-      "priority": "medium",
-      "action": "Modules should not expose an excessive public surface",
-      "evidenceSample": [
-        "src/brain/atom/content-atom.schema.ts (44 export decls > 25)",
-        "src/engine/discovery/index.ts (26 export decls > 25)",
-        "src/lib/discovery/discovery-narrative.schema.ts (32 export decls > 25)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-034",
-      "priority": "medium",
-      "action": "Lint must pass",
-      "evidenceSample": [
-        "lint failed (exit 1)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-022",
-      "priority": "medium",
-      "action": "Qualifying feature roots need FEATURES briefs",
-      "evidenceSample": [
-        "src/brain/content"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-063",
-      "priority": "low",
-      "action": "Features must not deep-import another feature’s internals",
-      "evidenceSample": [
-        "src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query (bypass dashboard public API)"
-      ],
-      "status": "deducted"
-    },
-    {
-      "ruleId": "PK-QUALITY-061",
-      "priority": "low",
-      "action": "Files should not mix many architectural layers",
-      "evidenceSample": [
-        "src/app/api/onboarding/workspace-context/route.ts layers=[db,server,next,engine] (min 3)"
-      ],
-      "status": "deducted"
-    }
-  ],
+  "improvementPlan": [],
   "aiReview": {
     "enabled": true,
     "note": "AI findings are advisory only and never alter officialScore.",
@@ -837,5 +376,5 @@
     "affectsOfficialScore": false
   },
   "hardFailures": 0,
-  "softWarnings": 5
+  "softWarnings": 0
 }

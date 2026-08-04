@@ -4,42 +4,15 @@
 
 From `ownership-rules.json` matched against `src/**`.
 
-## Unowned paths (34)
+## Unowned paths (7)
 
-- `src/app/api/dev/brain/idea-lab/generate/route.ts`
-- `src/app/api/dev/brain/idea-lab/runs/route.ts`
-- `src/app/api/onboarding/create-plan/route.ts`
-- `src/app/api/onboarding/workspace-context/route.ts`
-- `src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf`
-- `src/app/dev/brain/idea-lab/Flow Refernce/Marketing Hook.txt`
-- `src/app/dev/brain/idea-lab/idea-lab-candidate-list.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-candidates-panel.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-client.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-directions-panel.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-research-assist-panel.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-test-inspector.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-title-hook-badge.tsx`
-- `src/app/dev/brain/idea-lab/idea-lab-ui.test.ts`
-- `src/app/dev/brain/idea-lab/ili/candidates-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/compare-mini.tsx`
-- `src/app/dev/brain/idea-lab/ili/controls-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/craft-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/evidence-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/history-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/inputs-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/overview-tab.tsx`
-- `src/app/dev/brain/idea-lab/ili/resolve-evidence.ts`
-- `src/app/dev/brain/idea-lab/ili/row.tsx`
-- `src/app/dev/brain/idea-lab/ili/trace-tab.tsx`
-- `src/app/dev/brain/idea-lab/layout.tsx`
-- `src/app/dev/brain/idea-lab/map-idea-to-variation.ts`
-- `src/app/dev/brain/idea-lab/page.tsx`
-- `src/app/dev/brain/idea-lab/SANDBOX.md`
-- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts`
-- `src/components/topic-candidates/from-candidate.ts`
-- `src/components/topic-candidates/index.ts`
-- `src/components/topic-candidates/topic-candidate-list.tsx`
-- `src/components/topic-candidates/topic-candidates-panel.tsx`
+- `src/styles/content-studio/asset-panel.css`
+- `src/styles/content-studio/onscreen-overlay.css`
+- `src/styles/content-studio/preview-frame.css`
+- `src/styles/content-studio/prompt-rail.css`
+- `src/styles/content-studio/responsive.css`
+- `src/styles/content-studio/shell.css`
+- `src/styles/content-studio/storyboard.css`
 
 ## Sample owned paths
 
@@ -57,15 +30,65 @@ From `ownership-rules.json` matched against `src/**`.
 - `src/app/api/brain/content-atom/review/route.ts` → **content-brain**
 - `src/app/api/brain/content-atom/route.ts` → **content-brain**
 - `src/app/api/brain/content-directions/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/assemble-final-short/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/auth-context.ts` → **content-brain**
+- `src/app/api/brain/content/production/get.ts` → **content-brain**
+- `src/app/api/brain/content/production/ingest-scene-prompt/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/patch.ts` → **content-brain**
+- `src/app/api/brain/content/production/post.ts` → **content-brain**
+- `src/app/api/brain/content/production/render-scene-composed-video/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/render-scene-image/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/render-scene-video/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/render-scene-voice/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/route.ts` → **content-brain**
 - `src/app/api/brain/session/route.ts` → **content-brain**
 - `src/app/api/brain/topic-candidates/route.ts` → **content-brain**
 - `src/app/api/brain/topic-generation/route.ts` → **content-brain**
+- `src/app/api/dev/brain/idea-lab/generate/route.ts` → **idea-lab**
+- `src/app/api/dev/brain/idea-lab/runs/route.ts` → **idea-lab**
 - `src/app/api/discovery/analyze/route.ts` → **discovery-engine**
 - `src/app/api/discovery/strategy/route.ts` → **discovery-engine**
+- `src/app/api/onboarding/create-plan/route.ts` → **lib**
+- `src/app/api/onboarding/workspace-context/route.ts` → **lib**
 - `src/app/api/project-knowledge/ask/route.ts` → **knowledge**
 - `src/app/api/seo/refresh/route.ts` → **site-seo**
 - `src/app/api/seo/status/route.ts` → **site-seo**
+- `src/app/dev/brain/idea-lab/Flow Refernce/Hooked-by-Nir-Eyal-2.pdf` → **idea-lab**
+- `src/app/dev/brain/idea-lab/Flow Refernce/Marketing Hook.txt` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-candidate-list.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-candidates-panel.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-client.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-directions-panel.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-research-assist-panel.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-test-inspector.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-title-hook-badge.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/idea-lab-ui.test.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/candidates-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/compare-mini.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/controls-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/craft-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/evidence-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/history-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/inputs-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/overview-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/resolve-evidence.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/row.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/ili/trace-tab.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/layout.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/map-idea-to-variation.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/page.tsx` → **idea-lab**
+- `src/app/dev/brain/idea-lab/SANDBOX.md` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/atom-stage-api.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/candidates-api.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/directions-api.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/index.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/lab-inspect-api.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/plain-error.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/research-assist-actions.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/research-assist-api.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/types.ts` → **idea-lab**
+- `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/use-idea-lab-sandbox.ts` → **idea-lab**
 - `src/app/favicon.ico` → **app-shell**
 - `src/app/globals.css` → **app-shell**
 - `src/app/layout.tsx` → **app-shell**
@@ -73,53 +96,3 @@ From `ownership-rules.json` matched against `src/**`.
 - `src/app/opengraph-image.tsx` → **site-seo**
 - `src/app/page.tsx` → **landing**
 - `src/app/robots.ts` → **site-seo**
-- `src/app/sitemap.ts` → **site-seo**
-- `src/auth.ts` → **auth**
-- `src/brain/architecture-boundary.test.ts` → **content-brain**
-- `src/brain/atom/approval.ts` → **content-brain**
-- `src/brain/atom/atom-core.test.ts` → **content-brain**
-- `src/brain/atom/brand-placement.ts` → **content-brain**
-- `src/brain/atom/build-content-atom.ts` → **content-brain**
-- `src/brain/atom/build-envelope.ts` → **content-brain**
-- `src/brain/atom/build-key.ts` → **content-brain**
-- `src/brain/atom/build-trace.ts` → **content-brain**
-- `src/brain/atom/compile/index.ts` → **content-brain**
-- `src/brain/atom/content-atom.schema.ts` → **content-brain**
-- `src/brain/atom/craft-polish/apply.ts` → **content-brain**
-- `src/brain/atom/craft-polish/enrich.ts` → **content-brain**
-- `src/brain/atom/craft-polish/index.ts` → **content-brain**
-- `src/brain/atom/craft-polish/openai-adapter.ts` → **content-brain**
-- `src/brain/atom/craft-polish/types.ts` → **content-brain**
-- `src/brain/atom/craft-polish/validate.ts` → **content-brain**
-- `src/brain/atom/craft-score.ts` → **content-brain**
-- `src/brain/atom/direction-contract.ts` → **content-brain**
-- `src/brain/atom/evidence-admission.ts` → **content-brain**
-- `src/brain/atom/evidence-sufficiency.ts` → **content-brain**
-- `src/brain/atom/framework-promise.ts` → **content-brain**
-- `src/brain/atom/generate.ts` → **content-brain**
-- `src/brain/atom/hash.ts` → **content-brain**
-- `src/brain/atom/index.ts` → **content-brain**
-- `src/brain/atom/limitations.ts` → **content-brain**
-- `src/brain/atom/readable-document.ts` → **content-brain**
-- `src/brain/atom/repair.ts` → **content-brain**
-- `src/brain/atom/research-handoff.ts` → **content-brain**
-- `src/brain/atom/validate-atom.ts` → **content-brain**
-- `src/brain/atom/validate/banned-claims.ts` → **content-brain**
-- `src/brain/atom/validate/closed-world.ts` → **content-brain**
-- `src/brain/atom/validate/index.ts` → **content-brain**
-- `src/brain/atom/validate/types.ts` → **content-brain**
-- `src/brain/channels/channel-registry.ts` → **content-brain**
-- `src/brain/channels/facebook/channel-manifest.ts` → **content-brain**
-- `src/brain/channels/facebook/index.ts` → **content-brain**
-- `src/brain/channels/facebook/package-envelope.schema.ts` → **content-brain**
-- `src/brain/channels/facebook/README.md` → **content-brain**
-- `src/brain/channels/instagram/channel-manifest.ts` → **content-brain**
-- `src/brain/channels/instagram/index.ts` → **content-brain**
-- `src/brain/channels/instagram/package-envelope.schema.ts` → **content-brain**
-- `src/brain/channels/instagram/README.md` → **content-brain**
-- `src/brain/channels/linkedin/channel-manifest.ts` → **content-brain**
-- `src/brain/channels/linkedin/index.ts` → **content-brain**
-- `src/brain/channels/linkedin/package-envelope.schema.ts` → **content-brain**
-- `src/brain/channels/linkedin/README.md` → **content-brain**
-- `src/brain/channels/package-envelope.schema.ts` → **content-brain**
-- `src/brain/channels/reddit/channel-manifest.ts` → **content-brain**

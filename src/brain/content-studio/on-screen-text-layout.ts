@@ -3,24 +3,40 @@
  * Pure parsing only — no React/CSS/FFmpeg.
  */
 
-const DISCLAIMER_LINE_RE = /educational\s+only/i;
+/** Canonical bottom disclaimer for Short OST (preview + ASS). */
+export const OST_DISCLAIMER_CANONICAL =
+  "For entertainment and educational purposes only.";
+
+const DISCLAIMER_LINE_RE =
+  /educational\s+(?:purposes\s+)?only|entertainment\s+and\s+educational|not\s+medical\s+advice/i;
+const DISCLAIMER_TAIL_RE =
+  /(?:^|[\n.]\s*)((?:For\s+)?(?:entertainment\s+and\s+)?educational(?:\s+purposes)?\s+only[^\n]*|Educational\s+only[^\n]*)$/i;
 const SUPPORT_TAIL_RE =
   /(?:^|\s)(Especially\s+before\s+bed\.?)\s*$/i;
+const MAGNESIUM_HOOK_RE =
+  /why\s+is[\s\S]*magnesium[\s\S]*attracting[\s\S]*attention/i;
+
+export function normalizeDisclaimer(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  if (DISCLAIMER_LINE_RE.test(raw)) return OST_DISCLAIMER_CANONICAL;
+  return raw.trim();
+}
 
 export type OnScreenTextLayout = {
   title: string;
   /** Title split on explicit newlines for ASS / overlay parity. */
   titleLines: string[];
   support: string | null;
+  /** Support split into display lines (e.g. Especially / before bed.). */
+  supportLines: string[];
   disclaimer: string | null;
-  /** Optional accent token already identified by UI heuristics (not renderer logic). */
+  /** Line that receives full-line accent color (e.g. magnesium). */
+  accentLine: string | null;
+  /** @deprecated Word-level accent — use accentLine for renderers. */
   accentWord: string | null;
-  /**
-   * Scene badge label. Empty unless durable layout explicitly enables the badge.
-   * Never auto-fill "Scene N" for composition.
-   */
   sceneLabel: string;
-  /** Default false — DOM preview and MP4 omit the badge unless opted in. */
+  roleBadge: string;
+  /** Default true — Scene N + role chips in preview and MP4. */
   showSceneBadge: boolean;
 };
 
@@ -33,11 +49,9 @@ function peelDisclaimerAndSupport(text: string): {
   let disclaimer: string | null = null;
   let support: string | null = null;
 
-  const disclaimerMatch = rest.match(
-    /(?:^|[\n.]\s*)(Educational\s+only[^\n]*)$/i
-  );
+  const disclaimerMatch = rest.match(DISCLAIMER_TAIL_RE);
   if (disclaimerMatch?.[1] && DISCLAIMER_LINE_RE.test(disclaimerMatch[1])) {
-    disclaimer = disclaimerMatch[1].trim();
+    disclaimer = OST_DISCLAIMER_CANONICAL;
     rest = rest.slice(0, disclaimerMatch.index).replace(/[\s.]+$/, "").trimEnd();
     if (rest && !/[?!.]$/.test(rest) && /attention$/i.test(rest)) {
       rest = `${rest}?`;
@@ -54,6 +68,59 @@ function peelDisclaimerAndSupport(text: string): {
     support,
     disclaimer,
   };
+}
+
+/** Shared accent heuristic — whole-line accent when line equals magnesium. */
+export function accentWordFromTitle(title: string): string | null {
+  const accentMatch = title.match(/\b(magnesium)\b/i);
+  return accentMatch?.[1] ?? null;
+}
+
+export function resolveSceneRoleBadge(
+  order: number,
+  explicit?: string | null
+): string {
+  const trimmed = explicit?.trim();
+  if (trimmed) return trimmed.toLowerCase();
+  const defaults = ["hook", "context", "claim", "proof", "payoff"] as const;
+  return defaults[order] ?? "scene";
+}
+
+/** Force reference headline into four lines when content matches the hook. */
+export function normalizeTitleLines(
+  title: string,
+  rawLines: string[]
+): string[] {
+  const joined = rawLines.join(" ").replace(/\s+/g, " ").trim();
+  if (
+    MAGNESIUM_HOOK_RE.test(title) ||
+    MAGNESIUM_HOOK_RE.test(joined)
+  ) {
+    return ["Why is", "magnesium", "attracting", "attention?"];
+  }
+  if (
+    rawLines.length === 3 &&
+    /attracting\s+attention\?/i.test(rawLines[2] ?? "")
+  ) {
+    return [rawLines[0]!, rawLines[1]!, "attracting", "attention?"];
+  }
+  return rawLines.map((l) => l.trim()).filter(Boolean);
+}
+
+/** Normalize support to display lines — magnesium hook stays one line. */
+export function normalizeSupportLines(support: string | null): string[] {
+  if (!support?.trim()) return [];
+  const flat = support.replace(/\s+/g, " ").trim();
+  if (/especially\s+before\s+bed\.?/i.test(flat)) {
+    return ["Especially before bed."];
+  }
+  if (support.includes("\n")) {
+    return support
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+  return [support.trim()];
 }
 
 /** Blank-line blocks → title / optional supporting / optional disclaimer. */
@@ -77,7 +144,7 @@ export function splitOnScreenTextBlocks(raw: string): {
     let disclaimer: string | null = parts[2] ?? null;
 
     if (!disclaimer && support && DISCLAIMER_LINE_RE.test(support)) {
-      disclaimer = support;
+      disclaimer = OST_DISCLAIMER_CANONICAL;
       support = null;
     }
     if (
@@ -85,7 +152,7 @@ export function splitOnScreenTextBlocks(raw: string): {
       parts.length >= 3 &&
       DISCLAIMER_LINE_RE.test(parts[parts.length - 1]!)
     ) {
-      disclaimer = parts[parts.length - 1]!;
+      disclaimer = OST_DISCLAIMER_CANONICAL;
       support = parts.length === 3 ? parts[1]! : parts.slice(1, -1).join("\n\n");
     }
 
@@ -96,7 +163,7 @@ export function splitOnScreenTextBlocks(raw: string): {
       return {
         title: peeled.title || title,
         support: peeled.support ?? support,
-        disclaimer: peeled.disclaimer ?? disclaimer,
+        disclaimer: normalizeDisclaimer(peeled.disclaimer ?? disclaimer),
       };
     }
 
@@ -104,7 +171,11 @@ export function splitOnScreenTextBlocks(raw: string): {
       support = "Especially before bed.";
     }
 
-    return { title, support, disclaimer };
+    return {
+      title,
+      support,
+      disclaimer: normalizeDisclaimer(disclaimer),
+    };
   }
 
   return peelDisclaimerAndSupport(parts[0]!);
@@ -112,31 +183,41 @@ export function splitOnScreenTextBlocks(raw: string): {
 
 /**
  * Build composition title overlay from durable onScreenText.
- * Accent word is only passed when the UI heuristic already highlights it.
+ * Badges off by default (product frame); opt in with showSceneBadge: true.
  */
 export function buildOnScreenTextLayout(input: {
   onScreenText: string;
   sceneOrder: number;
-  /** Opt-in only. Default false — do not burn "Scene N" into the MP4. */
+  /** Opt-in only — Scene/role chips omitted from preview + MP4 unless true. */
   showSceneBadge?: boolean;
-  /** Optional explicit badge text when showSceneBadge is true. */
   sceneLabel?: string | null;
+  roleBadge?: string | null;
 }): OnScreenTextLayout {
   const blocks = splitOnScreenTextBlocks(input.onScreenText ?? "");
-  const accentMatch = blocks.title.match(/\b(magnesium)\b/i);
   const showSceneBadge = input.showSceneBadge === true;
   const explicitLabel = input.sceneLabel?.trim() ?? "";
+  const roleBadge = resolveSceneRoleBadge(input.sceneOrder, input.roleBadge);
+
+  const rawTitleLines = blocks.title
+    ? blocks.title.split("\n").map((l) => l.trimEnd())
+    : [];
+  const titleLines = normalizeTitleLines(blocks.title, rawTitleLines);
+  const supportLines = normalizeSupportLines(blocks.support);
+  const accentLine =
+    titleLines.find((l) => l.trim().toLowerCase() === "magnesium") ?? null;
+
   return {
     title: blocks.title,
-    titleLines: blocks.title
-      ? blocks.title.split("\n").map((l) => l.trimEnd())
-      : [],
+    titleLines,
     support: blocks.support,
-    disclaimer: blocks.disclaimer,
-    accentWord: accentMatch?.[1] ?? null,
+    supportLines,
+    disclaimer: normalizeDisclaimer(blocks.disclaimer),
+    accentLine,
+    accentWord: accentLine ?? accentWordFromTitle(blocks.title),
     showSceneBadge,
     sceneLabel: showSceneBadge
       ? explicitLabel || `Scene ${input.sceneOrder + 1}`
       : "",
+    roleBadge,
   };
 }

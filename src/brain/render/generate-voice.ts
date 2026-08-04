@@ -33,6 +33,11 @@ export type VoiceGenerateDeps = {
   generateGemini?: typeof generateGeminiVoice;
 };
 
+export type VoiceGenerateOptions = {
+  /** Scene TTS delivery notes — used by Gemini; never spoken / never scriptUsed. */
+  voiceDirection?: string;
+};
+
 function resolveVoiceMode(): "live" | "stub" {
   const mode = process.env.MM_VOICE_RENDER?.trim().toLowerCase();
   if (mode === "live") return "live";
@@ -82,7 +87,8 @@ async function defaultOpenAiSpeech(input: {
 export async function generateVoice(
   script: string,
   providerConfig: VoiceProviderConfig,
-  deps: VoiceGenerateDeps = {}
+  deps: VoiceGenerateDeps = {},
+  options: VoiceGenerateOptions = {}
 ): Promise<GeneratedVoiceMedia> {
   if (!script.trim()) {
     return {
@@ -124,6 +130,9 @@ export async function generateVoice(
     const gemini = deps.generateGemini ?? generateGeminiVoice;
     const audio = await gemini(script, {
       config: { apiKey, model, voiceName },
+      ...(options.voiceDirection?.trim()
+        ? { voiceDirection: options.voiceDirection.trim() }
+        : {}),
     });
 
     return {

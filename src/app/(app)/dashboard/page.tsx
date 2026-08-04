@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { DashboardHome } from "@/components/dashboard/dashboard-home";
-import { MARKETING_TOPIC_HREF } from "@/components/dashboard/dashboard-home/phase-query";
+import { MARKETING_TOPIC_HREF } from "@/lib/routes/dashboard";
 
 type DashboardPageProps = {
   searchParams: Promise<{ phase?: string | string[] }>;

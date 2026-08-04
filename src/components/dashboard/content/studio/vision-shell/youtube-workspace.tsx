@@ -6,11 +6,15 @@ import type {
 } from "@/brain/content-studio";
 
 import type {
+  PrimaryCharacterDraft,
   SceneAssetType,
   SceneEditFields,
   StudioPromptMode,
 } from "../../hooks/use-atom-content-studio";
-import type { FullGenerateProgress } from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
+import type {
+  FullGenerateProgress,
+  SceneIngestResult,
+} from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
 import { StudioPreviewCanvas } from "../preview-canvas";
 import { StudioPromptRail } from "../prompt-rail";
 import { StudioStoryboard } from "../storyboard";
@@ -25,15 +29,23 @@ type YoutubeWorkspaceProps = {
   sceneEdits: SceneEditFields;
   onSceneVisualPromptChange: (v: string) => void;
   onSceneNarrationChange: (v: string) => void;
+  onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onResetScene: () => void | Promise<void>;
   onRemoveScene?: () => void | Promise<void>;
+  onClearScene?: () => void | Promise<void>;
   onAddScene?: () => void | Promise<void>;
+  onResetStudioCleanSlate?: () => void | Promise<void>;
   globalVisualStyle?: string;
   onGlobalVisualStyleChange?: (v: string) => void;
-  onPastePromptFill?: (prompt: string) => Promise<boolean>;
+  primaryCharacter?: PrimaryCharacterDraft;
+  onPrimaryCharacterChange?: (v: PrimaryCharacterDraft) => void;
+  /** Per-scene character presence — "" unlinks the scene. */
+  onSceneCharacterLinkChange?: (characterId: string) => void;
+  onSaveCharacter?: (draft: PrimaryCharacterDraft) => Promise<boolean>;
+  onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
@@ -74,14 +86,21 @@ export function YoutubeWorkspace({
   sceneEdits,
   onSceneVisualPromptChange,
   onSceneNarrationChange,
+  onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
   onRemoveScene,
+  onClearScene,
   onAddScene,
+  onResetStudioCleanSlate,
   globalVisualStyle,
   onGlobalVisualStyleChange,
+  primaryCharacter,
+  onPrimaryCharacterChange,
+  onSceneCharacterLinkChange,
+  onSaveCharacter,
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
@@ -127,6 +146,9 @@ export function YoutubeWorkspace({
             isShort ? onSceneVisualPromptChange : undefined
           }
           onSceneNarrationChange={isShort ? onSceneNarrationChange : undefined}
+          onSceneVoiceDirectionChange={
+            isShort ? onSceneVoiceDirectionChange : undefined
+          }
           onSceneOnScreenTextChange={
             isShort ? onSceneOnScreenTextChange : undefined
           }
@@ -139,6 +161,14 @@ export function YoutubeWorkspace({
           onGlobalVisualStyleChange={
             isShort ? onGlobalVisualStyleChange : undefined
           }
+          primaryCharacter={isShort ? primaryCharacter : undefined}
+          onPrimaryCharacterChange={
+            isShort ? onPrimaryCharacterChange : undefined
+          }
+          onSceneCharacterLinkChange={
+            isShort ? onSceneCharacterLinkChange : undefined
+          }
+          onSaveCharacter={isShort ? onSaveCharacter : undefined}
           onPastePromptFill={isShort ? onPastePromptFill : undefined}
           onStartFromGenerated={isShort ? onStartFromGenerated : undefined}
           onValidateImageRender={isShort ? onValidateImageRender : undefined}
@@ -191,6 +221,10 @@ export function YoutubeWorkspace({
           promptMode={isShort ? promptMode : undefined}
           onAddScene={isShort ? onAddScene : undefined}
           onRemoveSelectedScene={isShort ? onRemoveScene : undefined}
+          onClearSelectedScene={isShort ? onClearScene : undefined}
+          onResetStudioCleanSlate={
+            isShort ? onResetStudioCleanSlate : undefined
+          }
         />
       </div>
     </div>

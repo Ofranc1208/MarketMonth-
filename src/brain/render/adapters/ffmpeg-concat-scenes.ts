@@ -8,28 +8,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { downloadMediaUrlToFile } from "./download-media-url";
 import { resolveFfmpegPath } from "./resolve-ffmpeg-path";
 
 const FFMPEG_TIMEOUT_MS = 240_000;
-const DOWNLOAD_TIMEOUT_MS = 60_000;
-
-async function downloadToFile(url: string, destPath: string): Promise<void> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) {
-      throw new Error(`Download failed (${res.status}) for ${url}`);
-    }
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length === 0) {
-      throw new Error(`Downloaded empty file from ${url}`);
-    }
-    writeFileSync(destPath, buf);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function runFfmpeg(
   ffmpegPath: string,
@@ -106,7 +88,7 @@ export async function ffmpegConcatSceneClips(
       const clip = clips[i]!;
       const localName = `scene_${String(i).padStart(3, "0")}.mp4`;
       const localPath = path.join(tempDir, localName);
-      await downloadToFile(clip.url, localPath);
+      await downloadMediaUrlToFile(clip.url, localPath, "clip");
       // concat demuxer wants forward slashes / escaped paths
       const escaped = localPath.replace(/\\/g, "/").replace(/'/g, "'\\''");
       listLines.push(`file '${escaped}'`);

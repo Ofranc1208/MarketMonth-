@@ -1,3 +1,7 @@
+/**
+ * RETIRED from Manual Shorts path (audit CP-8): only consumed by
+ * `compile-json2video.ts`, which is no longer exported from the render barrel.
+ */
 /** Channel-agnostic human-readable scene plan for compilers (not provider JSON). */
 export type ScenePlan = {
   format: string;

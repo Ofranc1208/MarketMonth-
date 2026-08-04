@@ -13,6 +13,7 @@ export function collectDocFindings(root, ownershipRules, staleDays) {
     "src/engine/discovery": "discovery-engine",
     "src/components/discovery": "discovery-engine",
     "src/seo": "site-seo",
+    "src/brain/content": "content-brain",
   };
 
   const missingFeatureDocs = [];

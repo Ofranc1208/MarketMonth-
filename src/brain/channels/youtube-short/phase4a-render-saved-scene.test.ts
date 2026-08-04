@@ -358,6 +358,59 @@ describe("Phase 4A renderYouTubeShortSavedSceneImage", () => {
     }
   });
 
+  it("succeeds when scene is linked to primaryCharacter (no false stale)", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Linked character still plate"
+    );
+    try {
+      const linked = await patchYouTubeShortDurableEdits({
+        atomId,
+        companyIdHint: companyId,
+        edits: {
+          primaryCharacter: {
+            id: "chr_night",
+            name: "Nighttime Woman",
+            identityPrompt: "Warm medium-brown skin, messy bun.",
+            continuityPrompt:
+              "Preserve the same face, messy bun, and amber bottle.",
+            status: "draft",
+          },
+          scenes: {
+            [sceneId]: { characterId: "chr_night" },
+          },
+        },
+      });
+      assert.equal(linked.ok, true);
+
+      const outcome = await renderYouTubeShortSavedSceneImage({
+        atomId,
+        formatId: "youtube_short",
+        sceneId,
+        companyIdHint: companyId,
+      });
+      assert.equal(
+        outcome.ok,
+        true,
+        "linked scene must not 409 from prepare/verify characterLinked mismatch"
+      );
+      if (outcome.ok !== true) throw new Error("render failed");
+      assert.equal(outcome.render.status, "dry_run_succeeded");
+      assert.ok(outcome.render.sourceRevision);
+      assert.match(
+        outcome.shortRenderInput.effectivePrompt,
+        /Preserve the same face, messy bun/
+      );
+
+      const scene = loadProductionBundle(atomId, revision)
+        ?.packages.find((p) => p.formatId === "youtube_short")
+        ?.scenes.find((s) => s.id === sceneId);
+      assert.equal(scene?.characterId, "chr_night");
+      assert.equal(scene?.render?.status, "dry_run_succeeded");
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
   it("API does not accept unsaved editor prompts — channel loads durable only", async () => {
     const { atomId, companyId, revision, sceneId } = await seed("durable only");
     try {

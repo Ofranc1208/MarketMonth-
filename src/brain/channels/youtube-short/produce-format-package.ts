@@ -57,6 +57,7 @@ function preservePriorSceneStructure(
       priorBaseline.scenes[scene.id] ?? {
         visualPrompt: scene.visualPrompt,
         narration: scene.narration,
+        voiceDirection: scene.voiceDirection,
         onScreenText: scene.onScreenText,
         motionPrompt: scene.motionPrompt,
         assetType: scene.assetType ?? "image",

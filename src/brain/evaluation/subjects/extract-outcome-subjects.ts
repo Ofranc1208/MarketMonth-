@@ -9,9 +9,8 @@ import type { OutcomePair } from "./eos/types";
 import type { TopicSubject } from "./types";
 
 function formatOutcomeLabel(pair: OutcomePair): string {
-  if (pair.descriptor.trim()) {
-    return clampLabel(`${pair.ingredient} — ${pair.descriptor}`, 56);
-  }
+  // Prefer cleaned outcome (category noun already stripped in finalizePairs).
+  // Descriptor form re-embeds trailing "Vitamin" and false-triggers multi_item_catalog.
   return clampLabel(`${pair.ingredient} → ${pair.outcome}`, 56);
 }
 

@@ -153,6 +153,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
                     assetUrl: "https://ik.imagekit.io/test/keep-voice.wav",
                     assetRef: "imagekit://keep-voice",
                     mimeType: "audio/wav",
+                    durationSeconds: 12.69,
                     updatedAt: new Date().toISOString(),
                   },
                 }
@@ -221,6 +222,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
       process.env.MM_VIDEO_RENDER = "live";
       process.env.MM_VIDEO_PROVIDER = "veo";
       delete process.env.MM_VIDEO_MODEL;
+      delete process.env.MM_VIDEO_DURATION_SECONDS;
 
       let promptSeen = "";
       let stillUrlSeen = "";
@@ -247,6 +249,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
             assert.equal(cfg.video_provider, "veo");
             assert.equal(cfg.video_model, VEO_VIDEO_MODEL_DEFAULT);
             assert.equal(cfg.resolution, "720p");
+            assert.equal(cfg.durationSeconds, 8);
             return {
               status: "generated",
               provider: "veo",
@@ -257,7 +260,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
               aspectRatio: cfg.aspectRatio,
               bytes: Buffer.from("fake-mp4"),
               mimeType: "video/mp4",
-              durationSeconds: 4,
+              durationSeconds: 8,
             };
           },
           uploadSceneVideo: async (input) => {
@@ -292,6 +295,8 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
         "https://ik.imagekit.io/test/video1.mp4"
       );
       assert.equal(outcome.video.sourceImageUrl, imageUrl);
+      assert.equal(outcome.video.requestedDurationSeconds, 8);
+      assert.equal(outcome.video.durationSeconds, 8);
 
       const reloaded = loadProductionBundle(atomId, revision);
       assert.ok(reloaded);
@@ -418,6 +423,179 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
     }
   });
 
+  it("stale scene revision does not overwrite newer motion edits", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Original motion for stale race"
+    );
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "veo";
+
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      const pending = renderYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          fetchStill: async () => ({
+            bytes: Buffer.from("still"),
+            mimeType: "image/png",
+          }),
+          generateVideo: async (input, cfg) => {
+            await gate;
+            return {
+              status: "generated" as const,
+              provider: "veo",
+              model: cfg.video_model,
+              asset_ref: "m",
+              prompt_used: input.prompt,
+              resolution: cfg.resolution,
+              aspectRatio: cfg.aspectRatio,
+              bytes: Buffer.from("mp4"),
+              mimeType: "video/mp4",
+              durationSeconds: 4,
+            };
+          },
+          uploadSceneVideo: async () => ({
+            assetRef: "imagekit://stale-veo",
+            assetUrl: "https://ik.imagekit.io/test/stale-veo.mp4",
+            storageProvider: "imagekit",
+            storageFileId: "stale-veo",
+            mimeType: "video/mp4",
+            bytes: 3,
+          }),
+        }
+      );
+
+      let midStatus: string | undefined;
+      for (let i = 0; i < 50; i++) {
+        await new Promise((r) => setTimeout(r, 20));
+        const mid = loadProductionBundle(atomId, revision);
+        const midScene = mid?.packages
+          .find((p) => p.formatId === "youtube_short")
+          ?.scenes.find((s) => s.id === sceneId);
+        midStatus = midScene?.video?.status;
+        if (midStatus === "running") break;
+      }
+      assert.equal(midStatus, "running");
+
+      const changed = await patchYouTubeShortDurableEdits({
+        atomId,
+        companyIdHint: companyId,
+        edits: {
+          scenes: {
+            [sceneId]: { motionPrompt: "Changed motion during Veo mid-flight" },
+          },
+        },
+      });
+      assert.equal(changed.ok, true);
+
+      release();
+      const outcome = await pending;
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) {
+        assert.equal(outcome.code, "short_video.stale_scene_revision");
+      }
+
+      const final = loadProductionBundle(atomId, revision);
+      const scene = final?.packages
+        .find((p) => p.formatId === "youtube_short")
+        ?.scenes.find((s) => s.id === sceneId);
+      assert.equal(
+        scene?.motionPrompt,
+        "Changed motion during Veo mid-flight"
+      );
+      assert.notEqual(
+        scene?.video?.status,
+        "succeeded",
+        "stale success must not attach as current"
+      );
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("succeeds when package has continuity but scene is unlinked (no false stale)", async () => {
+    const { atomId, companyId, revision, sceneId, motionPrompt } = await seed(
+      "Unlinked character continuity parity still"
+    );
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "veo";
+
+      const withCharacter = await patchYouTubeShortDurableEdits({
+        atomId,
+        companyIdHint: companyId,
+        edits: {
+          primaryCharacter: {
+            id: "chr_night",
+            name: "Nighttime Woman",
+            identityPrompt: "Warm medium-brown skin, messy bun.",
+            continuityPrompt:
+              "Preserve the same face, messy bun, and amber bottle.",
+            status: "draft",
+          },
+        },
+      });
+      assert.equal(withCharacter.ok, true);
+
+      const outcome = await renderYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          fetchStill: async () => ({
+            bytes: Buffer.from("still"),
+            mimeType: "image/png",
+          }),
+          generateVideo: async (input, cfg) => {
+            assert.doesNotMatch(
+              input.prompt,
+              /Preserve the same face, messy bun/,
+              "unlinked scene must not inject package continuity into Veo"
+            );
+            assert.match(input.prompt, new RegExp(motionPrompt.slice(0, 20)));
+            return {
+              status: "generated" as const,
+              provider: "veo",
+              model: cfg.video_model,
+              asset_ref: "m",
+              prompt_used: input.prompt,
+              resolution: cfg.resolution,
+              aspectRatio: cfg.aspectRatio,
+              bytes: Buffer.from("mp4"),
+              mimeType: "video/mp4",
+              durationSeconds: 4,
+            };
+          },
+          uploadSceneVideo: async () => ({
+            assetRef: "imagekit://unlinked-veo",
+            assetUrl: "https://ik.imagekit.io/test/unlinked-veo.mp4",
+            storageProvider: "imagekit",
+            storageFileId: "unlinked-veo",
+            mimeType: "video/mp4",
+            bytes: 3,
+          }),
+        }
+      );
+      assert.equal(outcome.ok, true, "must not 409 from prepare/verify mismatch");
+      if (!outcome.ok) return;
+      assert.equal(outcome.video?.status, "succeeded");
+
+      const scene = loadProductionBundle(atomId, revision)
+        ?.packages.find((p) => p.formatId === "youtube_short")
+        ?.scenes.find((s) => s.id === sceneId);
+      assert.equal(scene?.characterId, undefined);
+      assert.equal(scene?.video?.status, "succeeded");
+      assert.equal(
+        scene?.video?.assetUrl,
+        "https://ik.imagekit.io/test/unlinked-veo.mp4"
+      );
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
   it("clear omits scene.video and best-effort deletes storage", async () => {
     const { atomId, companyId, revision, sceneId } = await seed(
       "Gentle rack focus"
@@ -462,6 +640,10 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
         { atomId, sceneId, companyIdHint: companyId },
         {
           deleteSceneVideo: async (id) => {
+            const mid = loadProductionBundle(atomId, revision)
+              ?.packages.find((p) => p.formatId === "youtube_short")
+              ?.scenes.find((s) => s.id === sceneId);
+            assert.equal(mid?.video, undefined);
             deletedId = id;
             return { ok: true };
           },

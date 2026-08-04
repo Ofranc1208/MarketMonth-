@@ -35,10 +35,10 @@ function sceneBase(visualPrompt: string) {
 
 describe("Phase 3F Short scene field limits", () => {
   it("locks shared policy constants", () => {
-    assert.equal(SCENE_PASTE_PROMPT_MAX_CHARS, 16_000);
-    assert.equal(SCENE_VISUAL_PROMPT_MAX_CHARS, 8_000);
+    assert.equal(SCENE_PASTE_PROMPT_MAX_CHARS, 64_000);
+    assert.equal(SCENE_VISUAL_PROMPT_MAX_CHARS, 20_000);
     assert.equal(SCENE_NARRATION_MAX_CHARS, 1_200);
-    assert.equal(SCENE_ON_SCREEN_TEXT_MAX_CHARS, 160);
+    assert.equal(SCENE_ON_SCREEN_TEXT_MAX_CHARS, 250);
     assert.equal(SHORT_PACKAGE_IMAGE_PROMPT_MAX_CHARS, 800);
     assert.equal(VIDEO_CHAPTER_VISUAL_PROMPT_MAX_CHARS, 800);
     assert.ok(SCENE_PASTE_PROMPT_MAX_CHARS > SCENE_VISUAL_PROMPT_MAX_CHARS);
@@ -58,7 +58,7 @@ describe("Phase 3F Short scene field limits", () => {
     assert.equal(parsed.data.visualPrompt.length, 4169);
   });
 
-  it("visualPrompt length 8000 passes ingest, durable, and sceneCard", () => {
+  it("visualPrompt at SCENE_VISUAL_PROMPT_MAX_CHARS passes ingest, durable, and sceneCard", () => {
     const visual = "x".repeat(SCENE_VISUAL_PROMPT_MAX_CHARS);
     assert.equal(
       youtubeShortSceneIngestExtractSchema.safeParse(sceneBase(visual)).success,
@@ -83,7 +83,7 @@ describe("Phase 3F Short scene field limits", () => {
     );
   });
 
-  it("visualPrompt length 8001 fails with Too big on visualPrompt", () => {
+  it("visualPrompt one over max fails with Too big on visualPrompt", () => {
     const visual = "x".repeat(SCENE_VISUAL_PROMPT_MAX_CHARS + 1);
     const ingest = youtubeShortSceneIngestExtractSchema.safeParse(
       sceneBase(visual)
@@ -93,12 +93,14 @@ describe("Phase 3F Short scene field limits", () => {
     assert.equal(ingest.error.issues[0]?.path[0], "visualPrompt");
     assert.match(
       ingest.error.issues[0]?.message ?? "",
-      /Too big: expected string to have <=8000 characters/
+      new RegExp(
+        `Too big: expected string to have <=${SCENE_VISUAL_PROMPT_MAX_CHARS} characters`
+      )
     );
   });
 
-  it("paste source ceiling is 16000 (documented for ingest gate)", () => {
-    assert.equal(SCENE_PASTE_PROMPT_MAX_CHARS, 16_000);
+  it("paste source ceiling covers CHARACTER + max labeled package", () => {
+    assert.equal(SCENE_PASTE_PROMPT_MAX_CHARS, 64_000);
     const ingestSrc = readFileSync(
       path.join(
         process.cwd(),
@@ -130,7 +132,7 @@ describe("Phase 3F Short scene field limits", () => {
     }
   });
 
-  it("onScreenText remains capped at 160", () => {
+  it("onScreenText remains capped at SCENE_ON_SCREEN_TEXT_MAX_CHARS", () => {
     const ok = youtubeShortSceneIngestExtractSchema.safeParse({
       ...sceneBase("visual"),
       onScreenText: "o".repeat(SCENE_ON_SCREEN_TEXT_MAX_CHARS),
@@ -230,17 +232,18 @@ describe("Phase 3F Short scene field limits", () => {
     // No successful parse with a shortened string — failure only.
   });
 
-  it("Studio scene-editor maxHint imports shared visual constant", () => {
+  it("Studio prompt accordion imports shared field constants", () => {
     const src = readFileSync(
       path.join(
         process.cwd(),
-        "src/components/dashboard/content/studio/prompt-rail/scene-editor.tsx"
+        "src/components/dashboard/content/studio/prompt-rail/prompt-field-accordion.tsx"
       ),
       "utf8"
     );
     assert.match(src, /SCENE_VISUAL_PROMPT_MAX_CHARS/);
     assert.match(src, /SCENE_NARRATION_MAX_CHARS/);
     assert.match(src, /SCENE_ON_SCREEN_TEXT_MAX_CHARS/);
+    assert.match(src, /SCENE_MOTION_PROMPT_MAX_CHARS/);
     assert.doesNotMatch(src, /maxHint=\{800\}/);
   });
 });

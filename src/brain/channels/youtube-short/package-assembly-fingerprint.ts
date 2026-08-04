@@ -1,4 +1,8 @@
 import type { YouTubeShortFormatPackage } from "@/brain/content-studio/schemas/format-package";
+import {
+  OST_LAYOUT_VERSION,
+  resolveOstAnimationPreset,
+} from "@/brain/content-studio/on-screen-text-layout-metrics";
 
 /** Bump when concat pipeline / canonical output format changes. */
 export const FINAL_SHORT_ASSEMBLY_VERSION = "manual-short-concat-v1";
@@ -51,6 +55,12 @@ export function computePackageAssemblyFingerprint(
     orderedSceneIds,
     orderedComposedAssetIds,
     statuses: ordered.map((s) => s.composedVideo?.status ?? "missing"),
+    // OST layout version: bump forces reassemble (composed scenes go stale).
+    ostLayoutVersions: ordered.map(
+      (s) => s.composedVideo?.ostLayoutVersion ?? 0
+    ),
+    ostAnimationPreset: resolveOstAnimationPreset(),
+    ostLayoutVersionTarget: OST_LAYOUT_VERSION,
   });
   const sourceHash = fingerprintHash(payload);
 

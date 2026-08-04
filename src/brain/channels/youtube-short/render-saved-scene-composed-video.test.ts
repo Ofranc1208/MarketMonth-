@@ -137,15 +137,50 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
       opts.onScreenText ?? "Why is\nmagnesium\nattracting attention?";
     const scriptUsed = opts.scriptUsed ?? opts.narration;
 
-    const withMedia: ContentProductionBundle = {
+    // Patch prompts before attaching media so stale rules do not mark still/voice.
+    await saveProductionBundle({
       atomId: atom.atom_id,
       atomRevision: revision,
       buildKey: stored.build_key ?? `test|${atom.atom_id}|${revision}`,
       companyId: stored.company_id,
-      packages: [
-        {
-          ...produced.package,
-          scenes: produced.package.scenes.map((s) => {
+      packages: [produced.package],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    const patched = await patchYouTubeShortDurableEdits({
+      atomId: atom.atom_id,
+      companyIdHint: stored.company_id,
+      edits: {
+        scenes: {
+          [sceneId]: {
+            narration: opts.narration,
+            visualPrompt: "Plate prompt must stay",
+            motionPrompt:
+              opts.assetType === "video"
+                ? "She opens the bottle, lifts the glass, drinks, and settles."
+                : undefined,
+            onScreenText,
+            assetType: opts.assetType ?? "image",
+          },
+        },
+      },
+    });
+    assert.equal(patched.ok, true);
+    if (patched.ok !== true) throw new Error("patch failed");
+
+    const shortPkg = patched.bundle.packages.find(
+      (p) => p.formatId === "youtube_short"
+    );
+    assert.ok(shortPkg && shortPkg.formatId === "youtube_short");
+
+    const withMedia: ContentProductionBundle = {
+      ...patched.bundle,
+      packages: patched.bundle.packages.map((pkg) => {
+        if (pkg.formatId !== "youtube_short") return pkg;
+        return {
+          ...pkg,
+          scenes: pkg.scenes.map((s) => {
             if (s.id !== sceneId) return s;
             return {
               ...s,
@@ -189,33 +224,11 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
                 : {}),
             };
           }),
-        },
-      ],
-      createdAt: new Date().toISOString(),
+        };
+      }),
       updatedAt: new Date().toISOString(),
     };
     await saveProductionBundle(withMedia);
-
-    const patched = await patchYouTubeShortDurableEdits({
-      atomId: atom.atom_id,
-      companyIdHint: stored.company_id,
-      edits: {
-        scenes: {
-          [sceneId]: {
-            narration: opts.narration,
-            visualPrompt: "Plate prompt must stay",
-            motionPrompt:
-              opts.assetType === "video"
-                ? "She opens the bottle, lifts the glass, drinks, and settles."
-                : undefined,
-            onScreenText,
-            assetType: opts.assetType ?? "image",
-          },
-        },
-      },
-    });
-    assert.equal(patched.ok, true);
-    if (patched.ok !== true) throw new Error("patch failed");
 
     return {
       atomId: atom.atom_id,
@@ -363,6 +376,15 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
               durationVerified: true,
             };
           },
+          runMediaPreflight: async () => ({
+            ok: true as const,
+            durationSeconds: 8.49,
+            width: 1080,
+            height: 1920,
+            hasVideo: true,
+            hasAudio: true,
+            probeSource: "ffprobe-json" as const,
+          }),
           uploadComposedVideo: async () => ({
             assetRef: "imagekit://composed-motion",
             assetUrl: "https://ik.imagekit.io/test/composed-motion.mp4",
@@ -451,6 +473,7 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
             assert.notEqual(req.durationSeconds, 5);
             assert.equal(req.titleOverlay.showSceneBadge, false);
             assert.equal(req.titleOverlay.sceneLabel ?? "", "");
+            assert.equal(req.titleOverlay.roleBadge, "hook");
             assert.ok(req.titleOverlay.titleLines.length > 0);
             assert.doesNotMatch(
               req.titleOverlay.titleLines.join("\n"),
@@ -468,6 +491,15 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
               durationVerified: true,
             };
           },
+          runMediaPreflight: async () => ({
+            ok: true as const,
+            durationSeconds: 4.5,
+            width: 1080,
+            height: 1920,
+            hasVideo: true,
+            hasAudio: true,
+            probeSource: "ffprobe-json" as const,
+          }),
           uploadComposedVideo: async () => ({
             assetRef: "imagekit://composed1",
             assetUrl: "https://ik.imagekit.io/test/composed1.mp4",
@@ -511,21 +543,26 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
     }
   });
 
-  it("live mode requires available FFmpeg when compositor runs without inject", async () => {
+  it("live mode surfaces FFmpeg resolve failures from the compositor", async () => {
     const seeded = await seed({ narration: "Same spoken line" });
     try {
       process.env.MM_SCENE_COMPOSE_RENDER = "live";
       process.env.MM_SCENE_COMPOSITOR = "ffmpeg";
-      process.env.MM_FFMPEG_PATH = path.join(
-        process.cwd(),
-        "__missing_ffmpeg_binary__"
-      );
 
-      const outcome = await renderYouTubeShortSavedSceneComposedVideo({
-        atomId: seeded.atomId,
-        sceneId: seeded.sceneId,
-        companyIdHint: seeded.companyId,
-      });
+      const outcome = await renderYouTubeShortSavedSceneComposedVideo(
+        {
+          atomId: seeded.atomId,
+          sceneId: seeded.sceneId,
+          companyIdHint: seeded.companyId,
+        },
+        {
+          composeSceneVideo: async () => {
+            throw new Error(
+              "FFmpeg executable not found (platform=test). Tried: [env] path=__missing__ exists=false. Set a valid MM_FFMPEG_PATH, restore ffmpeg-static, or install ffmpeg on PATH."
+            );
+          },
+        }
+      );
       assert.equal(outcome.ok, false);
       if (outcome.ok) throw new Error("expected ffmpeg config failure");
       assert.equal(outcome.code, "short_compose.provider_failed");
@@ -539,7 +576,6 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
       assert.equal(scene?.render?.assetUrl, seeded.imageUrl);
       assert.equal(scene?.voice?.assetUrl, seeded.voiceUrl);
     } finally {
-      delete process.env.MM_FFMPEG_PATH;
       cleanup(seeded.atomId, seeded.revision);
     }
   });
@@ -558,6 +594,107 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
       if (outcome.ok) throw new Error("expected unsupported compositor");
       assert.match(outcome.error, /Unsupported MM_SCENE_COMPOSITOR/i);
       assert.equal(outcome.composedVideo?.status, "failed");
+    } finally {
+      cleanup(seeded.atomId, seeded.revision);
+    }
+  });
+
+  it("stale scene revision does not overwrite newer OST edits", async () => {
+    const seeded = await seed({
+      narration: "Same spoken line",
+      onScreenText: "Original OST",
+    });
+    try {
+      process.env.MM_SCENE_COMPOSE_RENDER = "live";
+      process.env.MM_SCENE_COMPOSITOR = "ffmpeg";
+
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      const pending = renderYouTubeShortSavedSceneComposedVideo(
+        {
+          atomId: seeded.atomId,
+          sceneId: seeded.sceneId,
+          companyIdHint: seeded.companyId,
+        },
+        {
+          composeSceneVideo: async (req) => {
+            await gate;
+            return {
+              status: "generated" as const,
+              provider: "ffmpeg",
+              compositor: "ffmpeg",
+              asset_ref: "mem://composed",
+              bytes: Buffer.from("mp4"),
+              mimeType: "video/mp4",
+              width: 1080,
+              height: 1920,
+              durationSeconds: req.durationSeconds,
+              durationVerified: true,
+            };
+          },
+          runMediaPreflight: async () => ({
+            ok: true as const,
+            width: 1080,
+            height: 1920,
+            durationSeconds: 4.5,
+            hasVideo: true,
+            hasAudio: true,
+            probeSource: "ffprobe-json" as const,
+          }),
+          uploadComposedVideo: async () => ({
+            assetRef: "imagekit://stale-composed",
+            assetUrl: "https://ik.imagekit.io/test/stale-composed.mp4",
+            storageProvider: "imagekit",
+            storageFileId: "stale-composed",
+            mimeType: "video/mp4",
+            bytes: 3,
+          }),
+        }
+      );
+
+      let midStatus: string | undefined;
+      for (let i = 0; i < 50; i++) {
+        await new Promise((r) => setTimeout(r, 20));
+        const mid = loadProductionBundle(seeded.atomId, seeded.revision);
+        const midScene = mid?.packages
+          .find((p) => p.formatId === "youtube_short")
+          ?.scenes.find((s) => s.id === seeded.sceneId);
+        midStatus = midScene?.composedVideo?.status;
+        if (midStatus === "running") break;
+      }
+      assert.equal(midStatus, "running");
+
+      const changed = await patchYouTubeShortDurableEdits({
+        atomId: seeded.atomId,
+        companyIdHint: seeded.companyId,
+        edits: {
+          scenes: {
+            [seeded.sceneId]: { onScreenText: "Changed OST mid-flight" },
+          },
+        },
+      });
+      assert.equal(changed.ok, true);
+
+      release();
+      const outcome = await pending;
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) {
+        assert.equal(outcome.code, "short_compose.stale_scene_revision");
+      }
+
+      const final = loadProductionBundle(seeded.atomId, seeded.revision);
+      const scene = final?.packages
+        .find((p) => p.formatId === "youtube_short")
+        ?.scenes.find((s) => s.id === seeded.sceneId);
+      assert.equal(scene?.onScreenText, "Changed OST mid-flight");
+      assert.notEqual(
+        scene?.composedVideo?.status,
+        "succeeded",
+        "stale success must not attach as current"
+      );
     } finally {
       cleanup(seeded.atomId, seeded.revision);
     }

@@ -149,6 +149,7 @@ describe("YouTube Short scene prompt ingestion", () => {
         visualPrompt:
           "Business owner amid disconnected dashboards, overwhelmed but professional, dark green editorial style, soft side light",
         narration: "Most teams do not lack ideas; they lack clarity.",
+        voiceDirection: "",
         onScreenText: "Too many ideas. No clear direction.",
         assetType: "image",
         motionPrompt: "",
@@ -212,6 +213,7 @@ describe("YouTube Short scene prompt ingestion", () => {
       raw: JSON.stringify({
         visualPrompt: "INGEST_ONLY visual",
         narration: "INGEST_ONLY narration",
+        voiceDirection: "",
         onScreenText: "INGEST OST",
         assetType: "video",
         motionPrompt: "Slow push-in on the product.",
@@ -251,6 +253,7 @@ describe("YouTube Short scene prompt ingestion", () => {
         raw: JSON.stringify({
           visualPrompt: "Repaired visual with calm teal palette",
           narration: "Repaired narration line",
+          voiceDirection: "",
           onScreenText: "Repaired OST",
           assetType: "image",
           motionPrompt: "",
@@ -281,7 +284,7 @@ describe("YouTube Short scene prompt ingestion", () => {
     assert.equal(short!.durableEdits?.scenes?.[sceneId], undefined);
   });
 
-  it("Paste Prompt extract schema includes motionPrompt (no globalVisualStyle)", () => {
+  it("Paste Prompt extract schema includes motionPrompt + voiceDirection (no package character fields)", () => {
     const shape = youtubeShortSceneIngestExtractSchema.shape;
     assert.deepEqual(Object.keys(shape).sort(), [
       "assetType",
@@ -290,12 +293,16 @@ describe("YouTube Short scene prompt ingestion", () => {
       "narration",
       "onScreenText",
       "visualPrompt",
+      "voiceDirection",
     ]);
     assert.equal("globalVisualStyle" in shape, false);
+    assert.equal("primaryCharacter" in shape, false);
+    assert.equal("characterId" in shape, false);
+    assert.equal("identityPrompt" in shape, false);
     assert.equal("videoPrompt" in shape, false);
   });
 
-  it("rejects paste source over 16000 characters before LLM", async () => {
+  it("rejects paste source over SCENE_PASTE_PROMPT_MAX_CHARS before LLM", async () => {
     const { atomId, companyId, sceneId } = await seedBundle();
     let calls = 0;
     setSceneIngestLlmAdapterForTests(async () => {
@@ -313,17 +320,21 @@ describe("YouTube Short scene prompt ingestion", () => {
     assert.equal(result.ok, false);
     if (result.ok) return;
     assert.equal(result.status, 400);
-    assert.match(result.error, /16000/);
+    assert.match(
+      result.error,
+      new RegExp(`prompt exceeds ${SCENE_PASTE_PROMPT_MAX_CHARS} characters`)
+    );
     assert.equal(calls, 0);
   });
 
-  it("accepts paste source of exactly 16000 characters at the gate", async () => {
+  it("accepts paste source at SCENE_PASTE_PROMPT_MAX_CHARS at the gate", async () => {
     const { atomId, companyId, sceneId } = await seedBundle();
     setSceneIngestLlmAdapterForTests(async () => ({
       ok: true,
       raw: JSON.stringify({
         visualPrompt: "Exact paste ceiling visual",
         narration: "Exact paste ceiling narration",
+        voiceDirection: "",
         onScreenText: "OST",
         assetType: "image",
         motionPrompt: "",
@@ -381,7 +392,7 @@ describe("YouTube Short scene prompt ingestion", () => {
     assert.equal(reparsed.success, true);
   });
 
-  it("reject extract when visualPrompt exceeds 8000 (no silent truncate)", async () => {
+  it("reject extract when visualPrompt exceeds max (no silent truncate)", async () => {
     const { atomId, companyId, sceneId } = await seedBundle();
     const tooLong = "x".repeat(SCENE_VISUAL_PROMPT_MAX_CHARS + 1);
     setSceneIngestLlmAdapterForTests(async () => ({
@@ -389,6 +400,7 @@ describe("YouTube Short scene prompt ingestion", () => {
       raw: JSON.stringify({
         visualPrompt: tooLong,
         narration: "Narration line",
+        voiceDirection: "",
         onScreenText: "OST",
         assetType: "image",
         motionPrompt: "",
@@ -405,7 +417,10 @@ describe("YouTube Short scene prompt ingestion", () => {
     if (result.ok) return;
     assert.equal(result.status, 422);
     assert.match(result.error, /Could not extract valid scene fields/);
-    assert.match(result.error, /<=8000 characters/);
+    assert.match(
+      result.error,
+      new RegExp(`<=${SCENE_VISUAL_PROMPT_MAX_CHARS} characters`)
+    );
   });
 
   it("saving extracted fields uses existing durable PATCH", async () => {
@@ -415,6 +430,7 @@ describe("YouTube Short scene prompt ingestion", () => {
       raw: JSON.stringify({
         visualPrompt: "PATCH_ME visual",
         narration: "PATCH_ME narration",
+        voiceDirection: "Curious presenter energy.",
         onScreenText: "PATCH OST",
         assetType: "video",
         motionPrompt: "She opens the bottle and drinks.",

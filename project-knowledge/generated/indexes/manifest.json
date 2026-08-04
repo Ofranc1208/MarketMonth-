@@ -86,6 +86,30 @@
       "sourceFile": "src/app/api/brain/content-directions/route.ts"
     },
     {
+      "path": "/api/brain/content/production/assemble-final-short",
+      "sourceFile": "src/app/api/brain/content/production/assemble-final-short/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/ingest-scene-prompt",
+      "sourceFile": "src/app/api/brain/content/production/ingest-scene-prompt/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/render-scene-composed-video",
+      "sourceFile": "src/app/api/brain/content/production/render-scene-composed-video/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/render-scene-image",
+      "sourceFile": "src/app/api/brain/content/production/render-scene-image/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/render-scene-video",
+      "sourceFile": "src/app/api/brain/content/production/render-scene-video/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/render-scene-voice",
+      "sourceFile": "src/app/api/brain/content/production/render-scene-voice/route.ts"
+    },
+    {
       "path": "/api/brain/content/production",
       "sourceFile": "src/app/api/brain/content/production/route.ts"
     },
@@ -141,15 +165,15 @@
   "envKeys": [
     {
       "variable": "ALLOW_DEV_COMPANY_ALIASES",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "ATOM_CRAFT_POLISH_PROVIDER",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "AUTH_SECRET",
@@ -165,21 +189,21 @@
     },
     {
       "variable": "BRAIN_HISTORY_STORE",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "BRAIN_JUDGE_SAMPLE_RATE",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "BRAIN_TENANT_DAILY_TOKEN_CAP",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "DATABASE_URL",
@@ -201,9 +225,21 @@
     },
     {
       "variable": "DISCOVERY_PLAYWRIGHT",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
+    },
+    {
+      "variable": "GEMINI_API_KEY",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "GEMINI_IMAGE_MODEL",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "GOOGLE_CLIENT_ID",
@@ -219,75 +255,207 @@
     },
     {
       "variable": "HOOK_ENRICHMENT_PROVIDER",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
+    },
+    {
+      "variable": "IMAGEKIT_PRIVATE_KEY",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "IMAGEKIT_PUBLIC_KEY",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "IMAGEKIT_URL_ENDPOINT",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "INDUSTRY_RESEARCH_ENABLED",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "INDUSTRY_RESEARCH_LIVE",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "JSON2VIDEO_API_KEY",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_COMPOSE_FONT_FAMILY",
       "inEnvExample": false,
       "referencedInSrc": true,
       "classification": "undocumented"
     },
     {
-      "variable": "JSON2VIDEO_API_KEY",
+      "variable": "MM_COMPOSE_FONT_FILE",
+      "inEnvExample": false,
+      "referencedInSrc": true,
+      "classification": "undocumented"
+    },
+    {
+      "variable": "MM_FFMPEG_PATH",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_FFPROBE_PATH",
       "inEnvExample": false,
       "referencedInSrc": true,
       "classification": "undocumented"
     },
     {
       "variable": "MM_IMAGE_API_KEY",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "MM_IMAGE_MODEL",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "MM_IMAGE_PROVIDER",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "MM_IMAGE_RENDER",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_MEDIA_BASE_URL",
+      "inEnvExample": true,
+      "referencedInSrc": false,
+      "classification": "documented-unused"
+    },
+    {
+      "variable": "MM_MEDIA_ROOT",
+      "inEnvExample": true,
+      "referencedInSrc": false,
+      "classification": "documented-unused"
+    },
+    {
+      "variable": "MM_MEDIA_STORAGE",
+      "inEnvExample": true,
+      "referencedInSrc": false,
+      "classification": "documented-unused"
+    },
+    {
+      "variable": "MM_OST_ANIMATION",
       "inEnvExample": false,
       "referencedInSrc": true,
       "classification": "undocumented"
     },
     {
       "variable": "MM_PIPELINE_TRACE",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "MM_PROVENANCE",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_SCENE_COMPOSE_RENDER",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_SCENE_COMPOSITOR",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_DURATION_SECONDS",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_MAX_POLLS",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_MODEL",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_POLL_MS",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_PROVIDER",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_RENDER",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VIDEO_RESOLUTION",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VOICE_ID",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "MM_VOICE_MODEL",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     },
     {
       "variable": "MM_VOICE_PROVIDER",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
+    },
+    {
+      "variable": "MM_VOICE_RENDER",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "NEXT_PUBLIC_APP_URL",
@@ -327,6 +495,18 @@
     },
     {
       "variable": "OPENAI_MAX_CONCURRENCY",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "PATH",
+      "inEnvExample": false,
+      "referencedInSrc": true,
+      "classification": "undocumented"
+    },
+    {
+      "variable": "PATHEXT",
       "inEnvExample": false,
       "referencedInSrc": true,
       "classification": "undocumented"
@@ -350,10 +530,16 @@
       "classification": "server-only"
     },
     {
-      "variable": "RATE_LIMIT_STORE",
+      "variable": "Path",
       "inEnvExample": false,
       "referencedInSrc": true,
       "classification": "undocumented"
+    },
+    {
+      "variable": "RATE_LIMIT_STORE",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "SITE_ORIGIN",
@@ -363,14 +549,14 @@
     },
     {
       "variable": "TOPIC_TITLE_HOOK_PROVIDER",
-      "inEnvExample": false,
+      "inEnvExample": true,
       "referencedInSrc": true,
-      "classification": "undocumented"
+      "classification": "server-only"
     }
   ],
   "duplicateRoutes": [],
   "ownership": {
-    "unownedCount": 34,
+    "unownedCount": 7,
     "qualifyingFeatureRoots": [
       "src/engine/discovery",
       "src/components/discovery",
@@ -383,7 +569,7 @@
   },
   "contentFingerprints": {
     "routes": "cfd0f9170564bd51",
-    "apis": "3c4106cbc78fb029",
-    "env": "cf9b6cc2f6029960"
+    "apis": "fbeadead3bf3049a",
+    "env": "9906c9dd1402e3a4"
   }
 }

@@ -4,7 +4,10 @@ import type {
 } from "@/brain/content-studio/schemas/format-package";
 
 import { markDownstreamAfterMotionRegen } from "../asset-stale-rules";
-import { persistShortPackage } from "../persist-short-package";
+import {
+  persistShortPackageMutation,
+  readStudioGeneration,
+} from "../persist-short-package";
 import type { SceneVideoState } from "../scene-video-state";
 
 export function withSceneVideo(
@@ -48,7 +51,11 @@ export async function persistSceneVideo(
   bundle: ContentProductionBundle;
   shortPkg: YouTubeShortFormatPackage;
 }> {
-  const nextPkg = withSceneVideo(shortPkg, sceneId, video);
-  const nextBundle = await persistShortPackage(bundle, nextPkg);
-  return { bundle: nextBundle, shortPkg: nextPkg };
+  return persistShortPackageMutation({
+    atomId: bundle.atomId,
+    atomRevision: bundle.atomRevision,
+    expectedStudioGeneration: readStudioGeneration(shortPkg),
+    sceneId,
+    mutate: (latest) => withSceneVideo(latest, sceneId, video),
+  });
 }

@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { buildRootMetadata } from "@/seo/foundation/metadata";
 
 import "./globals.css";
+import "../styles/content-studio.css";
 
 const display = Bricolage_Grotesque({
   variable: "--font-display",

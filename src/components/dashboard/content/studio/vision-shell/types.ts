@@ -7,11 +7,15 @@ import type {
 } from "@/brain/content-studio";
 
 import type {
+  PrimaryCharacterDraft,
   SceneAssetType,
   SceneEditFields,
   StudioPromptMode,
 } from "../../hooks/use-atom-content-studio";
-import type { FullGenerateProgress } from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
+import type {
+  FullGenerateProgress,
+  SceneIngestResult,
+} from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
 
 export type VisionShellProps = {
   atom: ContentAtom;
@@ -34,15 +38,23 @@ export type VisionShellProps = {
   sceneEdits: SceneEditFields;
   onSceneVisualPromptChange: (v: string) => void;
   onSceneNarrationChange: (v: string) => void;
+  onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onResetScene: () => void | Promise<void>;
   onRemoveScene?: () => void | Promise<void>;
+  onClearScene?: () => void | Promise<void>;
   onAddScene?: () => void | Promise<void>;
+  onResetStudioCleanSlate?: () => void | Promise<void>;
   globalVisualStyle?: string;
   onGlobalVisualStyleChange?: (v: string) => void;
-  onPastePromptFill?: (prompt: string) => Promise<boolean>;
+  primaryCharacter?: PrimaryCharacterDraft;
+  onPrimaryCharacterChange?: (v: PrimaryCharacterDraft) => void;
+  /** Per-scene character presence — "" unlinks the scene. */
+  onSceneCharacterLinkChange?: (characterId: string) => void;
+  onSaveCharacter?: (draft: PrimaryCharacterDraft) => Promise<boolean>;
+  onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
   onGenerateSceneVoice?: () => void | Promise<boolean>;

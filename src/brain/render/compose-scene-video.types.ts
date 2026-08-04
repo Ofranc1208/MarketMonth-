@@ -10,15 +10,18 @@ export type ComposeSceneVideoOutputSpec = {
 export type ComposeSceneTitleOverlay = {
   titleLines: string[];
   supportingText: string | null;
+  /** Display lines for support copy (e.g. Especially / before bed.). */
+  supportingLines?: string[];
   disclaimer: string | null;
-  /**
-   * Scene badge text. Renderer must ignore unless showSceneBadge is true.
-   * Never hard-code "Scene 1" in the compositor.
-   */
+  /** Scene badge text when showSceneBadge is true. */
   sceneLabel?: string | null;
-  /** Default false — omit badge from burned-in title. */
+  /** Role chip (hook / context / …). */
+  roleBadge?: string | null;
+  /** Default false — Scene/role chips only when explicitly true. */
   showSceneBadge?: boolean;
-  /** Optional accent token supplied by the channel (not renderer business logic). */
+  /** Whole-line accent (e.g. magnesium). */
+  accentLine?: string | null;
+  /** @deprecated Use accentLine — word-level accent no longer rendered. */
   accentWord?: string | null;
 };
 

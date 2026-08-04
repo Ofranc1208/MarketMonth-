@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "generator": "project-knowledge/scripts/knowledge-os-audit.mjs",
   "title": "Knowledge OS Audit",
-  "evaluatedAt": "2026-07-28T00:31:58.047Z",
-  "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244",
+  "evaluatedAt": "2026-07-31T18:25:07.659Z",
+  "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9",
   "auditScope": "MarketMonth Project Knowledge OS — structure, security, independence, MCP, living detection, known risks",
   "knowledgeOsOperationalStatus": "DEGRADED",
   "projectCloseoutReadiness": "NOT READY",
@@ -13,7 +13,10 @@
       "daily-closeout.mjs is 284 lines and still mixes orchestration and report body; no split required this pass"
     ],
     "projectCloseout": [
+      "lint failed (exit 1)",
+      "test failed (exit 1)",
       "audit:deps failed (exit 1)",
+      "daily:closeout failed (exit 1)",
       "11 high/critical dependency advisories remain",
       "3 documented blocked remediation(s) — see DEPENDENCY_BLOCKERS.md"
     ]
@@ -27,11 +30,11 @@
     "equivalentWouldPass": true
   },
   "git": {
-    "commitSha": "unavailable",
-    "commitShort": "unavailable",
-    "workingTreeStatus": "unavailable",
-    "gitScope": "parent-repo-outside-project",
-    "gitNote": "MarketMonth is not its own git root; a parent directory owns .git. Commit SHA is intentionally unavailable until MarketMonth is a dedicated repository (or a documented monorepo package with an explicit root policy)."
+    "commitSha": "76ea62febc335ebecbb6763c848e2898f58d27d0",
+    "commitShort": "76ea62f",
+    "workingTreeStatus": "dirty",
+    "gitScope": "project-root",
+    "gitNote": null
   },
   "knowledgeStructure": {
     "result": "PASS",
@@ -60,7 +63,7 @@
     "result": "PASS",
     "note": "Advisory snapshot from current scan — line counts computed this run (quality oversized threshold ≥500).",
     "scan": {
-      "pkScriptCount": 41,
+      "pkScriptCount": 42,
       "largestPkScript": {
         "path": "project-knowledge/scripts/knowledge-os-audit.mjs",
         "lines": 1035
@@ -85,10 +88,10 @@
     "note": "daily-closeout.mjs is 284 lines and still mixes orchestration and report body; no split required this pass"
   },
   "componentIndependence": {
-    "result": "READY WITH WARNINGS",
+    "result": "PASS",
     "uiImportsEngine": false,
     "siteSeoOwned": true,
-    "unownedCount": 27
+    "unownedCount": 0
   },
   "secretLeak": {
     "result": "PASS",
@@ -122,7 +125,8 @@
     "result": "PASS",
     "deleted": [],
     "referenceOnlyNoise": [
-      "Refrence folder/"
+      "Refrence folder/",
+      "reference-library/"
     ]
   },
   "scriptsAndHooks": {
@@ -231,13 +235,13 @@
       ],
       "fixAvailable": {
         "name": "eslint-config-next",
-        "version": "0.2.4",
+        "version": "12.0.4",
         "isSemVerMajor": true
       },
       "breakingUpgradeLikely": true,
-      "npmSuggestedFix": "eslint-config-next@0.2.4",
+      "npmSuggestedFix": "eslint-config-next@12.0.4",
       "isNpmForceDowngrade": true,
-      "safeRemediationPath": "Ignore npm force-downgrade suggestion (eslint-config-next@0.2.4) — do not npm audit fix --force"
+      "safeRemediationPath": "Ignore npm force-downgrade suggestion (eslint-config-next@12.0.4) — do not npm audit fix --force"
     },
     {
       "package": "eslint-plugin-import",
@@ -250,13 +254,13 @@
       ],
       "fixAvailable": {
         "name": "eslint-config-next",
-        "version": "0.2.4",
+        "version": "12.0.4",
         "isSemVerMajor": true
       },
       "breakingUpgradeLikely": true,
-      "npmSuggestedFix": "eslint-config-next@0.2.4",
+      "npmSuggestedFix": "eslint-config-next@12.0.4",
       "isNpmForceDowngrade": true,
-      "safeRemediationPath": "Ignore npm force-downgrade suggestion (eslint-config-next@0.2.4) — do not npm audit fix --force"
+      "safeRemediationPath": "Ignore npm force-downgrade suggestion (eslint-config-next@12.0.4) — do not npm audit fix --force"
     },
     {
       "package": "eslint-plugin-jsx-a11y",
@@ -269,13 +273,13 @@
       ],
       "fixAvailable": {
         "name": "eslint-config-next",
-        "version": "0.2.4",
+        "version": "12.0.4",
         "isSemVerMajor": true
       },
       "breakingUpgradeLikely": true,
-      "npmSuggestedFix": "eslint-config-next@0.2.4",
+      "npmSuggestedFix": "eslint-config-next@12.0.4",
       "isNpmForceDowngrade": true,
-      "safeRemediationPath": "Ignore npm force-downgrade suggestion (eslint-config-next@0.2.4) — do not npm audit fix --force"
+      "safeRemediationPath": "Ignore npm force-downgrade suggestion (eslint-config-next@12.0.4) — do not npm audit fix --force"
     },
     {
       "package": "eslint-plugin-react",
@@ -375,8 +379,8 @@
     "currentExitCode": 0,
     "probeReliabilityHistory": "FLAKY",
     "last10": {
-      "total": 2,
-      "pass": 1,
+      "total": 3,
+      "pass": 2,
       "fail": 1
     },
     "previouslyReportedIntermittentFailure": "unresolved/unreproduced"
@@ -386,11 +390,6 @@
       "id": "dep-vulns-high",
       "severity": "high",
       "summary": "11 high/critical advisories remain; audit:deps exit=1. No force-fix applied. See dependencyVulnerabilitiesHigh and DEPENDENCY_BLOCKERS.md."
-    },
-    {
-      "id": "git-parent-scope",
-      "severity": "low",
-      "summary": "MarketMonth is not its own git root; a parent directory owns .git. Commit SHA is intentionally unavailable until MarketMonth is a dedicated repository (or a documented monorepo package with an explicit root policy)."
     },
     {
       "id": "sharp-outside-next-16.2.11-range",
@@ -409,12 +408,12 @@
     }
   ],
   "internalScore": {
-    "scoreOutOf10": 8.4,
-    "formula": "84/100 = 8.4/10",
+    "scoreOutOf10": 8.7,
+    "formula": "87/100 = 8.7/10",
     "rubricVersion": "2.1.0"
   },
   "externalBaseline": {
-    "coveragePercent": 52,
+    "coveragePercent": 50,
     "status": "Limited",
     "certification": "None"
   },
@@ -428,136 +427,139 @@
       "script": "typecheck",
       "command": "npm run typecheck",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:31:58.162Z",
-      "finishedAt": "2026-07-28T00:32:16.468Z",
-      "durationMs": 18306,
+      "startedAt": "2026-07-31T18:25:08.043Z",
+      "finishedAt": "2026-07-31T18:25:41.780Z",
+      "durationMs": 33737,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "lint",
       "command": "npm run lint",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:32:16.468Z",
-      "finishedAt": "2026-07-28T00:32:47.805Z",
-      "durationMs": 31337,
-      "exitCode": 0,
-      "ok": true,
+      "startedAt": "2026-07-31T18:25:41.780Z",
+      "finishedAt": "2026-07-31T18:26:28.363Z",
+      "durationMs": 46583,
+      "exitCode": 1,
+      "ok": false,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "tail": "> marketing-ai@0.1.0 lint\n> eslint\n\n\nC:\\Users\\ofran\\Desktop\\MarketMonth\\src\\brain\\channels\\youtube-short\\scene-structure.ts\n  188:23  warning  '_drop' is assigned a value but never used  @typescript-eslint/no-unused-vars\n\nC:\\Users\\ofran\\Desktop\\MarketMonth\\src\\brain\\evaluation\\evidence\\parse-structured.ts\n  138:44  warning  'value' is defined but never used  @typescript-eslint/no-unused-vars\n\nC:\\Users\\ofran\\Desktop\\MarketMonth\\src\\components\\dashboard\\content\\studio\\preview-canvas.tsx\n   84:20  error    Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\ofran\\Desktop\\MarketMonth\\src\\components\\dashboard\\content\\studio\\preview-canvas.tsx:84:20\n  82 |\n  83 |   useEffect(() => {\n> 84 |     if (!assetUrl) setZoomed(false);\n     |                    ^^^^^^^^^ Avoid calling setState() directly within an effect\n  85 |   }, [assetUrl]);\n  86 |\n  87 |   return (  react-hooks/set-state-in-effect\n  229:12  warning  Unused eslint-disable directive (no problems were reported from 'jsx-a11y/media-has-caption')\n\n✖ 4 problems (1 error, 3 warnings)\n  0 errors and 1 warning potentially fixable with the `--fix` option.\n\n\nnpm warn Unknown env config \"devdir\". This will stop working in the next major version of npm.",
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "test",
       "command": "npm run test",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:32:47.805Z",
-      "finishedAt": "2026-07-28T00:32:57.742Z",
-      "durationMs": 9938,
-      "exitCode": 0,
-      "ok": true,
+      "startedAt": "2026-07-31T18:26:28.363Z",
+      "finishedAt": "2026-07-31T18:27:07.798Z",
+      "durationMs": 39435,
+      "exitCode": 1,
+      "ok": false,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "tail": " ? (\\n        <div\\n          className=\"border-t border-border/50 px-2.5 py-2\"\\n          data-testid=\"studio-preview-voice-player\"\\n        >\\n          <p className=\"mb-1 text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted\">\\n            Scene voiceover\\n            {voiceDurationSeconds == null ? \" · duration Unverified\" : \"\"}\\n          </p>\\n          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}\\n          <audio\\n            controls\\n            src={voiceUrl}\\n            className=\"w-full\"\\n            data-testid=\"studio-preview-voice-audio\"\\n          />\\n        </div>\\n      ) : null}\\n\\n      {zoomed && assetUrl\\n        ? createPortal(\\n            <div\\n              className=\"fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 sm:p-8\"\\n              role=\"dialog\"\\n              aria-modal=\"true\"\\n              aria-labelledby={titleId}\\n              data-testid=\"studio-preview-zoom-dialog\"\\n              onClick={() => setZoomed(false)}\\n            >\\n              <p id={titleId} className=\"sr-only\">\\n                Zoomed scene preview\\n              </p>\\n              <button\\n                type=\"button\"\\n                className=\"absolute top-3 right-3 rounded-md bg-white/10 p-2 text-white transition-colors hover:bg-white/20\"\\n                aria-label=\"Close zoomed preview\"\\n                data-testid=\"studio-preview-zoom-close\"\\n                onClick={() => setZoomed(false)}\\n              >\\n                <X className=\"h-4 w-4\" aria-hidden />\\n              </button>\\n              <div\\n                className={cn(\\n                  \"relative max-h-full max-w-full overflow-hidden shadow-2xl\",\\n                  isShort ? \"aspect-[9/16]\" : \"aspect-video\"\\n         '... 790 more characters,\n    expected: /studio-preview-onscreen-overlay/,\n    operator: 'match',\n    diff: 'simple'\n  }\n\nnpm warn Unknown env config \"devdir\". This will stop working in the next major version of npm.",
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "knowledge:update",
       "command": "npm run knowledge:update",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:32:57.743Z",
-      "finishedAt": "2026-07-28T00:32:59.937Z",
-      "durationMs": 2194,
+      "startedAt": "2026-07-31T18:27:07.798Z",
+      "finishedAt": "2026-07-31T18:27:09.539Z",
+      "durationMs": 1741,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "knowledge:check",
       "command": "npm run knowledge:check",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:32:59.937Z",
-      "finishedAt": "2026-07-28T00:33:02.594Z",
-      "durationMs": 2657,
+      "startedAt": "2026-07-31T18:27:09.539Z",
+      "finishedAt": "2026-07-31T18:27:12.564Z",
+      "durationMs": 3025,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "quality:update",
       "command": "npm run quality:update",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:33:02.594Z",
-      "finishedAt": "2026-07-28T00:34:25.011Z",
-      "durationMs": 82417,
+      "startedAt": "2026-07-31T18:27:12.564Z",
+      "finishedAt": "2026-07-31T18:28:38.034Z",
+      "durationMs": 85470,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "quality:check",
       "command": "npm run quality:check",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:34:25.012Z",
-      "finishedAt": "2026-07-28T00:35:33.369Z",
-      "durationMs": 68357,
+      "startedAt": "2026-07-31T18:28:38.034Z",
+      "finishedAt": "2026-07-31T18:30:18.464Z",
+      "durationMs": 100430,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "audit:deps",
       "command": "npm run audit:deps",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:35:33.369Z",
-      "finishedAt": "2026-07-28T00:35:51.081Z",
-      "durationMs": 17712,
+      "startedAt": "2026-07-31T18:30:18.464Z",
+      "finishedAt": "2026-07-31T18:30:26.842Z",
+      "durationMs": 8378,
       "exitCode": 1,
       "ok": false,
       "spawnError": null,
       "tail": " versions of eslint-plugin-jsx-a11y\n      Depends on vulnerable versions of eslint-plugin-react\n      node_modules/eslint-config-next\n    eslint-plugin-jsx-a11y  >=6.5.0\n    Depends on vulnerable versions of minimatch\n    node_modules/eslint-config-next/node_modules/eslint-plugin-jsx-a11y\n    eslint-plugin-react  >=7.23.0\n    Depends on vulnerable versions of minimatch\n    node_modules/eslint-config-next/node_modules/eslint-plugin-react\n\nesbuild  <=0.24.2\nSeverity: moderate\nesbuild enables any website to send any requests to the development server and read the response - https://github.com/advisories/GHSA-67mh-4wv8-2f99\nfix available via `npm audit fix --force`\nWill install drizzle-kit@0.18.1, which is a breaking change\nnode_modules/@esbuild-kit/core-utils/node_modules/esbuild\n  @esbuild-kit/core-utils  *\n  Depends on vulnerable versions of esbuild\n  node_modules/@esbuild-kit/core-utils\n    @esbuild-kit/esm-loader  *\n    Depends on vulnerable versions of @esbuild-kit/core-utils\n    node_modules/@esbuild-kit/esm-loader\n      drizzle-kit  0.19.0 - 1.0.0-beta.1-fd8bfcc\n      Depends on vulnerable versions of @esbuild-kit/esm-loader\n      node_modules/drizzle-kit\n\nsharp  <0.35.0\nSeverity: high\nsharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 - https://github.com/advisories/GHSA-f88m-g3jw-g9cj\nfix available via `npm audit fix --force`\nWill install next@14.2.35, which is a breaking change\nnode_modules/sharp\n  next  9.5.6-canary.0 - 10.0.7 || 14.3.0-canary.0 - 16.3.0-preview.7\n  Depends on vulnerable versions of sharp\n  node_modules/next\n\n17 vulnerabilities (6 moderate, 11 high)\n\nTo address issues that do not require attention, run:\n  npm audit fix\n\nTo address all issues (including breaking changes), run:\n  npm audit fix --force\n\nnpm warn Unknown env config \"devdir\". This will stop working in the next major version of npm.\nnpm warn Unknown env config \"devdir\". This will stop working in the next major version of npm.",
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "ai:audit",
       "command": "npm run ai:audit",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:35:51.081Z",
-      "finishedAt": "2026-07-28T00:36:15.941Z",
-      "durationMs": 24860,
+      "startedAt": "2026-07-31T18:30:26.843Z",
+      "finishedAt": "2026-07-31T18:30:54.668Z",
+      "durationMs": 27825,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "mcp:test",
       "command": "npm run mcp:test",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:36:15.942Z",
-      "finishedAt": "2026-07-28T00:36:31.767Z",
-      "durationMs": 15825,
+      "startedAt": "2026-07-31T18:30:54.668Z",
+      "finishedAt": "2026-07-31T18:31:09.598Z",
+      "durationMs": 14930,
       "exitCode": 0,
       "ok": true,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     },
     {
       "script": "daily:closeout",
       "command": "npm run daily:closeout",
       "cwd": "C:\\Users\\ofran\\Desktop\\MarketMonth",
-      "startedAt": "2026-07-28T00:36:31.767Z",
-      "finishedAt": "2026-07-28T00:40:23.658Z",
-      "durationMs": 231891,
-      "exitCode": 0,
-      "ok": true,
+      "startedAt": "2026-07-31T18:31:09.598Z",
+      "finishedAt": "2026-07-31T18:35:55.331Z",
+      "durationMs": 285734,
+      "exitCode": 1,
+      "ok": false,
       "spawnError": null,
-      "runId": "21d8219a-2b47-4c28-975d-8d6a3b011244"
+      "tail": "> marketing-ai@0.1.0 daily:closeout\n> node project-knowledge/scripts/daily-closeout.mjs\n\n\nnpm warn Unknown env config \"devdir\". This will stop working in the next major version of npm.\ndaily:closeout — NOT READY TO CLOSE\nscore 8.7/10 — report C:\\Users\\ofran\\Desktop\\MarketMonth\\project-knowledge\\generated\\reports\\DAILY_LATEST.md",
+      "runId": "e30ff590-9972-4c07-ad4d-3570255f42f9"
     }
   ],
-  "honestWording": "Knowledge OS operational status: DEGRADED. Project closeout readiness: NOT READY. Closeout reasons: audit:deps failed (exit 1); 11 high/critical dependency advisories remain; 3 documented blocked remediation(s) — see DEPENDENCY_BLOCKERS.md. This does not constitute external certification. Limited external baseline coverage does not imply Knowledge OS malfunction."
+  "honestWording": "Knowledge OS operational status: DEGRADED. Project closeout readiness: NOT READY. Closeout reasons: lint failed (exit 1); test failed (exit 1); audit:deps failed (exit 1); daily:closeout failed (exit 1); 11 high/critical dependency advisories remain; 3 documented blocked remediation(s) — see DEPENDENCY_BLOCKERS.md. This does not constitute external certification. Limited external baseline coverage does not imply Knowledge OS malfunction."
 }
 

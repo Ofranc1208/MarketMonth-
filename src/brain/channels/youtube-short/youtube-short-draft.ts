@@ -6,18 +6,26 @@ import {
   YOUTUBE_SHORT_SCENE_DURATION_MAX_SECONDS,
 } from "./duration-policy";
 import {
+  PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS,
+  PRIMARY_CHARACTER_IDENTITY_MAX_CHARS,
+  PRIMARY_CHARACTER_NAME_MAX_CHARS,
   SCENE_NARRATION_MAX_CHARS,
   SCENE_ON_SCREEN_TEXT_MAX_CHARS,
   SCENE_VISUAL_PROMPT_MAX_CHARS,
+  SCENE_VOICE_DIRECTION_MAX_CHARS,
   SHORT_PACKAGE_IMAGE_PROMPT_MAX_CHARS,
 } from "./scene-field-limits";
 
 export {
+  PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS,
+  PRIMARY_CHARACTER_IDENTITY_MAX_CHARS,
+  PRIMARY_CHARACTER_NAME_MAX_CHARS,
   SCENE_MOTION_PROMPT_MAX_CHARS,
   SCENE_NARRATION_MAX_CHARS,
   SCENE_ON_SCREEN_TEXT_MAX_CHARS,
   SCENE_PASTE_PROMPT_MAX_CHARS,
   SCENE_VISUAL_PROMPT_MAX_CHARS,
+  SCENE_VOICE_DIRECTION_MAX_CHARS,
   SHORT_PACKAGE_IMAGE_PROMPT_MAX_CHARS,
   VIDEO_CHAPTER_VISUAL_PROMPT_MAX_CHARS,
 } from "./scene-field-limits";
@@ -51,6 +59,35 @@ export const youtubeShortDraftProvenanceSchema = z.discriminatedUnion(
 export const youtubeShortSceneAssetTypeSchema = z.enum(["image", "video"]);
 
 /**
+ * Short-level recurring character (WHO). Optional — older bundles omit it.
+ * Scenes link via characterId; identity is not copied into every scene field.
+ */
+export const primaryCharacterSchema = z.object({
+  id: z.string().min(1).max(80),
+  name: z.string().max(PRIMARY_CHARACTER_NAME_MAX_CHARS),
+  identityPrompt: z.string().max(PRIMARY_CHARACTER_IDENTITY_MAX_CHARS),
+  continuityPrompt: z.string().max(PRIMARY_CHARACTER_CONTINUITY_MAX_CHARS),
+  referenceImageUrl: z.string().url().optional(),
+  referenceAssetRef: z.string().min(1).max(2000).optional(),
+  status: z.enum(["draft", "locked"]),
+  updatedAt: z.string().datetime().optional(),
+});
+
+/**
+ * A scene carries the recurring character only when it links to the Short-level
+ * profile. No link → no identity / continuity conditioning for that scene, so a
+ * product macro or text slide stays free of the presenter.
+ */
+export function isSceneCharacterLinked(
+  scene: { characterId?: string },
+  character: { id: string } | undefined
+): boolean {
+  const link = scene.characterId?.trim() ?? "";
+  const id = character?.id.trim() ?? "";
+  return link.length > 0 && link === id;
+}
+
+/**
  * Product scene-count bounds for Short packages (canonical draft + format).
  * Manual scaffolding may create empty scenes within this range.
  */
@@ -66,6 +103,8 @@ export const youtubeShortDraftSceneSchema = z.object({
     .max(YOUTUBE_SHORT_SCENE_DURATION_MAX_SECONDS),
   /** Empty allowed for Manual scaffolding (Phase 3D). */
   narration: z.string().max(SCENE_NARRATION_MAX_CHARS),
+  /** TTS delivery notes — not spoken. */
+  voiceDirection: z.string().max(SCENE_VOICE_DIRECTION_MAX_CHARS).optional(),
   onScreenText: z.string().max(SCENE_ON_SCREEN_TEXT_MAX_CHARS).optional(),
   /** Empty allowed for Manual scaffolding (Phase 3D). */
   visualPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS),
@@ -80,9 +119,12 @@ export const youtubeShortDraftSceneSchema = z.object({
 export const youtubeShortDurableSceneBaselineSchema = z.object({
   visualPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS),
   narration: z.string().max(SCENE_NARRATION_MAX_CHARS),
+  voiceDirection: z.string().max(SCENE_VOICE_DIRECTION_MAX_CHARS).optional(),
   onScreenText: z.string().max(SCENE_ON_SCREEN_TEXT_MAX_CHARS).optional(),
   motionPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
   assetType: youtubeShortSceneAssetTypeSchema,
+  /** Link to Short-level primaryCharacter.id when present. */
+  characterId: z.string().min(1).max(80).optional(),
 });
 
 /**
@@ -93,17 +135,22 @@ export const youtubeShortDurableSceneEditSchema = z
   .object({
     visualPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
     narration: z.string().max(SCENE_NARRATION_MAX_CHARS).optional(),
+    voiceDirection: z.string().max(SCENE_VOICE_DIRECTION_MAX_CHARS).optional(),
     onScreenText: z.string().max(SCENE_ON_SCREEN_TEXT_MAX_CHARS).optional(),
     motionPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
     assetType: youtubeShortSceneAssetTypeSchema.optional(),
+    /** Empty string = explicitly unlinked (scene has no character). */
+    characterId: z.string().max(80).optional(),
   })
   .refine(
     (value) =>
       value.visualPrompt !== undefined ||
       value.narration !== undefined ||
+      value.voiceDirection !== undefined ||
       value.onScreenText !== undefined ||
       value.motionPrompt !== undefined ||
-      value.assetType !== undefined,
+      value.assetType !== undefined ||
+      value.characterId !== undefined,
     { message: "scene edit must include at least one field" }
   );
 
@@ -115,7 +162,9 @@ export const youtubeShortDurableSceneEditSchema = z
 export const youtubeShortSceneIngestExtractSchema = z.object({
   visualPrompt: z.string().min(1).max(SCENE_VISUAL_PROMPT_MAX_CHARS),
   narration: z.string().min(1).max(SCENE_NARRATION_MAX_CHARS),
-  onScreenText: z.string().min(1).max(SCENE_ON_SCREEN_TEXT_MAX_CHARS),
+  voiceDirection: z.string().max(SCENE_VOICE_DIRECTION_MAX_CHARS).optional(),
+  /** Empty string allowed — scene may ship with no burned-in titles. */
+  onScreenText: z.string().max(SCENE_ON_SCREEN_TEXT_MAX_CHARS),
   assetType: youtubeShortSceneAssetTypeSchema,
   motionPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
   extractionMode: z.enum(["deterministic", "llm"]).optional(),
@@ -130,6 +179,7 @@ export const YOUTUBE_SHORT_SCENE_INGEST_JSON_SCHEMA = {
     required: [
       "visualPrompt",
       "narration",
+      "voiceDirection",
       "onScreenText",
       "assetType",
       "motionPrompt",
@@ -137,6 +187,8 @@ export const YOUTUBE_SHORT_SCENE_INGEST_JSON_SCHEMA = {
     properties: {
       visualPrompt: { type: "string" },
       narration: { type: "string" },
+      /** TTS delivery notes only — never spoken. Empty when absent. */
+      voiceDirection: { type: "string" },
       onScreenText: { type: "string" },
       assetType: { type: "string", enum: ["image", "video"] },
       /** Empty string when assetType is image and no motion is needed. */
@@ -162,6 +214,8 @@ export const youtubeShortDurableEditsSchema = z
     script: z.string().min(1).max(6000).optional(),
     /** Project-level visual continuity instruction (Manual). */
     globalVisualStyle: z.string().max(2000).optional(),
+    /** Short-level recurring character (WHO). */
+    primaryCharacter: primaryCharacterSchema.optional(),
     scenes: z
       .record(z.string().min(1), youtubeShortDurableSceneEditSchema)
       .optional(),
@@ -172,6 +226,7 @@ export const youtubeShortDurableEditsSchema = z
       value.voiceoverPrompt !== undefined ||
       value.script !== undefined ||
       value.globalVisualStyle !== undefined ||
+      value.primaryCharacter !== undefined ||
       (value.scenes != null && Object.keys(value.scenes).length > 0),
     { message: "edits must include at least one field" }
   );
@@ -185,10 +240,11 @@ export const youtubeShortGeneratedBaselineSchema = z.object({
   voiceoverPrompt: z.string().min(1).max(2000),
   script: z.string().min(1).max(6000),
   globalVisualStyle: z.string().max(2000).optional(),
+  primaryCharacter: primaryCharacterSchema.optional(),
   scenes: z.record(z.string().min(1), youtubeShortDurableSceneBaselineSchema),
 });
 
-/** Cohesive Manual scene-structure action (increase / add / remove one). */
+/** Cohesive Manual scene-structure action (increase / add / remove / clear one). */
 export const youtubeShortSceneStructureActionSchema = z
   .object({
     /** Target scene count — increase only (server enforces ≥ current). */
@@ -200,6 +256,8 @@ export const youtubeShortSceneStructureActionSchema = z
       .optional(),
     addScene: z.literal(true).optional(),
     removeSceneId: z.string().min(1).optional(),
+    /** Blank shell at same index (new id); count unchanged. */
+    clearSceneId: z.string().min(1).optional(),
   })
   .refine(
     (value) => {
@@ -207,12 +265,13 @@ export const youtubeShortSceneStructureActionSchema = z
         value.setCount !== undefined,
         value.addScene === true,
         value.removeSceneId !== undefined,
+        value.clearSceneId !== undefined,
       ].filter(Boolean);
       return keys.length === 1;
     },
     {
       message:
-        "sceneStructure requires exactly one of setCount, addScene, removeSceneId",
+        "sceneStructure requires exactly one of setCount, addScene, removeSceneId, clearSceneId",
     }
   );
 
@@ -252,6 +311,7 @@ export type YouTubeShortDraftProvenance = z.infer<
 export type YouTubeShortSceneAssetType = z.infer<
   typeof youtubeShortSceneAssetTypeSchema
 >;
+export type PrimaryCharacter = z.infer<typeof primaryCharacterSchema>;
 export type YouTubeShortDraftScene = z.infer<typeof youtubeShortDraftSceneSchema>;
 export type YouTubeShortDurableSceneBaseline = z.infer<
   typeof youtubeShortDurableSceneBaselineSchema

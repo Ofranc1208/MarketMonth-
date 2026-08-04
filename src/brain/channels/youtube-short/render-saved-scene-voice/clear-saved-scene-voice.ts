@@ -1,6 +1,10 @@
 import { deleteSceneVoiceFromImageKit } from "@/brain/render";
 
-import { persistShortPackage } from "../persist-short-package";
+import { checkInFlight } from "../in-flight-guard";
+import {
+  persistShortPackageMutation,
+  readStudioGeneration,
+} from "../persist-short-package";
 import { resolveLockedShortScene } from "../resolve-locked-short-scene";
 
 import { withoutSceneVoice } from "./persist-scene-voice";
@@ -12,7 +16,8 @@ import type {
 
 /**
  * Clear persisted voice for one Short scene (omit scene.voice).
- * Best-effort ImageKit delete of the current storageFileId when present.
+ * Persist first, then best-effort ImageKit delete — never delete while the
+ * bundle still references the URL (avoids compose Download failed 403).
  */
 export async function clearYouTubeShortSavedSceneVoice(
   input: RenderSavedSceneVoiceInput,
@@ -31,7 +36,33 @@ export async function clearYouTubeShortSavedSceneVoice(
 
   const { atomId, sceneId, bundle, shortPkg, scene } = resolved.resolved;
 
+  const inFlight = checkInFlight(scene.voice, "voice");
+  if (!inFlight.ok) {
+    return {
+      ok: false,
+      status: inFlight.status,
+      error:
+        inFlight.kind === "conflict"
+          ? "Voice generation is still running — wait or retry before clearing"
+          : inFlight.error,
+      code:
+        inFlight.kind === "conflict"
+          ? "short_voice.already_running"
+          : inFlight.code,
+      bundle,
+    };
+  }
+
   const priorFileId = scene.voice?.storageFileId?.trim() || "";
+
+  const { bundle: nextBundle } = await persistShortPackageMutation({
+    atomId: bundle.atomId,
+    atomRevision: bundle.atomRevision,
+    expectedStudioGeneration: readStudioGeneration(shortPkg),
+    sceneId,
+    mutate: (latest) => withoutSceneVoice(latest, sceneId),
+  });
+
   let storageDeleteAttempted = false;
   let storageDeleteOk: boolean | null = null;
   if (priorFileId) {
@@ -40,9 +71,6 @@ export async function clearYouTubeShortSavedSceneVoice(
     const deleted = await runDelete(priorFileId);
     storageDeleteOk = deleted.ok;
   }
-
-  const nextPkg = withoutSceneVoice(shortPkg, sceneId);
-  const nextBundle = await persistShortPackage(bundle, nextPkg);
 
   return {
     ok: true,

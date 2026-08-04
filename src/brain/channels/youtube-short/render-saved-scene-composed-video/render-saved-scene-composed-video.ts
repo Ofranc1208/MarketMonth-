@@ -1,3 +1,11 @@
+import type {
+  ContentProductionBundle,
+  YouTubeShortFormatPackage,
+} from "@/brain/content-studio/schemas/format-package";
+import {
+  OST_LAYOUT_VERSION,
+  resolveOstAnimationPreset,
+} from "@/brain/content-studio/on-screen-text-layout-metrics";
 import {
   composeSceneVideo,
   runMediaPreflight,
@@ -5,11 +13,21 @@ import {
 } from "@/brain/render";
 
 import { priorSucceededAssetFields } from "../in-flight-guard";
+import { StalePackagePersistError } from "../persist-short-package";
 import {
   renderStepLockKey,
   withRenderStepLock,
 } from "../render-step-lock";
 import type { SceneComposedVideoState } from "../scene-composed-video-state";
+import {
+  currentComposeSourceRevision,
+  verifySceneContentRevision,
+  type ContentRevisionStale,
+} from "../scene-source-revision";
+import {
+  traceShortRenderEnd,
+  traceShortRenderStart,
+} from "../short-pipeline-trace";
 
 import { persistComposedVideo } from "./persist-composed-video";
 import { prepareComposedVideo } from "./prepare-composed-video";
@@ -34,6 +52,73 @@ export async function renderYouTubeShortSavedSceneComposedVideo(
   );
 }
 
+async function failStaleCompose(args: {
+  check: ContentRevisionStale;
+  atomId: string;
+  sceneId: string;
+  sourceRevision: string;
+  imageUrl: string;
+  sourceVisualUrl: string;
+  voiceUrl: string;
+  scriptUsed: string;
+  onScreenText: string;
+  attempt: number;
+  requestedAt: string;
+  priorComposed: SceneComposedVideoState | undefined;
+  bundle: ContentProductionBundle;
+  shortPkg: YouTubeShortFormatPackage;
+}): Promise<RenderSavedSceneComposedVideoResult> {
+  let bundle = args.check.bundle ?? args.bundle;
+  if (args.check.stillOurs) {
+    const completedAt = new Date().toISOString();
+    const stale: SceneComposedVideoState = {
+      status: "failed",
+      ...priorSucceededAssetFields(args.priorComposed),
+      sourceImageUrl: args.imageUrl,
+      sourceVisualUrl: args.sourceVisualUrl,
+      sourceVoiceUrl: args.voiceUrl,
+      voiceScriptUsed: args.scriptUsed,
+      onScreenTextUsed: args.onScreenText,
+      sourceRevision: args.sourceRevision,
+      attempt: args.attempt,
+      requestedAt: args.requestedAt,
+      startedAt: args.requestedAt,
+      completedAt,
+      updatedAt: completedAt,
+      error: {
+        code: args.check.code,
+        message: args.check.message,
+        retryable: true,
+      },
+    };
+    try {
+      ({ bundle } = await persistComposedVideo(
+        args.bundle,
+        args.shortPkg,
+        args.sceneId,
+        stale
+      ));
+    } catch {
+      /* best-effort */
+    }
+    return {
+      ok: false,
+      status: 409,
+      error: args.check.message,
+      code: args.check.code,
+      bundle,
+      composedVideo: stale,
+    };
+  }
+  return {
+    ok: false,
+    status: 409,
+    error: args.check.message,
+    code: args.check.code,
+    bundle,
+  };
+}
+
 async function renderYouTubeShortSavedSceneComposedVideoLocked(
   input: RenderSavedSceneComposedVideoInput,
   deps: RenderSavedSceneComposedVideoDeps
@@ -50,11 +135,22 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
     voiceUrl,
     scriptUsed,
     onScreenText,
+    sourceRevision,
     composeRequest,
     attempt,
     priorComposed,
   } = preparedOutcome.prepared;
   const sourceVisualUrl = visual.url;
+  const atomRevision = bundle.atomRevision;
+  const startedMs = Date.now();
+  traceShortRenderStart({
+    atomId,
+    atomRevision,
+    sceneId,
+    assetKind: "compose",
+    attempt,
+    sourceRevision,
+  });
 
   const requestedAt = new Date().toISOString();
   const running: SceneComposedVideoState = {
@@ -68,21 +164,77 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
     sourceVoiceUrl: voiceUrl,
     voiceScriptUsed: scriptUsed,
     onScreenTextUsed: onScreenText,
+    ostLayoutVersion: OST_LAYOUT_VERSION,
+    ostAnimationPreset: resolveOstAnimationPreset(),
+    sourceRevision,
   };
-  ({ bundle, shortPkg } = await persistComposedVideo(
-    bundle,
-    shortPkg,
-    sceneId,
-    running
-  ));
+  try {
+    ({ bundle, shortPkg } = await persistComposedVideo(
+      bundle,
+      shortPkg,
+      sceneId,
+      running
+    ));
+  } catch (err) {
+    if (err instanceof StalePackagePersistError) {
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
+    throw err;
+  }
 
   const runCompose = deps.composeSceneVideo ?? composeSceneVideo;
   const runUpload =
     deps.uploadComposedVideo ?? uploadSceneComposedVideoToImageKit;
+  const runPreflight = deps.runMediaPreflight ?? runMediaPreflight;
 
   try {
     const media = await runCompose(composeRequest);
     const completedAt = new Date().toISOString();
+
+    const revisionCheck = verifySceneContentRevision({
+      atomId,
+      atomRevision,
+      sceneId,
+      expectedRevision: sourceRevision,
+      computeCurrent: (scene) => currentComposeSourceRevision(scene),
+      assetField: "composedVideo",
+      codePrefix: "short_compose",
+    });
+    if (!revisionCheck.ok) {
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "compose",
+        outcome: "stale_revision",
+        errorCode: revisionCheck.code,
+        durationMs: Date.now() - startedMs,
+      });
+      return failStaleCompose({
+        check: revisionCheck,
+        atomId,
+        sceneId,
+        sourceRevision,
+        imageUrl,
+        sourceVisualUrl,
+        voiceUrl,
+        scriptUsed,
+        onScreenText,
+        attempt,
+        requestedAt,
+        priorComposed,
+        bundle: revisionCheck.bundle ?? bundle,
+        shortPkg,
+      });
+    }
+    bundle = revisionCheck.bundle;
+    shortPkg = revisionCheck.shortPkg;
 
     if (media.status === "stubbed") {
       const composedVideo: SceneComposedVideoState = {
@@ -98,6 +250,9 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
         sourceVoiceUrl: voiceUrl,
         voiceScriptUsed: scriptUsed,
         onScreenTextUsed: onScreenText,
+        ostLayoutVersion: OST_LAYOUT_VERSION,
+        ostAnimationPreset: resolveOstAnimationPreset(),
+        sourceRevision,
         attempt,
         requestedAt,
         startedAt: requestedAt,
@@ -126,7 +281,7 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       throw new Error("Composer returned no video bytes");
     }
 
-    const preflight = await runMediaPreflight({
+    const preflight = await runPreflight({
       source: { bytes: media.bytes, hintName: "scene-composed.mp4" },
       expectAudio: true,
       expectWidth: media.width || 1080,
@@ -159,6 +314,9 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       sourceVoiceUrl: voiceUrl,
       voiceScriptUsed: scriptUsed,
       onScreenTextUsed: onScreenText,
+      ostLayoutVersion: OST_LAYOUT_VERSION,
+      ostAnimationPreset: resolveOstAnimationPreset(),
+      sourceRevision,
       storageProvider: storedVideo.storageProvider,
       storageFileId: storedVideo.storageFileId,
       attempt,
@@ -173,6 +331,15 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       sceneId,
       composedVideo
     ));
+    traceShortRenderEnd({
+      atomId,
+      atomRevision,
+      sceneId,
+      assetKind: "compose",
+      outcome: "succeeded",
+      durationMs: Date.now() - startedMs,
+      provider: media.provider,
+    });
     return {
       ok: true,
       status: 200,
@@ -183,10 +350,30 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       message: "Scene MP4 composed",
     };
   } catch (err) {
-    const message =
-      err instanceof Error
-        ? err.message.slice(0, 400)
-        : "Scene composition failed";
+    if (err instanceof StalePackagePersistError) {
+      traceShortRenderEnd({
+        atomId,
+        atomRevision,
+        sceneId,
+        assetKind: "compose",
+        outcome: "stale_cas",
+        errorCode: err.code,
+        durationMs: Date.now() - startedMs,
+      });
+      return {
+        ok: false,
+        status: 409,
+        error: err.message,
+        code: err.code,
+        bundle,
+      };
+    }
+    const fullMessage =
+      err instanceof Error ? err.message : "Scene composition failed";
+    // Log unsliced: FFmpeg puts its banner first and the real error last, so a
+    // head slice hides the cause.
+    console.error("[short-compose] provider_failed:", fullMessage);
+    const message = fullMessage.slice(-500);
     const completedAt = new Date().toISOString();
     const composedVideo: SceneComposedVideoState = {
       status: "failed",
@@ -196,6 +383,7 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       sourceVoiceUrl: voiceUrl,
       voiceScriptUsed: scriptUsed,
       onScreenTextUsed: onScreenText,
+      sourceRevision,
       attempt,
       requestedAt,
       startedAt: requestedAt,
@@ -215,7 +403,7 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
         composedVideo
       ));
     } catch {
-      /* best-effort */
+      /* best-effort — including stale after clean-slate reset */
     }
     return {
       ok: false,

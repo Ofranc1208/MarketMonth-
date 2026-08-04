@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { SCENE_VISUAL_PROMPT_MAX_CHARS } from "./scene-field-limits";
+
 /**
  * Durable per-scene render state on the Short production package.
  * Optional — absent fields remain readable on older bundles.
@@ -30,7 +32,7 @@ export const sceneRenderStateSchema = z.object({
   promptHash: z.string().min(8).max(128).optional(),
   sourceRevision: z.union([z.string().min(1).max(128), z.number()]).optional(),
   /** Soft-compare for client reuse (mirrors voice.scriptUsed). */
-  visualPromptUsed: z.string().max(8000).optional(),
+  visualPromptUsed: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
   assetTypeUsed: z.enum(["image", "video"]).optional(),
   attempt: z.number().int().nonnegative().optional(),
   assetRef: z.string().min(1).max(2000).optional(),

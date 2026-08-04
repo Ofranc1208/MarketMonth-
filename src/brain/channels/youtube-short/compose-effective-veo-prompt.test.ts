@@ -21,4 +21,20 @@ describe("composeEffectiveVeoPrompt", () => {
     assert.ok(out.length < visual.length);
     assert.doesNotMatch(out, /Premium photorealistic[\s\S]{400}/);
   });
+
+  it("includes character continuity once before the hard-coded identity lock", () => {
+    const out = composeEffectiveVeoPrompt({
+      motionPrompt: "She lifts the glass.",
+      visualPrompt: "Still plate",
+      characterContinuity: "Preserve the same face and messy bun.",
+    });
+    assert.ok(out.startsWith("She lifts the glass."));
+    assert.match(out, /Preserve the same face and messy bun/);
+    assert.match(out, /Preserve identity/i);
+    assert.equal(
+      (out.match(/Preserve the same face and messy bun/g) ?? []).length,
+      1
+    );
+    assert.doesNotMatch(out, /narration/i);
+  });
 });

@@ -23,7 +23,8 @@ export function parseDashboardPhaseParam(
     : null;
 }
 
-export const MARKETING_TOPIC_HREF = "/dashboard?phase=marketing-topic";
-/** @deprecated alias — use MARKETING_TOPIC_HREF */
-export const STRATEGY_COMPAT_REDIRECT = MARKETING_TOPIC_HREF;
-export const STRATEGY_DASHBOARD_HREF = MARKETING_TOPIC_HREF;
+export {
+  MARKETING_TOPIC_HREF,
+  STRATEGY_COMPAT_REDIRECT,
+  STRATEGY_DASHBOARD_HREF,
+} from "@/lib/routes/dashboard";

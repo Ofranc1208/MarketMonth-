@@ -25,8 +25,12 @@ export const sceneVoiceStateSchema = z.object({
   /** Present when measured; omit = Unverified. */
   durationSeconds: z.number().positive().optional(),
   scriptUsed: z.string().max(1200).optional(),
+  /** Delivery notes used for TTS style (not spoken). */
+  voiceDirectionUsed: z.string().max(800).optional(),
   storageProvider: z.string().min(1).max(64).optional(),
   storageFileId: z.string().min(1).max(256).optional(),
+  /** Content revision at prepare time — blocks stale success attach. */
+  sourceRevision: z.string().min(1).max(128).optional(),
   error: sceneRenderErrorSchema.optional(),
   attempt: z.number().int().nonnegative().optional(),
   requestedAt: z.string().datetime().optional(),

@@ -1,5 +1,9 @@
 import { buildOnScreenTextLayout } from "@/brain/content-studio/on-screen-text-layout";
 import {
+  OST_LAYOUT_VERSION,
+  resolveOstAnimationPreset,
+} from "@/brain/content-studio/on-screen-text-layout-metrics";
+import {
   defaultComposeOutputSpec,
   type ComposeSceneVideoRequest,
 } from "@/brain/render";
@@ -13,6 +17,7 @@ import {
 import type { ResolvedLockedShortScene } from "../resolve-locked-short-scene";
 import { resolveLockedShortScene } from "../resolve-locked-short-scene";
 import type { SceneComposedVideoState } from "../scene-composed-video-state";
+import { hashSceneComposeSource } from "../scene-source-revision";
 
 import { persistComposedVideo } from "./persist-composed-video";
 import type {
@@ -30,6 +35,8 @@ export type PreparedComposedVideo = ResolvedLockedShortScene & {
   voiceDuration: number;
   scriptUsed: string;
   onScreenText: string;
+  /** Content revision for stale-result protection. */
+  sourceRevision: string;
   composeRequest: ComposeSceneVideoRequest;
   attempt: number;
   priorComposed: SceneComposedVideoState | undefined;
@@ -233,7 +240,6 @@ export async function prepareComposedVideo(
   const layout = buildOnScreenTextLayout({
     onScreenText,
     sceneOrder: scene.order,
-    showSceneBadge: false,
   });
   const composeRequest: ComposeSceneVideoRequest = {
     visual,
@@ -243,12 +249,24 @@ export async function prepareComposedVideo(
     titleOverlay: {
       titleLines: layout.titleLines,
       supportingText: layout.support,
+      supportingLines: layout.supportLines,
       disclaimer: layout.disclaimer,
       sceneLabel: layout.sceneLabel,
+      roleBadge: layout.roleBadge,
       showSceneBadge: layout.showSceneBadge,
+      accentLine: layout.accentLine,
       accentWord: layout.accentWord,
     },
   };
+  const sourceRevision = hashSceneComposeSource({
+    onScreenText,
+    narration: scene.narration,
+    voiceScriptUsed: scriptUsed,
+    sourceVoiceUrl: voiceUrl,
+    sourceVisualUrl: visual.url,
+    ostLayoutVersion: OST_LAYOUT_VERSION,
+    ostAnimationPreset: resolveOstAnimationPreset(),
+  });
 
   return {
     ok: true,
@@ -263,6 +281,7 @@ export async function prepareComposedVideo(
       voiceDuration,
       scriptUsed,
       onScreenText,
+      sourceRevision,
       composeRequest,
       attempt: nextAttempt(scene.composedVideo),
       priorComposed: scene.composedVideo,

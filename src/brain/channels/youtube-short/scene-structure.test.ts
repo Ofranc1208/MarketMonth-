@@ -14,6 +14,7 @@ import {
 import {
   addShortScene,
   applyShortSceneStructureAction,
+  clearShortScene,
   increaseShortSceneCount,
   removeShortScene,
 } from "./scene-structure";
@@ -190,6 +191,72 @@ describe("YouTube Short scene structure (Phase 3D)", () => {
     assert.equal(result.ok, false);
     if (result.ok) return;
     assert.match(result.error, new RegExp(String(YOUTUBE_SHORT_SCENE_COUNT_MIN)));
+  });
+
+  it("clearSceneId blanks in place at count 4 — new id, no assets, count unchanged", () => {
+    const pkg = basePkg(4);
+    const withAssets: typeof pkg = {
+      ...pkg,
+      scenes: pkg.scenes.map((s, i) =>
+        i === 1
+          ? {
+              ...s,
+              render: {
+                status: "succeeded",
+                assetUrl: "https://cdn.example.com/still.jpg",
+                updatedAt: new Date().toISOString(),
+              },
+              composedVideo: {
+                status: "succeeded",
+                assetUrl: "https://cdn.example.com/comp.mp4",
+                onScreenTextUsed: "OST 2",
+                updatedAt: new Date().toISOString(),
+              },
+            }
+          : s
+      ),
+      durableEdits: {
+        scenes: {
+          s1_scene: { narration: "Keep me" },
+          s2_scene: { narration: "Wipe me" },
+        },
+      },
+    };
+    const cleared = applyShortSceneStructureAction(withAssets, {
+      clearSceneId: "s2_scene",
+    });
+    assert.equal(cleared.ok, true);
+    if (!cleared.ok) return;
+    assert.equal(cleared.package.scenes.length, 4);
+    const blank = cleared.package.scenes[1]!;
+    assert.match(blank.id, /^sm_[a-f0-9]{12}$/);
+    assert.equal(cleared.selectedSceneIdHint, blank.id);
+    assert.equal(blank.visualPrompt, "");
+    assert.equal(blank.narration, "");
+    assert.equal(blank.onScreenText, "");
+    assert.equal(blank.render, undefined);
+    assert.equal(blank.composedVideo, undefined);
+    assert.equal(cleared.package.generatedBaseline?.scenes["s2_scene"], undefined);
+    assert.ok(cleared.package.generatedBaseline?.scenes[blank.id]);
+    assert.equal(cleared.package.durableEdits?.scenes?.["s2_scene"], undefined);
+    assert.equal(
+      cleared.package.durableEdits?.scenes?.["s1_scene"]?.narration,
+      "Keep me"
+    );
+    assert.deepEqual(
+      cleared.package.scenes.map((s) => s.order),
+      [0, 1, 2, 3]
+    );
+  });
+
+  it("clearSceneId works at product minimum scene count", () => {
+    const pkg = basePkg(YOUTUBE_SHORT_SCENE_COUNT_MIN);
+    const result = clearShortScene(pkg, "s1_scene");
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.package.scenes.length, YOUTUBE_SHORT_SCENE_COUNT_MIN);
+    assert.match(result.clearedSceneId, /^sm_[a-f0-9]{12}$/);
+    assert.equal(result.package.scenes[0]?.id, result.clearedSceneId);
   });
 
   it("rejects add beyond max", () => {

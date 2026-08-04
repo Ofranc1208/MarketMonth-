@@ -18,6 +18,102 @@
       "generated": false
     },
     {
+      "id": "complete-audit-2026-08-02",
+      "path": "project-knowledge/audits/youtube-short-ost/COMPLETE_AUDIT_2026-08-02.md",
+      "title": "COMPLETE_AUDIT_2026-08-02",
+      "description": "Atom: `atom_909d95f74709` · base `http://localhost:3000",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "active",
+      "owner": null,
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
+      "id": "gates-evidence",
+      "path": "project-knowledge/audits/youtube-short-ost/GATES_EVIDENCE.md",
+      "title": "GATES_EVIDENCE",
+      "description": "Date: 2026-08-02",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "active",
+      "owner": null,
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
+      "id": "manual-short-status",
+      "path": "project-knowledge/audits/youtube-short-ost/MANUAL_SHORT_STATUS.md",
+      "title": "MANUAL_SHORT_STATUS",
+      "description": "Canonical audit snapshot for the Manual Short loop (through manual prompt → assets → compose → assemble).",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "active",
+      "owner": null,
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
+      "id": "operator-clickthrough-2026-08-02",
+      "path": "project-knowledge/audits/youtube-short-ost/OPERATOR_CLICKTHROUGH_2026-08-02.md",
+      "title": "OPERATOR_CLICKTHROUGH_2026-08-02",
+      "description": "Atom: `atom_909d95f74709` · Studio Manual · Short 9:16 · Scene 1 of 5",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "active",
+      "owner": null,
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
+      "id": "phase0-phase1-findings",
+      "path": "project-knowledge/audits/youtube-short-ost/PHASE0_PHASE1_FINDINGS.md",
+      "title": "PHASE0_PHASE1_FINDINGS",
+      "description": "Status: development audit notes (not auto-committed).",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "active",
+      "owner": null,
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
+      "id": "2026-08-02-youtube-shorts-forensic-audit",
+      "path": "project-knowledge/audits/youtube-shorts-forensic/2026-08-02-youtube-shorts-forensic-audit.md",
+      "title": "2026-08-02-youtube-shorts-forensic-audit",
+      "description": "Audit mode:** FORENSIC | **Evidence standard:** STRICT | **Code-change mode:** AUDIT ONLY",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "active",
+      "owner": null,
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
       "id": "brand-change-map",
       "path": "project-knowledge/BRAND_CHANGE_MAP.md",
       "title": "Brand Change Map",
@@ -68,12 +164,12 @@
     {
       "id": "current-state",
       "path": "project-knowledge/CURRENT_STATE.md",
-      "title": "MarketMonth Current State",
-      "description": "What is **actually functional today** — not the long-term vision in PRODUCT.md.",
-      "kind": "canonical",
-      "authority": "canonical",
+      "title": "CURRENT_STATE",
+      "description": "CURRENT_STATE",
+      "kind": "supporting",
+      "authority": "supporting",
       "status": "active",
-      "owner": "engineering",
+      "owner": null,
       "audience": [
         "human",
         "coding-agent",

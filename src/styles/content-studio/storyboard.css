@@ -1,0 +1,173 @@
+.studio-storyboard {
+  display: flex;
+  /* Hug content — do not stretch and leave empty gutter under cards */
+  flex: 0 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: calc(var(--radius) * 1.1);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: var(--card);
+  padding: 0.35rem 0.55rem 0.3rem;
+  box-shadow: var(--shadow-soft);
+  container-type: inline-size;
+  container-name: storyboard;
+  /* Defaults = long-form 16:9; short overrides below */
+  --studio-scene-card-w: clamp(9rem, 22cqi, 14rem);
+  --studio-scene-aspect: 16 / 9;
+}
+
+/* Short cards ~15% narrower → ~15% shorter at fixed 9:16 aspect */
+.studio-storyboard[data-format="short"] {
+  --studio-scene-card-w: clamp(4.45rem, 10.2cqi, 6.375rem);
+  --studio-scene-aspect: 9 / 16;
+}
+
+.studio-storyboard[data-format="video"] {
+  --studio-scene-card-w: clamp(9rem, 22cqi, 14rem);
+  --studio-scene-aspect: 16 / 9;
+}
+
+.studio-storyboard__header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.studio-storyboard__script {
+  margin: 0 0 0.15rem;
+  flex-shrink: 0;
+  padding-inline: 0.125rem;
+}
+
+.studio-storyboard__label {
+  margin: 0;
+  flex-shrink: 0;
+  padding-inline: 0.125rem;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.studio-storyboard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.studio-storyboard__track {
+  display: flex;
+  /* Size to cards only — no flex-grow empty band under the row */
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 0.4rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0;
+}
+
+.studio-storyboard__card {
+  display: flex;
+  width: var(--studio-scene-card-w);
+  max-width: 100%;
+  height: auto;
+  flex-shrink: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: calc(var(--radius) * 1.1);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: var(--card);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    width 160ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.studio-storyboard__card[data-selected="true"] {
+  border-color: var(--primary);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.studio-storyboard__card[data-selected="false"] {
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.studio-storyboard__thumb {
+  position: relative;
+  width: 100%;
+  flex: 0 0 auto;
+  aspect-ratio: var(--studio-scene-aspect);
+  background: linear-gradient(
+    145deg,
+    var(--subtle),
+    var(--muted),
+    color-mix(in srgb, var(--primary) 22%, var(--muted))
+  );
+}
+
+.studio-storyboard__badge {
+  position: absolute;
+  bottom: 0.25rem;
+  border-radius: 0.25rem;
+  background: rgb(32 37 34 / 0.55);
+  color: var(--background);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.studio-storyboard__badge--order {
+  left: 0.25rem;
+  display: flex;
+  min-width: 1rem;
+  height: 1rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.25rem;
+  font-size: 0.625rem;
+}
+
+.studio-storyboard__badge--time {
+  right: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  font-size: 0.5625rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-storyboard__badge--visual {
+  top: 0.25rem;
+  bottom: auto;
+  left: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/** Marks scenes the recurring character appears in. */
+.studio-storyboard__badge--cast {
+  top: 0.25rem;
+  right: 0.25rem;
+  bottom: auto;
+  display: flex;
+  align-items: center;
+  padding: 0.1875rem;
+}
+
+.studio-storyboard__caption {
+  flex-shrink: 0;
+  background: transparent;
+  padding: 0.2rem 0.3rem;
+}
+

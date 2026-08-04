@@ -6,6 +6,7 @@ import {
   isAssetCurrent,
   isAssetStale,
 } from "@/brain/channels/youtube-short/asset-stale-rules";
+import { ostProvenanceMatches } from "./on-screen-text-layout-metrics";
 import {
   isFinalShortCurrent,
 } from "@/brain/channels/youtube-short/package-assembly-fingerprint";
@@ -31,10 +32,56 @@ export type SceneAssetReadiness = {
   composed: ReadinessStatus;
   /** True when all required assets for this scene are Ready. */
   sceneReady: boolean;
+  /**
+   * Non-blocking hint when narration is likely longer than one Veo clip (8s).
+   * Null when under budget or assetType is not video.
+   */
+  narrationBudgetHint: string | null;
 };
+
+/** Character budget for ~8s TTS at short-form pacing (advisory). */
+export const SINGLE_CLIP_NARRATION_CHAR_BUDGET = 125;
+/** Word budget for ~8s TTS at short-form pacing (advisory). */
+export const SINGLE_CLIP_NARRATION_WORD_BUDGET = 21;
+
+export function narrationExceedsSingleClipBudget(narration: string): boolean {
+  const text = narration.trim();
+  if (!text) return false;
+  if (text.length > SINGLE_CLIP_NARRATION_CHAR_BUDGET) return true;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return words > SINGLE_CLIP_NARRATION_WORD_BUDGET;
+}
+
+export function narrationSingleClipBudgetHint(
+  narration: string,
+  assetType?: string
+): string | null {
+  if ((assetType ?? "image") !== "video") return null;
+  if (!narrationExceedsSingleClipBudget(narration)) return null;
+  return (
+    "Narration may exceed the 8s motion-clip budget — remaining time will hold " +
+    "on the last frame. Aim for ~18–21 words (~7–8s)."
+  );
+}
 
 function textEq(a: string | undefined, b: string | undefined): boolean {
   return (a ?? "").trim() === (b ?? "").trim();
+}
+
+const hasText = (value?: string): boolean => Boolean(value?.trim());
+
+/**
+ * Required Manual scene prompts — matches labeled paste validate and
+ * Generate Complete Scene eligibility:
+ * visual + narration; on-screen text optional; motion only when assetType is video.
+ */
+export function manualScenePromptComplete(scene: SceneCard): boolean {
+  if (!hasText(scene.visualPrompt)) return false;
+  if (!hasText(scene.narration)) return false;
+  // onScreenText is optional — empty means no burned-in titles.
+  const assetType = scene.assetType ?? "image";
+  if (assetType === "video" && !hasText(scene.motionPrompt)) return false;
+  return true;
 }
 
 function statusFromAsset(
@@ -115,7 +162,8 @@ function composedProvenanceOk(scene: SceneCard): boolean {
   ) {
     return false;
   }
-  return true;
+  // Missing or mismatched OST version/preset ⇒ not current (forces recompose).
+  return ostProvenanceMatches(composed);
 }
 
 /**
@@ -127,7 +175,12 @@ function composedProvenanceOk(scene: SceneCard): boolean {
  */
 export function computeSceneReadiness(input: {
   scene: SceneCard;
-  /** False when local editor has unsaved dirty fields for this scene. */
+  /**
+   * True when local editor has no unsaved dirty fields for this scene.
+   * Prompt row is Ready only when this is true AND required Manual fields
+   * (visual + narration; motion when video) are non-empty — see
+   * manualScenePromptComplete. onScreenText is optional.
+   */
   promptSaved: boolean;
 }): SceneAssetReadiness {
   const { scene, promptSaved } = input;
@@ -153,7 +206,10 @@ export function computeSceneReadiness(input: {
     provenanceOk: composedProvenanceOk(scene),
   });
 
-  const prompt: ReadinessStatus = promptSaved ? "ready" : "missing";
+  // promptSaved = not dirty; Ready also requires non-empty required fields
+  // (empty saved clean slate must not show Prompt Ready).
+  const prompt: ReadinessStatus =
+    promptSaved && manualScenePromptComplete(scene) ? "ready" : "missing";
 
   const requiredReady =
     prompt === "ready" &&
@@ -169,6 +225,10 @@ export function computeSceneReadiness(input: {
     motion,
     composed,
     sceneReady: requiredReady,
+    narrationBudgetHint: narrationSingleClipBudgetHint(
+      scene.narration ?? "",
+      assetType
+    ),
   };
 }
 

@@ -29,6 +29,33 @@ import type {
   StudioPromptMode,
 } from "./types";
 
+/** Short studioGeneration of an applied bundle, when the package carries one. */
+type AppliedGeneration = { atomId: string; generation: number };
+
+function shortStudioGeneration(bundle: ContentProductionBundle): number | null {
+  const short = bundle.packages.find(
+    (p): p is YouTubeShortFormatPackage => p.formatId === "youtube_short"
+  );
+  return typeof short?.studioGeneration === "number"
+    ? short.studioGeneration
+    : null;
+}
+
+/**
+ * Reset Studio bumps studioGeneration and the server refuses older writes, but
+ * an in-flight render or save still fails with the package it captured before
+ * the reset. Applying that response would put the cleared scenes, prompts, and
+ * thumbnails back on screen, so older generations are dropped instead.
+ */
+export function isStaleBundleApply(
+  applied: AppliedGeneration | null,
+  incoming: { atomId: string; generation: number | null }
+): boolean {
+  if (!applied || applied.atomId !== incoming.atomId) return false;
+  if (incoming.generation == null) return false;
+  return incoming.generation < applied.generation;
+}
+
 type StudioBundleDeps = {
   trimmedAtomId: string | null;
   setEditsByFormat: Dispatch<
@@ -55,6 +82,7 @@ export function useStudioBundle({
   const [bundleFetch, setBundleFetch] = useState<BundleFetchRecord | null>(null);
   const atomRequestRef = useRef(0);
   const bundleRequestRef = useRef(0);
+  const appliedGenerationRef = useRef<AppliedGeneration | null>(null);
 
   // Derive atom UI state from fetch record (idle/loading when atom id changes).
   const atomState: AtomLoadState = useMemo(() => {
@@ -129,13 +157,18 @@ export function useStudioBundle({
         (p): p is YouTubeShortFormatPackage => p.formatId === "youtube_short"
       );
       if (short) {
+        const generation = short.studioGeneration;
+        if (typeof generation === "number") {
+          appliedGenerationRef.current = { atomId: forAtomId, generation };
+        }
         seedShortEditors(
           short,
           setEditsByFormat,
           setSceneEditsById,
           setPromptModeState,
           setSelectedSceneId,
-          preferredSceneId
+          preferredSceneId,
+          "applyBundleResult"
         );
       } else {
         setEditsByFormat({});
@@ -224,6 +257,14 @@ export function useStudioBundle({
 
   const applyReadyBundle = useCallback(
     (bundle: ContentProductionBundle, preferredSceneId?: string | null) => {
+      if (
+        isStaleBundleApply(appliedGenerationRef.current, {
+          atomId: bundle.atomId,
+          generation: shortStudioGeneration(bundle),
+        })
+      ) {
+        return;
+      }
       const requestId = ++bundleRequestRef.current;
       applyBundleResult(
         bundle.atomId,

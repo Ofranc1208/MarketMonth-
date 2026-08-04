@@ -8,15 +8,10 @@ Stable codes: use `PK-WARN-NNN: acknowledged — <reason>` in task closeout.
 
 None.
 
-## Soft warnings (7)
+## Soft warnings (2)
 
-- `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md related path changed after ffaf395: project-knowledge/CURRENT_STATE.md
-- `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md related path changed after ffaf395: project-knowledge/CONTENT_BRAIN.md
-- `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md related path changed after ffaf395: project-knowledge/FEATURES/content-brain.md
-- `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md related path changed after ffaf395: project-knowledge/DECISIONS/0005-content-atom-v2.md
-- `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md related path changed after ffaf395: docs/ai/content-brain-ownership-matrix.md
-- `PK-WARN-008`: Freshness pilot: project-knowledge/PRODUCT.md related path changed after ffaf395: project-knowledge/PRODUCT.md
-- `PK-WARN-008`: Freshness pilot: project-knowledge/PRODUCT.md related path changed after ffaf395: project-knowledge/CURRENT_STATE.md
+- `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md missing verified_against_commit (optional)
+- `PK-WARN-008`: Freshness pilot: project-knowledge/PRODUCT.md related path changed after c5e9f7a55069076c814fbbdb15132c971158b9f5: project-knowledge/CURRENT_STATE.md
 
 ## Acknowledgement format
 

@@ -266,6 +266,63 @@ describe("Phase 3D Manual scene setup + globalVisualStyle", () => {
     cleanup(atomId, revision);
   });
 
+  it("clearSceneId blanks slot in place; bumps generation and invalidates finalShort", async () => {
+    const { atomId, companyId, revision, package: initial } = await seed();
+    const expanded = await patchYouTubeShortDurableEdits({
+      atomId,
+      companyIdHint: companyId,
+      sceneStructure: { setCount: Math.min(initial.scenes.length + 2, 6) },
+    });
+    assert.equal(expanded.ok, true);
+    if (!expanded.ok) return;
+
+    const keepOtherId = expanded.package.scenes[0]!.id;
+    const clearId = expanded.package.scenes[1]!.id;
+    const beforeGen = expanded.package.studioGeneration ?? 0;
+
+    const editedOther = await patchYouTubeShortDurableEdits({
+      atomId,
+      companyIdHint: companyId,
+      edits: {
+        scenes: {
+          [keepOtherId]: { narration: "Keep this narration" },
+        },
+      },
+    });
+    assert.equal(editedOther.ok, true);
+    if (!editedOther.ok) return;
+
+    const cleared = await patchYouTubeShortDurableEdits({
+      atomId,
+      companyIdHint: companyId,
+      sceneStructure: { clearSceneId: clearId },
+    });
+    assert.equal(cleared.ok, true, cleared.ok ? undefined : cleared.error);
+    if (!cleared.ok) return;
+
+    assert.equal(cleared.package.scenes.length, expanded.package.scenes.length);
+    assert.notEqual(cleared.selectedSceneIdHint, clearId);
+    assert.match(cleared.selectedSceneIdHint ?? "", /^sm_[a-f0-9]{12}$/);
+    const blank = cleared.package.scenes.find(
+      (s) => s.id === cleared.selectedSceneIdHint
+    );
+    assert.ok(blank);
+    assert.equal(blank?.visualPrompt, "");
+    assert.equal(blank?.onScreenText, "");
+    assert.equal(blank?.render, undefined);
+    assert.equal(blank?.composedVideo, undefined);
+    assert.ok((cleared.package.studioGeneration ?? 0) > beforeGen);
+    assert.equal(
+      cleared.package.scenes.find((s) => s.id === keepOtherId)?.narration,
+      "Keep this narration"
+    );
+    if (cleared.package.finalShort) {
+      assert.notEqual(cleared.package.finalShort.status, "succeeded");
+    }
+
+    cleanup(atomId, revision);
+  });
+
   it("globalVisualStyle survives regenerate and clears on Reset All", async () => {
     const { atomId, companyId, revision, atom } = await seed();
     const style =

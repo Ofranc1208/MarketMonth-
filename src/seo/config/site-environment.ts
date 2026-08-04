@@ -8,7 +8,7 @@
  * Dev may fall back to localhost. Production hard-fails if missing/invalid.
  */
 
-const DEV_FALLBACK = "http://localhost:3000";
+const DEV_FALLBACK = "http://localhost:3500";
 
 function parseOrigin(raw: string | undefined): string | undefined {
   if (!raw?.trim()) return undefined;

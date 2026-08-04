@@ -1,16 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import { Copy, FileText, ImageIcon, Mic } from "lucide-react";
 
 import type { ContentFormatPackage } from "@/brain/content-studio";
 import { Button } from "@/components/ui/button";
 
 import type {
+  PrimaryCharacterDraft,
   SceneAssetType,
   SceneEditFields,
   StudioPromptMode,
 } from "../../hooks/use-atom-content-studio";
-import type { FullGenerateProgress } from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
+import type {
+  FullGenerateProgress,
+  SceneIngestResult,
+} from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
+import { CharacterProfileCard } from "./character-profile-card";
+import { CharacterProfileSheet } from "./character-profile-sheet";
 import { FormatPrefs } from "./format-prefs";
 import { GlobalVisualStyleField } from "./global-visual-style";
 import { PromptCard } from "./prompt-card";
@@ -27,13 +34,19 @@ export type StudioPromptRailProps = {
   sceneEdits?: SceneEditFields;
   onSceneVisualPromptChange?: (v: string) => void;
   onSceneNarrationChange?: (v: string) => void;
+  onSceneVoiceDirectionChange?: (v: string) => void;
   onSceneOnScreenTextChange?: (v: string) => void;
   onSceneAssetTypeChange?: (v: SceneAssetType) => void;
   onSceneMotionPromptChange?: (v: string) => void;
   onResetScene?: () => void | Promise<void>;
   globalVisualStyle?: string;
   onGlobalVisualStyleChange?: (v: string) => void;
-  onPastePromptFill?: (prompt: string) => Promise<boolean>;
+  primaryCharacter?: PrimaryCharacterDraft;
+  onPrimaryCharacterChange?: (v: PrimaryCharacterDraft) => void;
+  /** Per-scene character presence — "" unlinks the scene. */
+  onSceneCharacterLinkChange?: (characterId: string) => void;
+  onSaveCharacter?: (draft: PrimaryCharacterDraft) => Promise<boolean>;
+  onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
@@ -71,12 +84,17 @@ export function StudioPromptRail({
   sceneEdits,
   onSceneVisualPromptChange,
   onSceneNarrationChange,
+  onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
   globalVisualStyle,
   onGlobalVisualStyleChange,
+  primaryCharacter,
+  onPrimaryCharacterChange,
+  onSceneCharacterLinkChange,
+  onSaveCharacter,
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
@@ -106,6 +124,8 @@ export function StudioPromptRail({
   onCopyExternalPrompt,
   promptCopied,
 }: StudioPromptRailProps) {
+  const [characterOpen, setCharacterOpen] = useState(false);
+
   if (!pkg) {
     return (
       <aside
@@ -154,6 +174,37 @@ export function StudioPromptRail({
           onChange={onGlobalVisualStyleChange}
           readOnly={fieldsReadOnly}
         />
+      ) : null}
+
+      {isManualWorkspace &&
+      primaryCharacter &&
+      onPrimaryCharacterChange &&
+      onSaveCharacter ? (
+        <>
+          <CharacterProfileCard
+            character={primaryCharacter}
+            onOpen={() => setCharacterOpen(true)}
+            readOnly={fieldsReadOnly}
+          />
+          <CharacterProfileSheet
+            open={characterOpen}
+            onOpenChange={setCharacterOpen}
+            value={primaryCharacter}
+            onChange={onPrimaryCharacterChange}
+            onSave={onSaveCharacter}
+            approvedSceneImageUrl={
+              selectedScene?.render?.status === "succeeded"
+                ? selectedScene.render.assetUrl
+                : null
+            }
+            approvedSceneAssetRef={
+              selectedScene?.render?.status === "succeeded"
+                ? selectedScene.render.assetRef
+                : null
+            }
+            readOnly={fieldsReadOnly}
+          />
+        </>
       ) : null}
 
       {/* Package-level clutter: Generated mode (and non-Short) only */}
@@ -223,6 +274,7 @@ export function StudioPromptRail({
       selectedSceneId &&
       onSceneVisualPromptChange &&
       onSceneNarrationChange &&
+      onSceneVoiceDirectionChange &&
       onSceneOnScreenTextChange &&
       onSceneAssetTypeChange &&
       onSceneMotionPromptChange ? (
@@ -274,10 +326,13 @@ export function StudioPromptRail({
           }
           onSceneVisualPromptChange={onSceneVisualPromptChange}
           onSceneNarrationChange={onSceneNarrationChange}
+          onSceneVoiceDirectionChange={onSceneVoiceDirectionChange}
           onSceneOnScreenTextChange={onSceneOnScreenTextChange}
           onSceneAssetTypeChange={onSceneAssetTypeChange}
           onSceneMotionPromptChange={onSceneMotionPromptChange}
           onResetScene={onResetScene}
+          primaryCharacter={primaryCharacter}
+          onSceneCharacterLinkChange={onSceneCharacterLinkChange}
         />
       ) : null}
 

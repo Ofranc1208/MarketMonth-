@@ -41,7 +41,6 @@ export type {
 export { crawlWebsite } from "./crawl-website";
 export { extractBrandSignals } from "./extract-brand";
 export { extractFaqs } from "./extract-faq";
-export { extractContactPhones } from "./extract-contact";
 export { extractIndexedProducts } from "./extract-product-jsonld";
 export {
   cleanCatalogHeading,

@@ -9,48 +9,25 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { pipelineTrace } from "@/brain/debug/pipeline-trace";
+
 import type {
   ComposeSceneVideoRequest,
   ComposeSceneVideoResult,
 } from "../compose-scene-video.types";
 
+import { parseFfmpegDurationSeconds } from "../media-preflight/parse-ffmpeg-stderr";
+
+import { resolveOstAnimationPreset } from "@/brain/content-studio/on-screen-text-layout-metrics";
+
 import { buildTitleAssOverlay } from "./build-title-ass";
+import { downloadMediaUrlToFile } from "./download-media-url";
 import { stageComposeFont } from "./resolve-compose-font";
 import { resolveFfmpegPath } from "./resolve-ffmpeg-path";
 
-const DOWNLOAD_TIMEOUT_MS = 60_000;
-const FFMPEG_TIMEOUT_MS = 180_000;
+export { parseFfmpegDurationSeconds };
 
-async function downloadToFile(
-  url: string,
-  destPath: string
-): Promise<{ bytes: number; mimeType: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) {
-      throw new Error(`Download failed (${res.status})`);
-    }
-    const ab = await res.arrayBuffer();
-    const buf = Buffer.from(ab);
-    if (!buf.length) {
-      throw new Error("Download returned empty body");
-    }
-    writeFileSync(destPath, buf);
-    const mime =
-      res.headers.get("content-type")?.split(";")[0]?.trim() ||
-      "application/octet-stream";
-    return { bytes: buf.length, mimeType: mime };
-  } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("Media download timed out");
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const FFMPEG_TIMEOUT_MS = 180_000;
 
 function runFfmpeg(
   ffmpegPath: string,
@@ -85,7 +62,7 @@ function runFfmpeg(
         resolve({ stdout, stderr });
         return;
       }
-      const tail = stderr.slice(-1200);
+      const tail = stderr.slice(-4_000);
       reject(
         new Error(
           `FFmpeg exited with code ${code ?? "unknown"}${tail ? `: ${tail}` : ""}`
@@ -93,18 +70,6 @@ function runFfmpeg(
       );
     });
   });
-}
-
-/** Parse `Duration: HH:MM:SS.cs` from ffmpeg -i stderr. */
-export function parseFfmpegDurationSeconds(stderr: string): number | null {
-  const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  const sec = Number(m[3]);
-  if (![h, min, sec].every((n) => Number.isFinite(n))) return null;
-  const total = h * 3600 + min * 60 + sec;
-  return total > 0 ? total : null;
 }
 
 async function probeDurationSeconds(
@@ -169,22 +134,35 @@ export async function ffmpegComposeSceneVideo(
 
   try {
     mkdirSync(workRoot, { recursive: true });
-    await downloadToFile(request.visual.url, visualPath);
-    await downloadToFile(request.audioUrl, audioPath);
+    await downloadMediaUrlToFile(
+      request.visual.url,
+      visualPath,
+      "visual"
+    );
+    await downloadMediaUrlToFile(request.audioUrl, audioPath, "audio");
 
     const stagedFont = stageComposeFont(workRoot);
+    const animationPreset = resolveOstAnimationPreset();
     const ass = buildTitleAssOverlay({
       overlay: request.titleOverlay,
       durationSeconds: duration,
       width,
       height,
       fontFamily: stagedFont.family,
+      animationPreset,
     });
-    writeFileSync(assPath, ass, "utf8");
+    // No on-screen text → no ASS events. libass cannot open a zero-byte script
+    // (`Unable to open title.ass` → AVERROR_INVALIDDATA), so drop the filter.
+    const hasOverlay = ass.trim().length > 0;
+    if (hasOverlay) {
+      writeFileSync(assPath, ass, "utf8");
+    }
 
-    const subtitlesFilter = stagedFont.fontsDirRelative
-      ? `subtitles=${assName}:fontsdir=${stagedFont.fontsDirRelative}`
-      : `subtitles=${assName}`;
+    const subtitlesFilter = !hasOverlay
+      ? null
+      : stagedFont.fontsDirRelative
+        ? `subtitles=${assName}:fontsdir=${stagedFont.fontsDirRelative}`
+        : `subtitles=${assName}`;
 
     let args: string[];
 
@@ -194,7 +172,9 @@ export async function ffmpegComposeSceneVideo(
         `crop=${width}:${height}`,
         "setsar=1",
         subtitlesFilter,
-      ].join(",");
+      ]
+        .filter(Boolean)
+        .join(",");
       args = [
         "-nostdin",
         "-y",
@@ -210,6 +190,8 @@ export async function ffmpegComposeSceneVideo(
         audioName,
         "-vf",
         vf,
+        "-af",
+        "asetpts=PTS-STARTPTS",
         "-c:v",
         "libx264",
         "-tune",
@@ -228,20 +210,42 @@ export async function ffmpegComposeSceneVideo(
         outName,
       ];
     } else {
-      const motionDur =
-        (await probeDurationSeconds(resolved.path, visualName, workRoot)) ?? 0;
-      const pad = Math.max(0, duration - motionDur);
+      // Probe failure → skip tpad (rely on -t) rather than padding against 0.
+      const probedMotionDur = await probeDurationSeconds(
+        resolved.path,
+        visualName,
+        workRoot
+      );
+      const pad =
+        probedMotionDur != null && probedMotionDur > 0
+          ? Math.max(0, duration - probedMotionDur)
+          : 0;
       const padFilter =
-        pad > 0.01 ? `tpad=stop_mode=clone:stop_duration=${pad.toFixed(3)}` : null;
-      const fc = [
-        `[0:v]scale=${width}:${height}:force_original_aspect_ratio=increase`,
+        pad > 0.01
+          ? `tpad=stop_mode=clone:stop_duration=${pad.toFixed(3)}`
+          : null;
+      pipelineTrace("short.compose.hold", {
+        motionDuration: probedMotionDur,
+        voiceDuration: duration,
+        padSeconds: pad,
+        holdApplied: Boolean(padFilter),
+        probeFailed: probedMotionDur == null,
+      });
+      // Reset PTS on both streams so picture + VO share t=0 (CDN inputs may
+      // carry non-zero start timestamps). Pad short motion to voice length.
+      const videoChain = [
+        `[0:v]setpts=PTS-STARTPTS`,
+        `scale=${width}:${height}:force_original_aspect_ratio=increase`,
         `crop=${width}:${height}`,
         "setsar=1",
         padFilter,
-        `${subtitlesFilter}[v]`,
+        subtitlesFilter,
       ]
         .filter(Boolean)
-        .join(",");
+        .join(",")
+        .concat("[v]");
+      const audioChain = `[1:a]asetpts=PTS-STARTPTS[a]`;
+      const fc = `${videoChain};${audioChain}`;
       args = [
         "-nostdin",
         "-y",
@@ -254,7 +258,7 @@ export async function ffmpegComposeSceneVideo(
         "-map",
         "[v]",
         "-map",
-        "1:a:0",
+        "[a]",
         "-c:v",
         "libx264",
         "-pix_fmt",
@@ -271,7 +275,29 @@ export async function ffmpegComposeSceneVideo(
       ];
     }
 
-    await runFfmpeg(resolved.path, args, workRoot);
+    const run = await runFfmpeg(resolved.path, args, workRoot);
+
+    // Font fallback detection: libass logs
+    //   fontselect: (Family, 700, 0) -> /path/font.ttf, 0, PostScript
+    // (no quotes around the resolved token — older regex never matched).
+    const wantedFamily = stagedFont.family;
+    const fontSelect = run.stderr.match(
+      /fontselect:\s*\(([^,)]+)[^)]*\)\s*->\s*([^\n]+)/i
+    );
+    const requested = fontSelect?.[1]?.trim();
+    const resolvedLine = fontSelect?.[2]?.trim() ?? "";
+    if (fontSelect && wantedFamily) {
+      const wanted = wantedFamily.toLowerCase();
+      const hit =
+        (requested && requested.toLowerCase().includes(wanted)) ||
+        resolvedLine.toLowerCase().includes(wanted) ||
+        resolvedLine.toLowerCase().includes("bricolage");
+      if (!hit && /arial|dejavu|segoe|sans/i.test(resolvedLine)) {
+        console.warn(
+          `[ffmpeg-compose-scene] OST font fallback: wanted "${wantedFamily}", libass resolved "${resolvedLine}". Check fontsdir staging / nameID match.`
+        );
+      }
+    }
 
     const bytes = readFileSync(outPath);
     if (!bytes.length) {

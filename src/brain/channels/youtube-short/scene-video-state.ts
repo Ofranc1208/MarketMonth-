@@ -23,7 +23,12 @@ export const sceneVideoStateSchema = z.object({
   assetRef: z.string().min(1).max(2000).optional(),
   assetUrl: z.string().url().optional(),
   mimeType: z.string().min(1).max(80).optional(),
-  /** Present when measured; omit = Unverified. */
+  /** Duration requested from the provider (supported Veo bucket). */
+  requestedDurationSeconds: z.number().positive().optional(),
+  /**
+   * Actual motion duration (provider-reported or probed).
+   * Compose pads to voice when this is shorter than `scene.voice.durationSeconds`.
+   */
   durationSeconds: z.number().positive().optional(),
   resolution: z.string().min(1).max(16).optional(),
   promptUsed: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
@@ -31,6 +36,8 @@ export const sceneVideoStateSchema = z.object({
   sourceImageRef: z.string().min(1).max(2000).optional(),
   storageProvider: z.string().min(1).max(64).optional(),
   storageFileId: z.string().min(1).max(256).optional(),
+  /** Content revision at prepare time — blocks stale success attach. */
+  sourceRevision: z.string().min(1).max(128).optional(),
   error: sceneRenderErrorSchema.optional(),
   attempt: z.number().int().nonnegative().optional(),
   requestedAt: z.string().datetime().optional(),

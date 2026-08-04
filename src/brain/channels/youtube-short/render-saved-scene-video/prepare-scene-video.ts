@@ -6,7 +6,9 @@ import {
 } from "../in-flight-guard";
 import type { ResolvedLockedShortScene } from "../resolve-locked-short-scene";
 import { resolveLockedShortScene } from "../resolve-locked-short-scene";
+import { currentVideoSourceRevision } from "../scene-source-revision";
 import type { SceneVideoState } from "../scene-video-state";
+import { isSceneCharacterLinked } from "../youtube-short-draft";
 
 import { persistSceneVideo } from "./persist-scene-video";
 import type {
@@ -21,6 +23,8 @@ export type PreparedSceneVideo = ResolvedLockedShortScene & {
   visualPrompt: string;
   sourceImageUrl: string;
   sourceImageRef: string | undefined;
+  /** Content revision for stale-result protection. */
+  sourceRevision: string;
   attempt: number;
   priorVideo: SceneVideoState | undefined;
 };
@@ -126,7 +130,13 @@ export async function prepareSceneVideo(
   const veoPrompt = composeEffectiveVeoPrompt({
     motionPrompt,
     visualPrompt,
+    // Only scenes linked to the Short's profile carry character continuity.
+    characterContinuity: isSceneCharacterLinked(scene, shortPkg.primaryCharacter)
+      ? shortPkg.primaryCharacter?.continuityPrompt
+      : undefined,
   });
+  // Same SoT as the post-Veo verifier — never hand-roll a parallel hash.
+  const sourceRevision = currentVideoSourceRevision(scene, shortPkg);
 
   return {
     ok: true,
@@ -140,6 +150,7 @@ export async function prepareSceneVideo(
       visualPrompt,
       sourceImageUrl,
       sourceImageRef: scene.render?.assetRef,
+      sourceRevision,
       attempt: nextAttempt(scene.video),
       priorVideo: scene.video,
     },

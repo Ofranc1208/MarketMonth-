@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { approveAtom, lockAtom } from "@/brain/atom";
+import { approveAtom, deriveLimitations, lockAtom } from "@/brain/atom";
 import {
   generateYouTubeShortPackage,
   validateYouTubeShortPackage,
@@ -103,7 +103,19 @@ describe("E2E: generation_id → Atom → YouTube Short", () => {
     assert.equal(identity.brand_core_id, outcome.brandCoreId);
     assert.equal(identity.brand_core_hash, outcome.brandCoreHash);
 
-    const approved = approveAtom(brain.atom);
+    const limitations = deriveLimitations(brain.atom, null);
+    const approved = approveAtom(brain.atom, {
+      limitationsAcknowledgement:
+        brain.atom.buildStatus === "limited"
+          ? {
+              acknowledgedAt: new Date().toISOString(),
+              limitations:
+                limitations.length > 0
+                  ? limitations
+                  : ["limited atom acknowledged for directions e2e test"],
+            }
+          : undefined,
+    });
     assert.equal(approved.ok, true);
     if (!approved.ok) return;
     const locked = lockAtom(approved.atom);

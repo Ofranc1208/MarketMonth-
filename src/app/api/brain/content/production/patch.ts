@@ -17,7 +17,8 @@ import { requireProductionAuthContext } from "./auth-context";
  *   edits?,              // sparse merge into existing durableEdits
  *   resetToGenerated?,   // clear all package + scene overrides
  *   resetSceneId?,       // clear one scene's sparse override only
- *   sceneStructure?,     // setCount | addScene | removeSceneId
+ *   sceneStructure?,     // setCount | addScene | removeSceneId | clearSceneId
+ *   resetCleanSlate?,    // blank Manual testing slate
  * }
  */
 export async function PATCH(request: Request) {
@@ -38,6 +39,8 @@ export async function PATCH(request: Request) {
     resetToGenerated?: boolean;
     resetSceneId?: string;
     sceneStructure?: unknown;
+    resetCleanSlate?: boolean;
+    expectedStudioGeneration?: number;
   };
 
   const atomId = raw.atomId?.trim();
@@ -68,6 +71,7 @@ export async function PATCH(request: Request) {
   const { companyId } = auth;
 
   const resetToGenerated = Boolean(raw.resetToGenerated);
+  const resetCleanSlate = Boolean(raw.resetCleanSlate);
   const resetSceneId = raw.resetSceneId?.trim() || undefined;
 
   let edits;
@@ -82,7 +86,7 @@ export async function PATCH(request: Request) {
       );
     }
     sceneStructure = parsedStructure.data;
-  } else if (!resetToGenerated && !resetSceneId) {
+  } else if (!resetToGenerated && !resetSceneId && !resetCleanSlate) {
     const parsed = youtubeShortDurableEditsSchema.safeParse(raw.edits);
     if (!parsed.success) {
       return NextResponse.json(
@@ -93,6 +97,12 @@ export async function PATCH(request: Request) {
     edits = parsed.data;
   }
 
+  const expectedStudioGeneration =
+    typeof raw.expectedStudioGeneration === "number" &&
+    Number.isFinite(raw.expectedStudioGeneration)
+      ? Math.floor(raw.expectedStudioGeneration)
+      : undefined;
+
   const outcome = await patchYouTubeShortDurableEdits({
     atomId,
     companyIdHint: companyId,
@@ -100,6 +110,8 @@ export async function PATCH(request: Request) {
     resetToGenerated,
     resetSceneId,
     sceneStructure,
+    resetCleanSlate,
+    expectedStudioGeneration,
   });
 
   if (!outcome.ok) {

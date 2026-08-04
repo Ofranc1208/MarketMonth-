@@ -21,6 +21,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 | Feature-specific | `project-knowledge/FEATURES/<feature>.md` |
 | Data | [`project-knowledge/DATA_MODEL.md`](project-knowledge/DATA_MODEL.md) |
 | Tool / MCP choice | APS workflow `use-agent-toolchain` + [`docs/ai/agent-toolchain.md`](docs/ai/agent-toolchain.md) |
+| Innovations transfer | [`docs/ai/INNOVATIONS_TRANSFER_GUIDE.md`](docs/ai/INNOVATIONS_TRANSFER_GUIDE.md) — portable Agent OS patterns for another product |
 | Auditor / readiness | [`docs/ai/agent-auditor-playbook.md`](docs/ai/agent-auditor-playbook.md) + `mm_get_agent_bootstrap` / `mm_list_project_docs`; optional `npm run agent:preflight -- --workflow <id>`; `npm run mcp:doctor` |
 
 Then follow **APS** (`.cursor/rules/agent-prompt-router.mdc`): classify → ≤3 workflows → resolve pointers → task spec → evidence labels.

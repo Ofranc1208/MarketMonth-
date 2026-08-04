@@ -10,6 +10,33 @@ export const VEO_VIDEO_RESOLUTION_DEFAULT = "720p";
 export const VEO_VIDEO_ASPECT_RATIO_DEFAULT = "9:16";
 /** Shorter clips cost less (billed per second). Override with MM_VIDEO_DURATION_SECONDS. */
 export const VEO_VIDEO_DURATION_DEFAULT = 4;
+/**
+ * Veo 3.1 / 3.1 Lite supported clip lengths (Gemini API / Vertex docs).
+ * Do not invent values outside this set for the configured models.
+ */
+export const VEO_SUPPORTED_DURATION_SECONDS = [4, 6, 8] as const;
+
+/**
+ * Pick the shortest supported Veo duration that covers `targetSeconds`,
+ * or the provider maximum when the target is longer (compose will hold/pad).
+ */
+export function chooseSupportedVeoDuration(
+  targetSeconds: number,
+  supported: readonly number[] = VEO_SUPPORTED_DURATION_SECONDS
+): number {
+  const sorted = [...supported]
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .map((n) => Math.floor(n))
+    .sort((a, b) => a - b);
+  if (sorted.length === 0) return VEO_VIDEO_DURATION_DEFAULT;
+  if (!(targetSeconds > 0) || !Number.isFinite(targetSeconds)) {
+    return sorted[0]!;
+  }
+  for (const d of sorted) {
+    if (d >= targetSeconds) return d;
+  }
+  return sorted[sorted.length - 1]!;
+}
 
 export type VideoProviderConfig = {
   video_provider: string;
@@ -51,10 +78,28 @@ function resolveLiveProvider(providerConfig: VideoProviderConfig): string {
   );
 }
 
+function isSupportedVeoDurationSeconds(seconds: number): boolean {
+  return (VEO_SUPPORTED_DURATION_SECONDS as readonly number[]).includes(seconds);
+}
+
+/**
+ * Resolve Veo clip length. `MM_VIDEO_DURATION_SECONDS` may override only when it
+ * is exactly one of {@link VEO_SUPPORTED_DURATION_SECONDS} (4 | 6 | 8);
+ * invalid env values are ignored (fall through to configured / default).
+ */
 function resolveDurationSeconds(configured: number): number {
   const fromEnv = Number(process.env.MM_VIDEO_DURATION_SECONDS);
-  if (Number.isFinite(fromEnv) && fromEnv > 0) return Math.floor(fromEnv);
-  if (configured > 0) return Math.floor(configured);
+  if (Number.isFinite(fromEnv) && fromEnv > 0) {
+    const envSeconds = Math.floor(fromEnv);
+    if (isSupportedVeoDurationSeconds(envSeconds)) return envSeconds;
+  }
+  if (configured > 0) {
+    const configuredSeconds = Math.floor(configured);
+    if (isSupportedVeoDurationSeconds(configuredSeconds)) {
+      return configuredSeconds;
+    }
+    return chooseSupportedVeoDuration(configuredSeconds);
+  }
   return VEO_VIDEO_DURATION_DEFAULT;
 }
 
@@ -162,9 +207,16 @@ export async function generateVideo(
   };
 }
 
-export function defaultVideoProviderConfig(): VideoProviderConfig {
+export function defaultVideoProviderConfig(
+  opts: { voiceDurationSeconds?: number } = {}
+): VideoProviderConfig {
   const live = resolveVideoMode() === "live";
   const explicitProvider = process.env.MM_VIDEO_PROVIDER?.trim().toLowerCase();
+  const voiceTarget = opts.voiceDurationSeconds;
+  const preferredDuration =
+    voiceTarget != null && voiceTarget > 0
+      ? chooseSupportedVeoDuration(voiceTarget)
+      : VEO_VIDEO_DURATION_DEFAULT;
 
   if (live && explicitProvider === "veo") {
     return {
@@ -174,7 +226,7 @@ export function defaultVideoProviderConfig(): VideoProviderConfig {
       resolution:
         process.env.MM_VIDEO_RESOLUTION?.trim() || VEO_VIDEO_RESOLUTION_DEFAULT,
       aspectRatio: VEO_VIDEO_ASPECT_RATIO_DEFAULT,
-      durationSeconds: resolveDurationSeconds(VEO_VIDEO_DURATION_DEFAULT),
+      durationSeconds: resolveDurationSeconds(preferredDuration),
     };
   }
 
@@ -186,6 +238,6 @@ export function defaultVideoProviderConfig(): VideoProviderConfig {
     resolution:
       process.env.MM_VIDEO_RESOLUTION?.trim() || VEO_VIDEO_RESOLUTION_DEFAULT,
     aspectRatio: VEO_VIDEO_ASPECT_RATIO_DEFAULT,
-    durationSeconds: resolveDurationSeconds(VEO_VIDEO_DURATION_DEFAULT),
+    durationSeconds: resolveDurationSeconds(preferredDuration),
   };
 }

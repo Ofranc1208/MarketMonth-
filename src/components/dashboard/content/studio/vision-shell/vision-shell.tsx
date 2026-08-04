@@ -37,14 +37,21 @@ export function VisionContentStudioShell({
   sceneEdits,
   onSceneVisualPromptChange,
   onSceneNarrationChange,
+  onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
   onRemoveScene,
+  onClearScene,
   onAddScene,
+  onResetStudioCleanSlate,
   globalVisualStyle,
   onGlobalVisualStyleChange,
+  primaryCharacter,
+  onPrimaryCharacterChange,
+  onSceneCharacterLinkChange,
+  onSaveCharacter,
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
@@ -178,14 +185,21 @@ export function VisionContentStudioShell({
           sceneEdits={sceneEdits}
           onSceneVisualPromptChange={onSceneVisualPromptChange}
           onSceneNarrationChange={onSceneNarrationChange}
+          onSceneVoiceDirectionChange={onSceneVoiceDirectionChange}
           onSceneOnScreenTextChange={onSceneOnScreenTextChange}
           onSceneAssetTypeChange={onSceneAssetTypeChange}
           onSceneMotionPromptChange={onSceneMotionPromptChange}
           onResetScene={onResetScene}
           onRemoveScene={onRemoveScene}
+          onClearScene={onClearScene}
           onAddScene={onAddScene}
+          onResetStudioCleanSlate={onResetStudioCleanSlate}
           globalVisualStyle={globalVisualStyle}
           onGlobalVisualStyleChange={onGlobalVisualStyleChange}
+          primaryCharacter={primaryCharacter}
+          onPrimaryCharacterChange={onPrimaryCharacterChange}
+          onSceneCharacterLinkChange={onSceneCharacterLinkChange}
+          onSaveCharacter={onSaveCharacter}
           onPastePromptFill={onPastePromptFill}
           onStartFromGenerated={onStartFromGenerated}
           onValidateImageRender={onValidateImageRender}

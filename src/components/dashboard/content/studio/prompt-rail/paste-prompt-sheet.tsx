@@ -18,7 +18,11 @@ type PastePromptSheetProps = {
   sceneLabel: string;
   busy?: boolean;
   error?: string | null;
-  onFillScene: (prompt: string) => void | Promise<void | boolean>;
+  /** Fill succeeded, but something needs the user's attention. */
+  notice?: string | null;
+  onFillScene: (
+    prompt: string
+  ) => void | Promise<void | boolean | { ok: boolean; error?: string }>;
 };
 
 export function PastePromptSheet({
@@ -27,6 +31,7 @@ export function PastePromptSheet({
   sceneLabel,
   busy = false,
   error = null,
+  notice = null,
   onFillScene,
 }: PastePromptSheetProps) {
   const [prompt, setPrompt] = useState("");
@@ -48,10 +53,15 @@ export function PastePromptSheet({
         <SheetHeader>
           <SheetTitle>Paste scene prompt</SheetTitle>
           <SheetDescription>
-            Paste a labeled master brief for {sceneLabel} with Visual Prompt,
-            Narration, On-Screen Text, Asset Type, and Motion Prompt (when
-            Asset Type is Video). Fields are filled for review — nothing is
-            generated until you Save Scene and run each asset step.
+            Paste a labeled master brief for {sceneLabel} with optional
+            CHARACTER / CHARACTER PROMPT / CHARACTER IDENTITY, CHARACTER
+            CONTINUITY / CHARACTER CONTINUITY PROMPT, Visual Prompt, Narration,
+            Voice Direction, On-Screen Text, ASSET TYPE (image or video), and
+            Motion Prompt (when ASSET TYPE is video). Voice Direction is TTS delivery style
+            only — not spoken. A CHARACTER block puts the character in this
+            scene, and defines the Short-level Character Profile when none
+            exists yet. Fields are filled for review — nothing is generated
+            until you Save Scene and run each asset step.
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-2 px-4">
@@ -59,7 +69,7 @@ export function PastePromptSheet({
             className="min-h-[220px] w-full resize-y rounded-lg border border-border bg-card px-3 py-2 text-xs text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder={`SCENE 1\n\nVISUAL PROMPT\n…\n\nNARRATION\n…\n\nON-SCREEN TEXT\n…\n\nASSET TYPE\nvideo\n\nMOTION PROMPT\n…`}
+            placeholder={`SCENE 1\n\nCHARACTER NAME\n…\n\nCHARACTER IDENTITY\n…\n\nCHARACTER CONTINUITY PROMPT\n…\n\nVISUAL PROMPT\n…\n\nNARRATION\n…\n\nVOICE DIRECTION\n…\n\nON-SCREEN TEXT\n…\n\nASSET TYPE\nvideo\n\nMOTION PROMPT\n…`}
             disabled={busy}
             data-testid="studio-paste-prompt-textarea"
           />
@@ -70,6 +80,15 @@ export function PastePromptSheet({
               role="alert"
             >
               {error}
+            </p>
+          ) : null}
+          {!error && notice ? (
+            <p
+              className="text-[11px] text-text-muted"
+              data-testid="studio-paste-prompt-notice"
+              role="status"
+            >
+              {notice}
             </p>
           ) : null}
         </div>

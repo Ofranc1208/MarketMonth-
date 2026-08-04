@@ -1,3 +1,6 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { ContentAtom } from "@/brain/atom";
 import type { AtomValidationReport } from "@/brain/atom/validate/types";
 import {
@@ -18,6 +21,14 @@ import {
   resetShortPackageToGeneratedBaseline,
   resetShortSceneToGeneratedBaseline,
 } from "./durable-edits";
+import {
+  nextStudioGeneration,
+  resetShortPackageToCleanSlate,
+} from "./reset-clean-slate";
+import {
+  packageMutationLockKey,
+  withRenderStepLock,
+} from "./render-step-lock";
 import { applyShortSceneStructureAction } from "./scene-structure";
 import { formatPackageToYouTubeShortDraft } from "./to-youtube-short-draft";
 import { validateShortFormatPackage } from "./validate-format-package";
@@ -39,6 +50,13 @@ export type PatchShortEditsInput = {
   resetSceneId?: string;
   /** Manual scene count / add / remove (mutually exclusive action). */
   sceneStructure?: YouTubeShortSceneStructureAction;
+  /** Blank Manual testing slate (mutually exclusive). */
+  resetCleanSlate?: boolean;
+  /**
+   * Optional CAS: when set, reject if the loaded package generation differs
+   * (blocks stale PATCH after Reset Studio). Omit for fire-and-forget clients.
+   */
+  expectedStudioGeneration?: number;
 };
 
 export type PatchShortEditsResult =
@@ -66,6 +84,15 @@ export async function patchYouTubeShortDurableEdits(
     return { ok: false, error: "atomId is required", status: 400 };
   }
 
+  return withRenderStepLock(packageMutationLockKey(atomId), () =>
+    patchYouTubeShortDurableEditsLocked(input, atomId)
+  );
+}
+
+async function patchYouTubeShortDurableEditsLocked(
+  input: PatchShortEditsInput,
+  atomId: string
+): Promise<PatchShortEditsResult> {
   const stored = await createAtomRepository().findLatestByAtomId(atomId);
   if (!stored) {
     return { ok: false, error: "Atom not found", status: 404 };
@@ -111,6 +138,26 @@ export async function patchYouTubeShortDurableEdits(
     };
   }
 
+  if (
+    typeof input.expectedStudioGeneration === "number" &&
+    Number.isFinite(input.expectedStudioGeneration)
+  ) {
+    const current =
+      typeof shortPkg.studioGeneration === "number" &&
+      Number.isFinite(shortPkg.studioGeneration)
+        ? Math.floor(shortPkg.studioGeneration)
+        : 0;
+    const expected = Math.floor(input.expectedStudioGeneration);
+    if (current !== expected) {
+      return {
+        ok: false,
+        error:
+          "Studio package was reset or restructured — reload and retry your edit",
+        status: 409,
+      };
+    }
+  }
+
   const resetSceneId = input.resetSceneId?.trim();
   const hasStructure = input.sceneStructure != null;
   const hasEdits = input.edits != null;
@@ -119,13 +166,14 @@ export async function patchYouTubeShortDurableEdits(
     Boolean(resetSceneId),
     hasStructure,
     hasEdits,
+    Boolean(input.resetCleanSlate),
   ].filter(Boolean).length;
 
   if (actionCount !== 1) {
     return {
       ok: false,
       error:
-        "Provide exactly one of edits, resetToGenerated, resetSceneId, or sceneStructure",
+        "Provide exactly one of edits, resetToGenerated, resetSceneId, sceneStructure, or resetCleanSlate",
       status: 400,
     };
   }
@@ -133,7 +181,11 @@ export async function patchYouTubeShortDurableEdits(
   let nextPkg: YouTubeShortFormatPackage;
   let selectedSceneIdHint: string | undefined;
 
-  if (input.resetToGenerated) {
+  if (input.resetCleanSlate) {
+    const wiped = resetShortPackageToCleanSlate(shortPkg);
+    nextPkg = wiped.package;
+    selectedSceneIdHint = wiped.selectedSceneIdHint;
+  } else if (input.resetToGenerated) {
     nextPkg = applyAssetStaleRules(
       shortPkg,
       resetShortPackageToGeneratedBaseline(shortPkg)
@@ -164,8 +216,11 @@ export async function patchYouTubeShortDurableEdits(
     if (!structured.ok) {
       return { ok: false, error: structured.error, status: 400 };
     }
-    // Structure changes (add/remove/reorder) must invalidate finalShort.
-    nextPkg = applyAssetStaleRules(shortPkg, structured.package);
+    // Structure changes invalidate finalShort and bump studioGeneration.
+    nextPkg = applyAssetStaleRules(shortPkg, {
+      ...structured.package,
+      studioGeneration: nextStudioGeneration(shortPkg),
+    });
     selectedSceneIdHint = structured.selectedSceneIdHint;
   } else {
     if (!input.edits) {
@@ -183,6 +238,103 @@ export async function patchYouTubeShortDurableEdits(
   if (!format) {
     return { ok: false, error: "youtube_short format missing", status: 500 };
   }
+
+  // #region agent log
+  {
+    type SceneIn = {
+      visualPrompt?: string;
+      narration?: string;
+      onScreenText?: string;
+      motionPrompt?: string;
+      characterId?: string;
+    };
+    const incomingScenes = (input.edits?.scenes ?? {}) as Record<
+      string,
+      SceneIn
+    >;
+    const incomingIds = Object.keys(incomingScenes);
+    let sampleId = incomingIds[0] ?? nextPkg.scenes[0]?.id;
+    let maxIncomingVisual = 0;
+    for (const id of incomingIds) {
+      const len = (incomingScenes[id]?.visualPrompt ?? "").trim().length;
+      if (len > maxIncomingVisual) {
+        maxIncomingVisual = len;
+        sampleId = id;
+      }
+    }
+    const incomingSample = sampleId ? incomingScenes[sampleId] : undefined;
+    const mergedSample = nextPkg.scenes.find((s) => s.id === sampleId);
+    const perScene = incomingIds.map((id) => ({
+      id,
+      keys: Object.keys(incomingScenes[id] ?? {}),
+      v: (incomingScenes[id]?.visualPrompt ?? "").trim().length,
+      n: (incomingScenes[id]?.narration ?? "").trim().length,
+      hasChar: Boolean(incomingScenes[id]?.characterId),
+    }));
+    const payload = {
+      sessionId: "f7b727",
+      runId: "post-fix",
+      hypothesisId: "C",
+      location: "patch-durable-edits.ts:merge-result",
+      message: "studio.patch.merge-result",
+      data: {
+        atomId,
+        atomRevision,
+        action: input.resetCleanSlate
+          ? "resetCleanSlate"
+          : input.resetToGenerated
+            ? "resetToGenerated"
+            : input.resetSceneId
+              ? "resetSceneId"
+              : input.sceneStructure
+                ? "sceneStructure"
+                : "edits",
+        incomingSceneIds: incomingIds,
+        hasPrimaryCharacter: Boolean(input.edits?.primaryCharacter),
+        sampleSceneId: sampleId ?? null,
+        incomingKeys: incomingSample ? Object.keys(incomingSample) : [],
+        maxIncomingVisualLength: maxIncomingVisual,
+        incomingVisualLength: (incomingSample?.visualPrompt ?? "").trim()
+          .length,
+        incomingNarrationLength: (incomingSample?.narration ?? "").trim()
+          .length,
+        incomingHasCharacterId: Boolean(incomingSample?.characterId),
+        mergeVisualLength: (mergedSample?.visualPrompt ?? "").trim().length,
+        mergeNarrationLength: (mergedSample?.narration ?? "").trim().length,
+        mergeOstLength: (mergedSample?.onScreenText ?? "").trim().length,
+        sceneCount: nextPkg.scenes.length,
+        durableEditsSceneCount: Object.keys(
+          nextPkg.durableEdits?.scenes ?? {}
+        ).length,
+        perScene,
+      },
+      timestamp: Date.now(),
+    };
+    const logLine = JSON.stringify(payload);
+    // Visible in `npm run dev` terminal when file ingest is unavailable.
+    console.info("[DBG_f7b727]", logLine);
+    fetch("http://127.0.0.1:7465/ingest/d9c5d068-6641-4af2-9e8b-d9bdaba67c60", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "f7b727",
+      },
+      body: logLine,
+    }).catch(() => {});
+    try {
+      appendFileSync(
+        join(process.cwd(), "debug-f7b727.log"),
+        `${logLine}\n`,
+        "utf8"
+      );
+    } catch (err) {
+      console.info(
+        "[DBG_f7b727] file-write-failed",
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+  // #endregion
 
   const validationErrors = validateShortFormatPackage(
     nextPkg,
@@ -215,6 +367,35 @@ export async function patchYouTubeShortDurableEdits(
       status: 500,
     };
   }
+
+  // #region agent log
+  {
+    const sample = nextPkg.scenes[0];
+    fetch("http://127.0.0.1:7465/ingest/d9c5d068-6641-4af2-9e8b-d9bdaba67c60", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "f7b727",
+      },
+      body: JSON.stringify({
+        sessionId: "f7b727",
+        hypothesisId: "C",
+        location: "patch-durable-edits.ts:persisted",
+        message: "studio.patch.persisted",
+        data: {
+          atomId,
+          atomRevision,
+          sceneCount: nextPkg.scenes.length,
+          responseVisualLength: (sample?.visualPrompt ?? "").trim().length,
+          responseNarrationLength: (sample?.narration ?? "").trim().length,
+          responseOstLength: (sample?.onScreenText ?? "").trim().length,
+          durableEditsPresent: Boolean(nextPkg.durableEdits),
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+  }
+  // #endregion
 
   return {
     ok: true,

@@ -1,9 +1,11 @@
 import { composeEffectiveVeoPrompt } from "./compose-effective-veo-prompt";
 import type { SceneCard } from "./schemas/format-package";
+import { ostProvenanceMatches } from "./on-screen-text-layout-metrics";
 
 export type SceneFullGenerateEdits = {
   visualPrompt: string;
   narration: string;
+  voiceDirection: string;
   onScreenText: string;
   motionPrompt: string;
   assetType: "image" | "video";
@@ -40,8 +42,19 @@ export function planSceneFullGenerate(input: {
   needsSave: boolean;
   /** Package-level GVS dirty — forces image (effective prompt includes GVS). */
   styleChanged?: boolean;
+  /** Package-level Character dirty — forces image (effective prompt includes character). */
+  characterChanged?: boolean;
+  /** Short-level character continuity for Veo soft-compare. */
+  characterContinuity?: string;
 }): SceneFullGeneratePlan {
-  const { scene, target, needsSave, styleChanged = false } = input;
+  const {
+    scene,
+    target,
+    needsSave,
+    styleChanged = false,
+    characterChanged = false,
+    characterContinuity,
+  } = input;
   const assetType = target.assetType;
 
   const render = scene.render;
@@ -51,6 +64,7 @@ export function planSceneFullGenerate(input: {
 
   const image: SceneFullGenerateStep =
     !styleChanged &&
+    !characterChanged &&
     hasSucceededUrl(render?.status, render?.assetUrl) &&
     trimEq(render?.visualPromptUsed, target.visualPrompt) &&
     (render?.assetTypeUsed ?? "image") === assetType
@@ -59,13 +73,15 @@ export function planSceneFullGenerate(input: {
 
   const voiceStep: SceneFullGenerateStep =
     hasSucceededUrl(voice?.status, voice?.assetUrl) &&
-    trimEq(voice?.scriptUsed, target.narration)
+    trimEq(voice?.scriptUsed, target.narration) &&
+    trimEq(voice?.voiceDirectionUsed, target.voiceDirection)
       ? "reuse"
       : "generate";
 
   const expectedVeoPrompt = composeEffectiveVeoPrompt({
     motionPrompt: target.motionPrompt,
     visualPrompt: target.visualPrompt,
+    characterContinuity,
   });
   const stillUrl = render?.assetUrl?.trim() || "";
 
@@ -95,6 +111,7 @@ export function planSceneFullGenerate(input: {
     trimEq(composed?.voiceScriptUsed, target.narration) &&
     trimEq(composed?.sourceVoiceUrl, voice?.assetUrl) &&
     composedVisualOk &&
+    ostProvenanceMatches(composed) &&
     image === "reuse" &&
     voiceStep === "reuse" &&
     (veo === "skip" || veo === "reuse")

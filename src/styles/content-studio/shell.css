@@ -1,0 +1,141 @@
+/* ——— Content Studio: consume --studio-* tokens (viewport-aware) ——— */
+
+[data-studio-shell] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-gap);
+  /* Fill AppShell main — do not recalc 100dvh (chrome already subtracted). */
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: var(--background);
+  container-type: size;
+  container-name: studio;
+  /* Resolve against THIS shell container (not :root) */
+  --studio-preview-band: clamp(11.5rem, 38cqh, 26rem);
+  --studio-textarea-min: clamp(2.25rem, 6cqh, 4.5rem);
+}
+
+.studio-header {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--studio-gap);
+  flex-shrink: 0;
+  padding-bottom: var(--studio-gap);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.studio-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.studio-header__actions [data-slot="button"] {
+  height: var(--studio-header-btn-h);
+  border-radius: 999px;
+  padding-inline: 0.65rem;
+  font-size: 0.6875rem;
+}
+
+.studio-platforms {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.studio-platforms__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--studio-platform-gap);
+}
+
+.studio-platform-btn {
+  display: inline-flex;
+  height: var(--studio-platform-btn);
+  width: var(--studio-platform-btn);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  transition: background-color 140ms ease, opacity 140ms ease, filter 140ms ease;
+}
+
+.studio-platform-btn svg {
+  height: var(--studio-platform-icon);
+  width: var(--studio-platform-icon);
+}
+
+.studio-platform-btn--active {
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+  opacity: 1;
+  filter: none;
+}
+
+.studio-platform-btn--soon {
+  cursor: not-allowed;
+  opacity: var(--studio-soon-opacity);
+  filter: saturate(0.9) grayscale(0.12);
+}
+
+.studio-format-tabs {
+  display: inline-flex;
+  border-radius: 999px;
+  background: var(--subtle);
+  padding: 0.125rem;
+}
+
+.studio-format-tab {
+  display: inline-flex;
+  height: var(--studio-format-btn-h);
+  min-width: var(--studio-format-min-w);
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding-inline: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.studio-format-tab[aria-selected="true"] {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.studio-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--studio-gap);
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.studio-workspace__rail {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding-right: 0.125rem;
+}
+
+.studio-workspace__stage {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--studio-gap);
+  overflow: hidden;
+}
+

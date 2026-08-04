@@ -22,7 +22,7 @@ function readinessLabel(status: ReadinessStatus): string {
   if (status === "interrupted") return "Interrupted — Retry";
   if (status === "outdated") return "Outdated";
   if (status === "failed") return "Failed";
-  if (status === "not_applicable") return "N/A";
+  if (status === "not_applicable") return "Not required";
   return "Missing";
 }
 
@@ -34,10 +34,10 @@ export function ReadinessChecklist({ readiness }: ReadinessChecklistProps) {
     >
       {(
         [
-          ["Prompt saved", readiness.promptSaved],
+          ["Prompt complete (visual + narration; on-screen text optional)", readiness.promptSaved],
           ["Still image current", readiness.still],
           ["Voice current", readiness.voice],
-          ["Motion current", readiness.motion],
+          ["Motion video", readiness.motion],
           ["Composed MP4 current", readiness.composed],
         ] as const
       ).map(([label, status]) => (
@@ -56,6 +56,14 @@ export function ReadinessChecklist({ readiness }: ReadinessChecklistProps) {
       >
         Scene {readiness.sceneReady ? "ready for assembly" : "not ready"}
       </li>
+      {readiness.narrationBudgetHint ? (
+        <li
+          className="studio-asset-panel__hint"
+          data-testid="studio-narration-budget-hint"
+        >
+          {readiness.narrationBudgetHint}
+        </li>
+      ) : null}
     </ul>
   );
 }

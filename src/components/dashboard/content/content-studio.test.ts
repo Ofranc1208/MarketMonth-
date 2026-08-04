@@ -139,7 +139,7 @@ describe("Content Studio atomId-only entry", () => {
     const canvas = readFileSync(
       path.join(
         root,
-        "src/components/dashboard/content/studio/preview-canvas.tsx"
+        "src/components/dashboard/content/studio/preview/studio-preview-canvas.tsx"
       ),
       "utf8"
     );
@@ -237,13 +237,16 @@ describe("Content Studio atomId-only entry", () => {
       "utf8"
     );
     const shell = readVisionShellSurface();
-    const preview = readFileSync(
-      path.join(
-        root,
-        "src/components/dashboard/content/studio/preview-canvas.tsx"
-      ),
-      "utf8"
+    const previewDir = path.join(
+      root,
+      "src/components/dashboard/content/studio/preview"
     );
+    const preview = [
+      readFileSync(path.join(previewDir, "studio-preview-canvas.tsx"), "utf8"),
+      readFileSync(path.join(previewDir, "preview-band-header.tsx"), "utf8"),
+      readFileSync(path.join(previewDir, "preview-empty-state.tsx"), "utf8"),
+      readFileSync(path.join(previewDir, "preview-zoom-dialog.tsx"), "utf8"),
+    ].join("\n");
     const storyboard = readFileSync(
       path.join(
         root,
@@ -277,6 +280,15 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(preview, /studio-preview-script/);
     assert.match(preview, /studio-preview-zoom/);
     assert.match(preview, /studio-preview-zoom-dialog/);
+    assert.match(preview, /studio-preview-zoom-video/);
+    assert.match(preview, /Expand motion preview/);
+    // Download is composed-only (titles + voice); never offer raw motion as primary.
+    assert.doesNotMatch(preview, /studio-preview-motion-download/);
+    assert.doesNotMatch(preview, /Download motion/);
+    assert.match(preview, /studio-preview-compose-download-hint/);
+    assert.match(preview, /Retry Scene MP4 to download with titles \+ voice/);
+    assert.match(preview, /studio-preview-composed-download/);
+    assert.match(preview, /Download scene MP4/);
     /* Checkpoint B: onScreenText DOM overlay over assetUrl (live Manual draft).
      * Class/testid live in preview-onscreen-overlay.tsx; canvas must host the component. */
     assert.match(preview, /SceneOnScreenOverlay/);
@@ -391,6 +403,32 @@ describe("Content Studio atomId-only entry", () => {
     assert.doesNotMatch(hook, /sessionStorage/);
     assert.doesNotMatch(api, /sessionStorage/);
 
+    const ingestActions = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/hooks/use-atom-content-studio/use-studio-edit-actions/use-scene-ingest-actions.ts"
+      ),
+      "utf8"
+    );
+    assert.match(ingestActions, /export type SceneIngestResult/);
+    assert.match(ingestActions, /Select a scene before filling/);
+    assert.match(ingestActions, /Filled — Save draft to keep/);
+    assert.match(sceneEditor, /result\.ok/);
+    assert.doesNotMatch(sceneEditor, /if\s*\(\s*!ingestError/);
+
+    const readiness = readFileSync(
+      path.join(
+        root,
+        "src/brain/content-studio/compute-scene-readiness.ts"
+      ),
+      "utf8"
+    );
+    assert.match(readiness, /manualScenePromptComplete/);
+    assert.match(
+      readiness,
+      /promptSaved && manualScenePromptComplete\(scene\)/
+    );
+
     assert.match(rail, /isManualWorkspace/);
     assert.match(rail, /!isManualWorkspace && pkg\.status === "research_required"/);
     assert.match(rail, /manualWorkspace=\{isManualWorkspace\}/);
@@ -405,28 +443,53 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(sceneAssetPanel, /studio-generate-image-shell/);
     assert.match(sceneAssetPanel, /Generate Image/);
     assert.match(sceneAssetPanel, /Regenerate Image/);
-    assert.match(sceneAssetPanel, /Motion Prompt/);
-    assert.match(sceneAssetPanel, /studio-motion-prompt-field/);
+    // Motion Prompt lives in the scene prompt accordion (not asset panel).
     assert.match(
       sceneAssetPanel,
       /Add and save Motion Prompt instructions before generating video\./
     );
-    assert.match(
-      sceneAssetPanel,
-      /Describe what the subject does during this video/
-    );
+    assert.doesNotMatch(sceneAssetPanel, /studio-motion-prompt-field/);
     assert.doesNotMatch(sceneAssetPanel, /Optional Veo/);
-    // Layout: Asset Type toggle → Motion Prompt → Generate Video
+    assert.match(sceneEditor, /PromptFieldAccordion/);
+    assert.match(sceneEditor, /onSceneMotionPromptChange/);
     const assetVideoBtn = sceneAssetPanel.indexOf("studio-scene-asset-video");
-    const motionField = sceneAssetPanel.indexOf("studio-motion-prompt-field");
     const generateVideo = sceneAssetPanel.indexOf("studio-generate-video");
-    assert.ok(assetVideoBtn >= 0 && motionField > assetVideoBtn);
-    assert.ok(generateVideo > motionField);
+    assert.ok(assetVideoBtn >= 0 && generateVideo > assetVideoBtn);
     assert.match(sceneAssetPanel, /showMotionPrompt/);
     assert.match(sceneAssetPanel, /assetType === "video"/);
+    assert.match(
+      sceneAssetPanel,
+      /assetType: sceneEdits\.assetType/
+    );
+    assert.match(sceneAssetPanel, /Scene Visual/);
+    assert.match(sceneAssetPanel, /Still image/);
+    assert.match(sceneAssetPanel, /Motion video/);
+    assert.match(sceneAssetPanel, /studio-asset-type-mode-hint/);
+    assert.match(
+      sceneAssetPanel,
+      /Still image: one image \+ voice → final MP4\. No motion video\./
+    );
+    assert.match(
+      sceneAssetPanel,
+      /Motion video: animates the current scene image/
+    );
+    assert.match(sceneAssetPanel, /Motion clip/);
+    assert.doesNotMatch(sceneAssetPanel, /Raw Motion Clip/);
+    assert.doesNotMatch(sceneAssetPanel, /Asset Type/);
+    assert.match(sceneAssetPanel, /Not required/);
+    assert.doesNotMatch(sceneAssetPanel, /Motion current/);
+    assert.doesNotMatch(sceneAssetPanel, /return "N\/A"/);
+    assert.match(sceneEditor, /Scene Visual/);
+    assert.match(sceneEditor, /Still image/);
+    assert.match(sceneEditor, /Motion video/);
+    assert.doesNotMatch(sceneEditor, /Asset Type/);
     assert.match(sceneAssetPanel, /Voiceover/);
     assert.match(sceneAssetPanel, /Final Scene Video/);
     assert.match(sceneAssetPanel, /Create Scene MP4/);
+    assert.match(sceneAssetPanel, /studio-compose-open/);
+    assert.match(sceneAssetPanel, /Download scene MP4 \(titles \+ voice\)/);
+    assert.match(sceneAssetPanel, /download/);
+    assert.doesNotMatch(sceneAssetPanel, /Open \/ download scene MP4/);
     assert.doesNotMatch(sceneAssetPanel, /studio-scene-image-thumb/);
     assert.doesNotMatch(
       sceneAssetPanel,
@@ -436,7 +499,9 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(pasteSheet, /Fill Scene/);
     assert.match(pasteSheet, /studio-paste-prompt-textarea/);
     assert.match(pasteSheet, /Motion Prompt/);
-    assert.match(pasteSheet, /nothing is\s+generated until you Save Scene/i);
+    assert.match(pasteSheet, /Voice Direction/);
+    assert.match(pasteSheet, /VOICE DIRECTION/);
+    assert.match(pasteSheet, /nothing is\s+generated\s+until\s+you Save Scene/i);
 
     assert.match(ingestRoute, /requireApiSession/);
     assert.match(ingestRoute, /requireCompanyAccess/);
@@ -493,6 +558,7 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(hook, /applySceneCount/);
     assert.match(hook, /addScene/);
     assert.match(hook, /removeSelectedScene/);
+    assert.match(hook, /clearSelectedScene/);
     assert.match(hook, /globalVisualStyle/);
     assert.match(hook, /sceneStructure/);
     // Derived idle/loading — no sync loading setState in Effects; no timer evasion.
@@ -519,6 +585,146 @@ describe("Content Studio atomId-only entry", () => {
 
     // UI must not import channels (constants come from content-studio barrel).
     assert.doesNotMatch(rail, /@\/brain\/channels/);
+  });
+
+  it("Character Profile card sits below GVS; accordion densifies scene prompts", () => {
+    const rail = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/prompt-rail/studio-prompt-rail.tsx"
+      ),
+      "utf8"
+    );
+    const sceneEditor = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/prompt-rail/scene-editor.tsx"
+      ),
+      "utf8"
+    );
+    const stillType = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/prompt-rail/scene-asset-panel/still-type-section.tsx"
+      ),
+      "utf8"
+    );
+    const characterCard = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/prompt-rail/character-profile-card.tsx"
+      ),
+      "utf8"
+    );
+    const accordion = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/prompt-rail/prompt-field-accordion.tsx"
+      ),
+      "utf8"
+    );
+
+    const gvsIdx = rail.indexOf("<GlobalVisualStyleField");
+    const charIdx = rail.indexOf("<CharacterProfileCard");
+    const sceneIdx = rail.indexOf("<SceneEditor");
+    assert.ok(gvsIdx >= 0 && charIdx > gvsIdx && sceneIdx > charIdx);
+
+    assert.match(rail, /CharacterProfileSheet/);
+    assert.match(characterCard, /studio-character-card/);
+    assert.match(characterCard, /Needs setup/);
+    assert.match(characterCard, /Identity locked/);
+    assert.match(sceneEditor, /PromptFieldAccordion/);
+    assert.doesNotMatch(sceneEditor, /PromptCard/);
+    assert.match(accordion, /studio-prompt-accordion/);
+    assert.match(accordion, /PromptFieldSheet/);
+    assert.doesNotMatch(stillType, /studio-motion-prompt-field/);
+    assert.match(stillType, /studio-source-video-block/);
+  });
+
+  it("character presence is per scene: paste links one scene, render gates on the link", () => {
+    const readSource = (relative: string) =>
+      readFileSync(path.join(root, relative), "utf8");
+    const sceneEditor = readSource(
+      "src/components/dashboard/content/studio/prompt-rail/scene-editor.tsx"
+    );
+    const characterLink = readSource(
+      "src/components/dashboard/content/studio/prompt-rail/scene-character-link.tsx"
+    );
+    const pasteSheet = readSource(
+      "src/components/dashboard/content/studio/prompt-rail/paste-prompt-sheet.tsx"
+    );
+    const storyboard = readSource(
+      "src/components/dashboard/content/studio/storyboard.tsx"
+    );
+    const storyboardCss = readSource(
+      "src/styles/content-studio/storyboard.css"
+    );
+    const studio = readSource(
+      "src/components/dashboard/content/content-studio.tsx"
+    );
+    const ingestActions = readSource(
+      "src/components/dashboard/content/hooks/use-atom-content-studio/use-studio-edit-actions/use-scene-ingest-actions.ts"
+    );
+    const saveActions = readSource(
+      "src/components/dashboard/content/hooks/use-atom-content-studio/use-studio-edit-actions/use-save-reset-actions.ts"
+    );
+    const fullGenerate = readSource(
+      "src/components/dashboard/content/hooks/use-atom-content-studio/use-studio-edit-actions/use-scene-full-generate.ts"
+    );
+    const helpers = readSource(
+      "src/components/dashboard/content/hooks/use-atom-content-studio/package-edit-helpers.ts"
+    );
+    const prepareImage = readSource(
+      "src/brain/channels/youtube-short/render-saved-scene-image/prepare-scene-render.ts"
+    );
+    const prepareVideo = readSource(
+      "src/brain/channels/youtube-short/render-saved-scene-video/prepare-scene-video.ts"
+    );
+    const applyStaleOrFinal = readSource(
+      "src/brain/channels/youtube-short/render-saved-scene-image/apply-stale-or-final.ts"
+    );
+    const sceneSourceRevision = readSource(
+      "src/brain/channels/youtube-short/scene-source-revision.ts"
+    );
+
+    // Scene-level control: add or remove the character for this scene only.
+    assert.match(sceneEditor, /SceneCharacterLink/);
+    assert.match(sceneEditor, /onSceneCharacterLinkChange/);
+    assert.match(characterLink, /studio-scene-character-add/);
+    assert.match(characterLink, /studio-scene-character-remove/);
+    assert.match(studio, /setSceneEditField\("characterId", v\)/);
+
+    // Paste: a CHARACTER block links that scene; a conflicting block does not
+    // silently rewrite the shared profile.
+    assert.match(ingestActions, /characterId: hint \? nextProfile\.id : ""/);
+    assert.match(ingestActions, /characterHintConflicts/);
+    assert.match(ingestActions, /characterDraftIsEmpty/);
+    assert.match(pasteSheet, /studio-paste-prompt-notice/);
+    assert.match(pasteSheet, /puts the character in this\s+scene/);
+
+    // No path links the character to every scene any more.
+    assert.doesNotMatch(saveActions, /buildCharacterLinkPatches/);
+    assert.doesNotMatch(fullGenerate, /buildCharacterLinkPatches/);
+    assert.doesNotMatch(helpers, /buildCharacterLinkPatches/);
+    // Unlink round-trips instead of being dropped as an empty patch value.
+    assert.match(helpers, /explicit unlink/);
+
+    // Render + Veo read the per-scene link.
+    assert.match(prepareImage, /isSceneCharacterLinked/);
+    assert.match(prepareImage, /characterLinked && shortPkg\.primaryCharacter/);
+    assert.match(prepareImage, /currentImageSourceRevision/);
+    assert.match(prepareVideo, /isSceneCharacterLinked/);
+    assert.match(prepareVideo, /currentVideoSourceRevision/);
+    // Verify paths share the same revision SoT (no prepare/verify divergence).
+    assert.match(applyStaleOrFinal, /currentImageSourceRevision/);
+    assert.match(sceneSourceRevision, /isSceneCharacterLinked/);
+    assert.match(sceneSourceRevision, /currentImageSourceRevision/);
+    assert.match(sceneSourceRevision, /currentVideoSourceRevision/);
+
+    // Storyboard marks the scenes the character appears in.
+    assert.match(storyboard, /storyboard-scene-character-/);
+    assert.match(storyboard, /studio-storyboard__badge--cast/);
+    assert.match(storyboardCss, /\.studio-storyboard__badge--cast/);
   });
 
   it("Phase 3E: Manual rail drops scene-count clutter; storyboard owns Add/Remove", () => {
@@ -548,10 +754,13 @@ describe("Content Studio atomId-only entry", () => {
       path.join(root, "src/components/dashboard/content/content-studio.tsx"),
       "utf8"
     );
-    const css = readFileSync(
-      path.join(root, "src/styles/content-studio.css"),
-      "utf8"
-    );
+    const css = [
+      readFileSync(path.join(root, "src/styles/content-studio.css"), "utf8"),
+      readFileSync(
+        path.join(root, "src/styles/content-studio/storyboard.css"),
+        "utf8"
+      ),
+    ].join("\n");
 
     // Rail: no scene-count presets / Apply / Add / Remove
     assert.doesNotMatch(rail, /SceneSetup/);
@@ -570,17 +779,61 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(storyboard, /studio-add-scene/);
     assert.match(storyboard, /studio-remove-selected/);
     assert.match(storyboard, /studio-remove-scene-confirm/);
+    assert.match(storyboard, /studio-clear-scene/);
+    assert.match(storyboard, /studio-clear-scene-confirm/);
+    assert.match(storyboard, /studio-reset-clean-slate/);
+    assert.match(storyboard, /studio-reset-clean-slate-confirm/);
     assert.match(storyboard, /studio-storyboard-min-scenes-hint/);
     assert.match(storyboard, /Add Scene/);
     assert.match(storyboard, /Remove Selected/);
+    assert.match(storyboard, /Clear Scene/);
+    assert.match(storyboard, /Reset Studio/);
     assert.doesNotMatch(
       storyboard,
       /promptMode === "manual" &&\s*Boolean\(onAddScene\)/
     );
     assert.match(storyboard, /data-selected=\{selected \? "true" : "false"\}/);
     assert.match(storyboard, /aria-pressed=\{selected\}/);
+    assert.match(storyboard, /studio-storyboard__badge--visual/);
+    assert.match(storyboard, /STILL/);
+    assert.match(storyboard, /MOTION/);
+    assert.match(css, /\.studio-storyboard__badge--visual/);
     assert.match(shell, /onRemoveSelectedScene/);
+    assert.match(shell, /onClearSelectedScene/);
+    assert.match(shell, /onClearScene/);
     assert.match(shell, /onAddScene/);
+    assert.match(shell, /onResetStudioCleanSlate/);
+    assert.match(
+      readFileSync(
+        path.join(
+          root,
+          "src/components/dashboard/content/hooks/use-atom-content-studio/studio-production-api/patch-durable-edits.ts"
+        ),
+        "utf8"
+      ),
+      /resetCleanSlate/
+    );
+    assert.match(
+      readFileSync(
+        path.join(
+          root,
+          "src/components/dashboard/content/hooks/use-atom-content-studio/studio-production-api/patch-durable-edits.ts"
+        ),
+        "utf8"
+      ),
+      /clearSceneId/
+    );
+    // In-flight render/save responses must not resurrect scenes a reset cleared.
+    assert.match(
+      readFileSync(
+        path.join(
+          root,
+          "src/components/dashboard/content/hooks/use-atom-content-studio/use-studio-bundle.ts"
+        ),
+        "utf8"
+      ),
+      /isStaleBundleApply\(appliedGenerationRef\.current/
+    );
     assert.doesNotMatch(studio, /onApplySceneCount/);
     assert.match(
       readFileSync(
@@ -718,10 +971,18 @@ describe("Content Studio atomId-only entry", () => {
     const preview = readFileSync(
       path.join(
         root,
-        "src/components/dashboard/content/studio/preview-canvas.tsx"
+        "src/components/dashboard/content/studio/preview/studio-preview-canvas.tsx"
       ),
       "utf8"
     );
+    const previewFrameMedia = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/preview/preview-frame-media.tsx"
+      ),
+      "utf8"
+    );
+    const previewSurface = `${preview}\n${previewFrameMedia}`;
     const workspace = readFileSync(
       path.join(
         root,
@@ -736,31 +997,38 @@ describe("Content Studio atomId-only entry", () => {
       ),
       "utf8"
     );
-    const css = readFileSync(
+    const cssEntry = readFileSync(
       path.join(root, "src/styles/content-studio.css"),
       "utf8"
     );
+    const cssPreviewFrame = readFileSync(
+      path.join(root, "src/styles/content-studio/preview-frame.css"),
+      "utf8"
+    );
 
-    assert.match(preview, /studio-preview-composed-video/);
-    assert.match(preview, /showingComposed/);
-    assert.match(preview, /object-contain/);
-    assert.match(preview, /data-media=/);
+    assert.match(previewSurface, /studio-preview-composed-video/);
+    assert.match(previewSurface, /showingComposed/);
+    assert.match(previewSurface, /object-contain/);
+    assert.match(previewSurface, /data-media=/);
+    assert.match(previewSurface, /useSyncedDraftAv|studio-preview-play-synced/);
+    assert.match(previewSurface, /draftAvSynced/);
     // Must not recreate a full-width landscape player under the frame.
-    assert.doesNotMatch(preview, /studio-preview-composed-player/);
+    assert.doesNotMatch(previewSurface, /studio-preview-composed-player/);
     assert.doesNotMatch(
-      preview,
+      previewSurface,
       /className="w-full rounded-md bg-black"/
     );
     // Storyboard ownership stays on the workspace, once (import + JSX).
-    assert.doesNotMatch(preview, /StudioStoryboard|studio-storyboard/);
+    assert.doesNotMatch(previewSurface, /StudioStoryboard|studio-storyboard/);
     assert.match(workspace, /<StudioStoryboard[\s\n]/);
     assert.equal(
       (workspace.match(/<StudioStoryboard[\s\n]/g) ?? []).length,
       1
     );
     assert.match(storyboard, /data-testid="studio-storyboard"/);
-    assert.match(css, /\.studio-preview-frame--short/);
-    assert.match(css, /aspect-ratio:\s*9\s*\/\s*16/);
+    assert.match(cssEntry, /@import "\.\/content-studio\/preview-frame\.css"/);
+    assert.match(cssPreviewFrame, /\.studio-preview-frame--short/);
+    assert.match(cssPreviewFrame, /aspect-ratio:\s*9\s*\/\s*16/);
   });
 });
 

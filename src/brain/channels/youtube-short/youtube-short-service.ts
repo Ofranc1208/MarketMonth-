@@ -59,6 +59,7 @@ export {
 export {
   addShortScene,
   applyShortSceneStructureAction,
+  clearShortScene,
   createEmptySceneCard,
   increaseShortSceneCount,
   newManualSceneId,
@@ -146,12 +147,6 @@ export {
   type SceneComposedVideoState,
   type SceneComposedVideoStatus,
 } from "./scene-composed-video-state";
-
-export {
-  buildOnScreenTextLayout,
-  splitOnScreenTextBlocks,
-  type OnScreenTextLayout,
-} from "./on-screen-text-layout";
 
 export {
   shortRenderInputSchema,

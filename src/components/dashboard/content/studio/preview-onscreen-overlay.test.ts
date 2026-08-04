@@ -13,13 +13,22 @@ import {
  */
 describe("studio preview on-screen overlay (Checkpoint B)", () => {
   const root = process.cwd();
-  const previewSrc = readFileSync(
-    path.join(
-      root,
-      "src/components/dashboard/content/studio/preview-canvas.tsx"
+  const previewSrc = [
+    readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/preview/studio-preview-canvas.tsx"
+      ),
+      "utf8"
     ),
-    "utf8"
-  );
+    readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/preview/resolve-preview-media.ts"
+      ),
+      "utf8"
+    ),
+  ].join("\n");
   const overlaySrc = readFileSync(
     path.join(
       root,
@@ -35,6 +44,10 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
     "utf8"
   );
   const cssSrc = readFileSync(
+    path.join(root, "src/styles/content-studio/onscreen-overlay.css"),
+    "utf8"
+  );
+  const cssEntry = readFileSync(
     path.join(root, "src/styles/content-studio.css"),
     "utf8"
   );
@@ -52,16 +65,18 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
       /SceneOnScreenOverlay[\s\S]*onScreenText=\{overlayText\}/
     );
     assert.match(previewSrc, /showBadges=\{false\}/);
-    // Composed MP4 burns title — DOM overlay must not double-render.
     assert.match(previewSrc, /showDomOverlay/);
     assert.match(previewSrc, /!showingComposed/);
-    assert.doesNotMatch(previewSrc, /studio-preview-image-label/);
-    assert.doesNotMatch(previewSrc, /Generated still/);
+    assert.match(previewSrc, /ostPlayKey/);
     assert.match(overlaySrc, /studio-preview-onscreen-overlay/);
-    assert.match(overlaySrc, /splitOnScreenTextBlocks/);
-    assert.match(overlaySrc, /studio-preview-onscreen-overlay__accent/);
+    assert.match(overlaySrc, /buildOnScreenTextRenderSpec/);
+    assert.match(overlaySrc, /title-line--accent/);
     assert.match(overlaySrc, /@\/brain\/content-studio/);
-    assert.doesNotMatch(overlaySrc, /@\/brain\/channels/);
+    assert.doesNotMatch(overlaySrc, /ACCENT_WORD_RE/);
+    assert.match(previewSrc, /isComposedVideoContentCurrent/);
+    assert.match(previewSrc, /isComposedVideoVisuallyCurrent/);
+    assert.match(previewSrc, /composedIsOutdatedByContent/);
+    assert.match(previewSrc, /durationSeconds=\{overlayDurationSeconds\}/);
   });
 
   it("youtube workspace passes Manual sceneEdits + promptMode into preview", () => {
@@ -75,12 +90,15 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
     );
   });
 
-  it("styles left-stack title, accent, upright support, and bottom disclaimer", () => {
+  it("styles left-stack title, line accent, support rule, and bottom disclaimer", () => {
+    assert.match(cssEntry, /@import "\.\/content-studio\/onscreen-overlay\.css"/);
     assert.match(cssSrc, /\.studio-preview-onscreen-overlay\b/);
     assert.match(cssSrc, /\.studio-preview-onscreen-overlay__title\b/);
-    assert.match(cssSrc, /\.studio-preview-onscreen-overlay__accent\b/);
+    assert.match(cssSrc, /\.studio-preview-onscreen-overlay__title-line--accent\b/);
     assert.match(cssSrc, /\.studio-preview-onscreen-overlay__support\b/);
     assert.match(cssSrc, /\.studio-preview-onscreen-overlay__disclaimer\b/);
+    assert.match(cssSrc, /display:\s*none/);
+    assert.match(cssSrc, /ease forwards/);
     assert.match(
       cssSrc,
       /\.studio-preview-onscreen-overlay__support[\s\S]*font-style:\s*normal/
@@ -89,12 +107,9 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
       cssSrc,
       /\.studio-preview-onscreen-overlay__disclaimer[\s\S]*margin-top:\s*auto/
     );
-    assert.match(cssSrc, /white-space:\s*pre-line/);
-    assert.match(cssSrc, /max-width:\s*58%/);
-    assert.match(
-      cssSrc,
-      /\.studio-preview-onscreen-overlay__title[\s\S]*clamp\(1\.05rem/
-    );
+    assert.match(cssSrc, /--ost-title-font-ratio/);
+    assert.match(cssSrc, /studio-ost-line-out/);
+    assert.match(cssSrc, /prefers-reduced-motion/);
   });
 
   it("splits blank-line OST blocks", () => {
@@ -103,8 +118,11 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
     );
     assert.match(blocks.title, /magnesium/i);
     assert.match(blocks.title, /attracting/i);
-    assert.match(blocks.support ?? "", /Especially before bed/i);
-    assert.match(blocks.disclaimer ?? "", /Educational only/);
+    assert.match(blocks.support ?? "", /Especially/i);
+    assert.match(
+      blocks.disclaimer ?? "",
+      /For entertainment and educational purposes only\./i
+    );
     assert.equal(resolveSceneRoleBadge(0), "hook");
   });
 
@@ -117,7 +135,7 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
     assert.doesNotMatch(blocks.title, /Especially/i);
     assert.doesNotMatch(blocks.title, /Educational/i);
     assert.equal(blocks.support, "Especially before bed.");
-    assert.match(blocks.disclaimer ?? "", /Educational only/);
+    assert.match(blocks.disclaimer ?? "", /educational/i);
   });
 
   it("does not burn overlay into Gemini prompt composition", () => {

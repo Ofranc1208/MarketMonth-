@@ -441,6 +441,12 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
         { atomId, sceneId, companyIdHint: companyId },
         {
           deleteSceneVoice: async (id) => {
+            // Persist-before-delete: voice slot must already be gone when CDN delete runs.
+            const mid = loadProductionBundle(atomId, revision);
+            const midScene = mid?.packages
+              .find((p) => p.formatId === "youtube_short")
+              ?.scenes.find((s) => s.id === sceneId);
+            assert.equal(midScene?.voice, undefined);
             deletedIds.push(id);
             return { ok: true };
           },
@@ -466,6 +472,62 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
         ?.scenes.find((s) => s.id === sceneId);
       assert.equal(reloadedScene?.voice, undefined);
       assert.equal(reloadedScene?.render?.assetUrl, imageUrl);
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("clear rejects while voice generation is running", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Running clear guard narration."
+    );
+    try {
+      const seeded = loadProductionBundle(atomId, revision);
+      assert.ok(seeded);
+      const shortPkg = seeded.packages.find((p) => p.formatId === "youtube_short");
+      assert.ok(shortPkg);
+      const withRunning = {
+        ...seeded,
+        packages: seeded.packages.map((p) =>
+          p.formatId !== "youtube_short"
+            ? p
+            : {
+                ...p,
+                scenes: p.scenes.map((s) =>
+                  s.id !== sceneId
+                    ? s
+                    : {
+                        ...s,
+                        voice: {
+                          status: "running" as const,
+                          requestedAt: new Date().toISOString(),
+                          startedAt: new Date().toISOString(),
+                          attempt: 1,
+                          updatedAt: new Date().toISOString(),
+                          scriptUsed: s.narration,
+                          sourceRevision: "rev_running",
+                        },
+                      }
+                ),
+              }
+        ),
+      };
+      saveProductionBundle(withRunning);
+
+      let deleted = false;
+      const cleared = await clearYouTubeShortSavedSceneVoice(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          deleteSceneVoice: async () => {
+            deleted = true;
+            return { ok: true };
+          },
+        }
+      );
+      assert.equal(cleared.ok, false);
+      if (cleared.ok) throw new Error("expected clear reject");
+      assert.equal(cleared.code, "short_voice.already_running");
+      assert.equal(deleted, false);
     } finally {
       cleanup(atomId, revision);
     }
@@ -497,6 +559,91 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
         .find((p) => p.formatId === "youtube_short")
         ?.scenes.find((s) => s.id === sceneId);
       assert.equal(scene?.voice?.status, "failed");
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("stale scene revision does not overwrite newer narration edits", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Original narration for stale race."
+    );
+    try {
+      process.env.MM_VOICE_RENDER = "live";
+      process.env.MM_VOICE_PROVIDER = "gemini";
+
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      const pending = renderYouTubeShortSavedSceneVoice(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          generateVoice: async (script) => {
+            await gate;
+            return {
+              status: "generated",
+              provider: "gemini",
+              model: "gemini-test",
+              asset_ref: "mem://stale",
+              script_used: script,
+              bytes: Buffer.from("wav"),
+              mimeType: "audio/wav",
+              durationSeconds: 2.5,
+            };
+          },
+          uploadSceneVoice: async () => ({
+            assetRef: "imagekit://stale-voice",
+            assetUrl: "https://ik.imagekit.io/test/stale-voice.wav",
+            storageProvider: "imagekit",
+            storageFileId: "stale-voice",
+            mimeType: "audio/wav",
+            bytes: 3,
+          }),
+        }
+      );
+
+      let midStatus: string | undefined;
+      for (let i = 0; i < 50; i++) {
+        await new Promise((r) => setTimeout(r, 20));
+        const mid = loadProductionBundle(atomId, revision);
+        const midScene = mid?.packages
+          .find((p) => p.formatId === "youtube_short")
+          ?.scenes.find((s) => s.id === sceneId);
+        midStatus = midScene?.voice?.status;
+        if (midStatus === "running") break;
+      }
+      assert.equal(midStatus, "running");
+
+      const changed = await patchYouTubeShortDurableEdits({
+        atomId,
+        companyIdHint: companyId,
+        edits: {
+          scenes: {
+            [sceneId]: { narration: "Changed during TTS mid-flight." },
+          },
+        },
+      });
+      assert.equal(changed.ok, true);
+
+      release();
+      const outcome = await pending;
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) {
+        assert.equal(outcome.code, "short_voice.stale_scene_revision");
+      }
+
+      const final = loadProductionBundle(atomId, revision);
+      const scene = final?.packages
+        .find((p) => p.formatId === "youtube_short")
+        ?.scenes.find((s) => s.id === sceneId);
+      assert.equal(scene?.narration, "Changed during TTS mid-flight.");
+      assert.notEqual(
+        scene?.voice?.status,
+        "succeeded",
+        "stale success must not attach as current"
+      );
     } finally {
       cleanup(atomId, revision);
     }

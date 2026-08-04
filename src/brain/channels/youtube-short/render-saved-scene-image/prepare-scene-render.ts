@@ -15,22 +15,21 @@ import { createAtomRepository } from "@/brain/store";
 import {
   composeShortSceneEffectiveImagePrompt,
   hashEffectiveImagePrompt,
-  hashSceneRenderSource,
 } from "../compose-effective-image-prompt";
 import {
   checkInFlight,
   priorSucceededAssetFields,
 } from "../in-flight-guard";
 import { SHORT_RENDER_ERROR_CODES } from "../render-errors";
+import { currentImageSourceRevision } from "../scene-source-revision";
 import type { SceneRenderState } from "../scene-render-state";
 import {
   shortRenderInputSchema,
   type ShortRenderInput,
 } from "../short-render-input";
-import { persistShortPackage } from "../persist-short-package";
-
+import { isSceneCharacterLinked } from "../youtube-short-draft";
 import { fail } from "./fail";
-import { withSceneRender } from "./persist-scene-render";
+import { persistSceneRender } from "./persist-scene-render";
 import type {
   RenderSavedSceneImageInput,
   RenderSavedSceneImageResult,
@@ -146,9 +145,13 @@ export async function prepareSceneRender(
         retryable: true,
       },
     };
-    workingPkg = withSceneRender(workingPkg, sceneId, recovered);
     try {
-      workingBundle = await persistShortPackage(workingBundle, workingPkg);
+      ({ bundle: workingBundle, shortPkg: workingPkg } = await persistSceneRender(
+        workingBundle,
+        workingPkg,
+        sceneId,
+        recovered
+      ));
     } catch {
       /* best-effort */
     }
@@ -179,13 +182,20 @@ export async function prepareSceneRender(
     };
   }
 
-  const sourceRevision = hashSceneRenderSource({
-    visualPrompt: scene.visualPrompt,
-    assetType,
-  });
+  // Character conditioning is per scene: only scenes linked to the Short's
+  // profile get identity / continuity text.
+  const characterLinked = isSceneCharacterLinked(scene, shortPkg.primaryCharacter);
+  // Same SoT as apply-stale-or-final — includes characterLinked.
+  const sourceRevision = currentImageSourceRevision(scene, shortPkg);
   const effectivePrompt = composeShortSceneEffectiveImagePrompt(
     shortPkg.globalVisualStyle,
-    scene.visualPrompt
+    scene.visualPrompt,
+    characterLinked && shortPkg.primaryCharacter
+      ? {
+          identityPrompt: shortPkg.primaryCharacter.identityPrompt,
+          continuityPrompt: shortPkg.primaryCharacter.continuityPrompt,
+        }
+      : undefined
   );
   const promptHash = hashEffectiveImagePrompt(effectivePrompt);
   const requestId = `req_${randomUUID()}`;

@@ -4,6 +4,7 @@ import path from "node:path";
 import type { ContentBrainContext } from "@/brain/content/types";
 import { loadFixtureBrandCore } from "@/brain/content/repository/load-fixture-brand-core";
 import { parseFixtureCsv } from "@/brain/content/repository/parse-fixture-csv";
+import { allowDevCompanyAliases } from "@/lib/company-profile/allow-dev-company-aliases";
 import { artifactRelativePath } from "@/lib/company-profile/artifact-store";
 import {
   readCompanyProfileAsBrainContext,
@@ -48,17 +49,10 @@ const ZYNAVA_DEV_COMPANY_ID_ALIASES: Record<string, string> = {
   "www.zynava.com": "zynava.com",
 };
 
-/** Zynava short aliases: DEV/test by default; opt-in for prod; kill-switch false. */
-function allowZynavaDevAliases(): boolean {
-  if (process.env.ALLOW_DEV_COMPANY_ALIASES === "false") return false;
-  if (process.env.ALLOW_DEV_COMPANY_ALIASES === "true") return true;
-  return process.env.NODE_ENV !== "production";
-}
-
 function companyIdAliases(): Record<string, string> {
   return {
     ...CLEARFLOW_COMPANY_ID_ALIASES,
-    ...(allowZynavaDevAliases() ? ZYNAVA_DEV_COMPANY_ID_ALIASES : {}),
+    ...(allowDevCompanyAliases() ? ZYNAVA_DEV_COMPANY_ID_ALIASES : {}),
   };
 }
 

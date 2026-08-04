@@ -2,16 +2,36 @@ import type {
   SceneCard,
   YouTubeShortFormatPackage,
 } from "@/brain/content-studio/schemas/format-package";
+import {
+  isSceneCharacterLinked,
+  type PrimaryCharacter,
+} from "../youtube-short-draft";
 
 import type { SceneComposedVideoState } from "../scene-composed-video-state";
 import type { SceneRenderState } from "../scene-render-state";
 import type { SceneVideoState } from "../scene-video-state";
 import type { SceneVoiceState } from "../scene-voice-state";
 
+import { traceShortAssetStale } from "../short-pipeline-trace";
+
 import { invalidateFinalShort } from "./cascades";
 import { computeSceneStaleFlags } from "./flags";
 import { markStale, textEq } from "./internal";
 import type { SceneStaleFlags } from "./types";
+
+function characterFingerprint(
+  character: PrimaryCharacter | undefined
+): string {
+  if (!character) return "";
+  return [
+    character.id,
+    character.identityPrompt.trim(),
+    character.continuityPrompt.trim(),
+    character.referenceImageUrl ?? "",
+    character.referenceAssetRef ?? "",
+    character.status,
+  ].join("|");
+}
 
 function applyFlagsToScene(
   scene: SceneCard,
@@ -74,6 +94,10 @@ export function applyAssetStaleRules(
     after.globalVisualStyle
   );
 
+  const characterChanged =
+    characterFingerprint(before.primaryCharacter) !==
+    characterFingerprint(after.primaryCharacter);
+
   const scenes = after.scenes.map((scene) => {
     const prev = beforeById.get(scene.id);
     if (!prev) {
@@ -83,7 +107,13 @@ export function applyAssetStaleRules(
     }
 
     const flags = computeSceneStaleFlags(prev, scene);
-    if (globalStyleChanged) {
+    // A character edit only touches the scenes that carry the character —
+    // scenes it left, and scenes it is in now.
+    const characterAffectsScene =
+      characterChanged &&
+      (isSceneCharacterLinked(prev, before.primaryCharacter) ||
+        isSceneCharacterLinked(scene, after.primaryCharacter));
+    if (globalStyleChanged || characterAffectsScene) {
       flags.render = true;
       flags.video = true;
       flags.composedVideo = true;
@@ -99,6 +129,41 @@ export function applyAssetStaleRules(
     }
 
     anyStale = true;
+    const triggerFields: string[] = [];
+    if (globalStyleChanged) triggerFields.push("globalVisualStyle");
+    if (characterAffectsScene) triggerFields.push("primaryCharacter");
+    if (flags.render) {
+      traceShortAssetStale({
+        sceneId: scene.id,
+        assetKind: "image",
+        triggerFields: [...triggerFields, "visualPrompt"],
+        keptUrl: Boolean(scene.render?.assetUrl),
+      });
+    }
+    if (flags.voice) {
+      traceShortAssetStale({
+        sceneId: scene.id,
+        assetKind: "voice",
+        triggerFields: [...triggerFields, "narration", "voiceDirection"],
+        keptUrl: Boolean(scene.voice?.assetUrl),
+      });
+    }
+    if (flags.video) {
+      traceShortAssetStale({
+        sceneId: scene.id,
+        assetKind: "video",
+        triggerFields: [...triggerFields, "motionPrompt", "still"],
+        keptUrl: Boolean(scene.video?.assetUrl),
+      });
+    }
+    if (flags.composedVideo) {
+      traceShortAssetStale({
+        sceneId: scene.id,
+        assetKind: "compose",
+        triggerFields: [...triggerFields, "onScreenText", "upstream"],
+        keptUrl: Boolean(scene.composedVideo?.assetUrl),
+      });
+    }
     return applyFlagsToScene(scene, flags, now);
   });
 

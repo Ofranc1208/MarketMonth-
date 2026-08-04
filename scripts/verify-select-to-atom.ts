@@ -121,7 +121,7 @@ const CHECKS: Check[] = [
     run: () => {
       const studio = read("src/components/dashboard/content/content-studio.tsx");
       const atomHook = read(
-        "src/components/dashboard/content/hooks/use-atom-content-studio.ts"
+        "src/components/dashboard/content/hooks/use-atom-content-studio/use-atom-content-studio.ts"
       );
       const mtHook = read(
         "src/components/dashboard/marketing-topic/hooks/use-content-directions.ts"

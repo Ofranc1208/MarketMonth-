@@ -15,6 +15,28 @@ describe("Phase 4A effective prompt + ShortRenderInput", () => {
     assert.equal(out, "style A\n\nscene B");
   });
 
+  it("includes character identity/continuity once between style and scene", () => {
+    const out = composeEffectiveImagePrompt("style A", "scene B", {
+      identityPrompt: "identity once",
+      continuityPrompt: "continuity once",
+    });
+    assert.equal(
+      out,
+      "style A\n\nidentity once\n\ncontinuity once\n\nscene B"
+    );
+    assert.equal((out.match(/identity once/g) ?? []).length, 1);
+    assert.equal((out.match(/continuity once/g) ?? []).length, 1);
+  });
+
+  it("does not put narration into the image prompt", () => {
+    const out = composeShortSceneEffectiveImagePrompt("style", "scene look", {
+      identityPrompt: "same face",
+    });
+    assert.doesNotMatch(out, /narration/i);
+    assert.match(out, /same face/);
+    assert.match(out, /scene look/);
+  });
+
   it("preserves a 3,300-character scene prompt", () => {
     const scene = "S".repeat(3300);
     const out = composeShortSceneEffectiveImagePrompt("global style", scene);

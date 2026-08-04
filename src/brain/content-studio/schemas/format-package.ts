@@ -10,10 +10,12 @@ import {
   SCENE_NARRATION_MAX_CHARS,
   SCENE_ON_SCREEN_TEXT_MAX_CHARS,
   SCENE_VISUAL_PROMPT_MAX_CHARS,
+  SCENE_VOICE_DIRECTION_MAX_CHARS,
   SHORT_PACKAGE_IMAGE_PROMPT_MAX_CHARS,
   VIDEO_CHAPTER_VISUAL_PROMPT_MAX_CHARS,
   YOUTUBE_SHORT_SCENE_COUNT_MAX,
   YOUTUBE_SHORT_SCENE_COUNT_MIN,
+  primaryCharacterSchema,
   youtubeShortDurableEditsSchema,
   youtubeShortGeneratedBaselineSchema,
   youtubeShortSceneAssetTypeSchema,
@@ -46,6 +48,10 @@ export const sceneCardSchema = z.object({
   durationSeconds: z.number().positive(),
   /** Empty allowed for Short Manual scaffolding (Phase 3D). */
   narration: z.string().max(SCENE_NARRATION_MAX_CHARS),
+  /**
+   * TTS delivery / performance notes (not spoken). Optional on older bundles.
+   */
+  voiceDirection: z.string().max(SCENE_VOICE_DIRECTION_MAX_CHARS).optional(),
   onScreenText: z.string().max(SCENE_ON_SCREEN_TEXT_MAX_CHARS).optional(),
   /** Empty allowed for Short Manual scaffolding (Phase 3D). */
   visualPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS),
@@ -56,6 +62,11 @@ export const sceneCardSchema = z.object({
   motionPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS).optional(),
   /** Short production asset kind; omitted on Video scenes. */
   assetType: youtubeShortSceneAssetTypeSchema.optional(),
+  /**
+   * Link to Short-level primaryCharacter.id. Optional — older bundles omit it.
+   * Multiple scenes may share the same characterId.
+   */
+  characterId: z.string().min(1).max(80).optional(),
   transition: z.string().max(80).optional(),
   chapterId: z.string().optional(),
   /**
@@ -100,6 +111,11 @@ export const youtubeShortFormatPackageSchema = z.object({
    * Effective project-level visual continuity (merged from durable / baseline).
    */
   globalVisualStyle: z.string().max(2000).optional(),
+  /**
+   * Short-level recurring character (WHO). Optional — older bundles omit it.
+   * Effective value merges durableEdits over generatedBaseline.
+   */
+  primaryCharacter: primaryCharacterSchema.optional(),
   scenes: z
     .array(sceneCardSchema)
     .min(YOUTUBE_SHORT_SCENE_COUNT_MIN)
@@ -127,6 +143,11 @@ export const youtubeShortFormatPackageSchema = z.object({
    * Optional — absent on older bundles.
    */
   finalShort: packageFinalShortStateSchema.optional(),
+  /**
+   * Bumped on clean-slate / scene-structure mutations. Media persists CAS against
+   * this so late in-flight renders cannot overwrite a wiped package.
+   */
+  studioGeneration: z.number().int().nonnegative().optional(),
 });
 
 export const videoChapterSchema = z.object({

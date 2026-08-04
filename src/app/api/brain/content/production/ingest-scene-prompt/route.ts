@@ -128,5 +128,6 @@ export async function POST(request: Request) {
     extracted: outcome.extracted,
     repairUsed: outcome.repairUsed,
     model: outcome.model,
+    ...(outcome.character ? { character: outcome.character } : {}),
   });
 }

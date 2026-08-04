@@ -2,6 +2,8 @@ import type { ContentProductionBundle } from "@/brain/content-studio/schemas/for
 import type {
   ComposeSceneVideoRequest,
   ComposeSceneVideoResult,
+  MediaPreflightInput,
+  MediaPreflightResult,
   StoredVideoAsset,
 } from "@/brain/render";
 
@@ -24,6 +26,10 @@ export type RenderSavedSceneComposedVideoDeps = {
     bytes: Buffer;
     mimeType: string;
   }) => Promise<StoredVideoAsset>;
+  /** Test injection — bypasses ffprobe on synthetic compose bytes. */
+  runMediaPreflight?: (
+    input: MediaPreflightInput
+  ) => Promise<MediaPreflightResult>;
 };
 
 export type RenderSavedSceneComposedVideoResult =

@@ -8,6 +8,7 @@ import {
   buildScenePatches,
   editsFromPackage,
   isShortPackage,
+  primaryCharacterChanged,
   resolveGlobalVisualStyle,
   sceneEditsFromPackage,
 } from "../package-edit-helpers";
@@ -15,9 +16,12 @@ import {
   EMPTY_EDITS,
   EMPTY_SCENE,
   type FormatEdits,
+  type PrimaryCharacterDraft,
   type SceneEditFields,
   type StudioPromptMode,
 } from "../types";
+
+type StringEditField = Exclude<keyof FormatEdits, "primaryCharacter">;
 
 import type { StudioEditActionsDeps } from "./types";
 
@@ -110,7 +114,11 @@ export function useDerivedEditState({
         0;
       const styleDirty =
         edits.globalVisualStyle !== resolveGlobalVisualStyle(activePackage);
-      return sceneDirty || styleDirty;
+      const characterDirty = primaryCharacterChanged(
+        edits.primaryCharacter,
+        activePackage
+      );
+      return sceneDirty || styleDirty || characterDirty;
     }
     const base = editsFromPackage(activePackage);
     return (
@@ -145,7 +153,7 @@ export function useDerivedEditState({
   );
 
   const setEditField = useCallback(
-    (field: keyof FormatEdits, value: string) => {
+    (field: StringEditField, value: string) => {
       if (formatId === "youtube_short" && promptMode !== "manual") return;
       setEditsByFormat((prev) => ({
         ...prev,
@@ -153,6 +161,22 @@ export function useDerivedEditState({
           ...(prev[formatId] ??
             (activePackage ? editsFromPackage(activePackage) : EMPTY_EDITS)),
           [field]: value,
+        },
+      }));
+      setSaveLabel("Unsaved changes");
+    },
+    [activePackage, formatId, promptMode, setEditsByFormat, setSaveLabel]
+  );
+
+  const setPrimaryCharacter = useCallback(
+    (value: PrimaryCharacterDraft) => {
+      if (formatId === "youtube_short" && promptMode !== "manual") return;
+      setEditsByFormat((prev) => ({
+        ...prev,
+        [formatId]: {
+          ...(prev[formatId] ??
+            (activePackage ? editsFromPackage(activePackage) : EMPTY_EDITS)),
+          primaryCharacter: value,
         },
       }));
       setSaveLabel("Unsaved changes");
@@ -189,6 +213,7 @@ export function useDerivedEditState({
     dirty,
     setPromptMode,
     setEditField,
+    setPrimaryCharacter,
     setSceneEditField,
   };
 }

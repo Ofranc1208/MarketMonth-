@@ -38,3 +38,8 @@ export function renderStepLockKey(
 ): string {
   return sceneId ? `${step}:${atomId}:${sceneId}` : `${step}:${atomId}`;
 }
+
+/** Serializes Short package mutations (reset, structure, media persist CAS). */
+export function packageMutationLockKey(atomId: string): string {
+  return `package:${atomId}`;
+}

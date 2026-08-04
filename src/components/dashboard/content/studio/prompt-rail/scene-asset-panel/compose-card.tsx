@@ -97,10 +97,12 @@ export function ComposeCard({
           href={durableComposed.assetUrl}
           target="_blank"
           rel="noreferrer"
+          download
           className="studio-asset-panel__link"
           data-testid="studio-compose-open"
+          title="Download scene MP4 with titles and voice burned in"
         >
-          Open / download scene MP4
+          Download scene MP4 (titles + voice)
         </a>
       ) : null}
 
@@ -120,7 +122,7 @@ export function ComposeCard({
           className="studio-asset-panel__hint"
           data-testid="studio-compose-duration"
         >
-          MP4 duration {durableComposed.durationSeconds.toFixed(2)}s
+          Final Scene · {durableComposed.durationSeconds.toFixed(2)}s
         </p>
       ) : null}
       {hasComposedMp4 && durableComposed?.durationSeconds == null ? (
@@ -131,13 +133,26 @@ export function ComposeCard({
           Duration Unverified
         </p>
       ) : null}
-      {durableComposed?.status === "failed" && durableComposed.error ? (
+      {durableComposed?.status === "failed" &&
+      durableComposed.error &&
+      !state.hideStaleComposeError ? (
         <p
           className="studio-asset-panel__error studio-asset-panel__error--clamp"
           data-testid="studio-compose-error"
           title={durableComposed.error.message}
         >
           {durableComposed.error.message}
+        </p>
+      ) : null}
+      {durableComposed?.status === "failed" &&
+      durableComposed.error &&
+      state.hideStaleComposeError ? (
+        <p
+          className="studio-asset-panel__hint"
+          data-testid="studio-compose-error-previous"
+          title={durableComposed.error.message}
+        >
+          Previous compose failure (superseded while regenerating)
         </p>
       ) : null}
     </div>

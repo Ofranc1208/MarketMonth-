@@ -9,7 +9,9 @@ import {
 
 import {
   buildScenePatches,
+  draftToPrimaryCharacter,
   isShortPackage,
+  primaryCharacterChanged,
   resolveGlobalVisualStyle,
 } from "../package-edit-helpers";
 import {
@@ -160,10 +162,15 @@ export function useSceneFullGenerate({
 
     const styleBase = resolveGlobalVisualStyle(activePackage);
     const styleChanged = edits.globalVisualStyle !== styleBase;
+    const characterDirty = primaryCharacterChanged(
+      edits.primaryCharacter,
+      activePackage
+    );
     const scenePatches = buildScenePatches(activePackage, sceneEditsById);
     const needsSave =
       dirty ||
       styleChanged ||
+      characterDirty ||
       Boolean(scenePatches[selectedSceneId]);
 
     const initialPlan = planSceneFullGenerate({
@@ -171,6 +178,19 @@ export function useSceneFullGenerate({
       target: selectedSceneEdits,
       needsSave,
       styleChanged,
+      characterChanged: characterDirty,
+      characterContinuity: edits.primaryCharacter.continuityPrompt,
+    });
+    // Structured plan event (browser-safe TRACE; lengths/IDs only).
+    void import("@/brain/debug/pipeline-trace").then(({ pipelineTrace }) => {
+      pipelineTrace("short.full_generate.plan", {
+        sceneId: selectedSceneId,
+        save: initialPlan.save,
+        image: initialPlan.image,
+        voice: initialPlan.voice,
+        veo: initialPlan.veo,
+        compose: initialPlan.compose,
+      });
     });
 
     setFullGenerateProgress({
@@ -201,16 +221,32 @@ export function useSceneFullGenerate({
       if (plan.save) {
         setStep("save", "running");
         setSaveLabel("Saving…");
+        const primaryCharacter = characterDirty
+          ? draftToPrimaryCharacter({
+              ...edits.primaryCharacter,
+              id:
+                edits.primaryCharacter.id.trim() ||
+                `chr_${Date.now().toString(16)}`,
+              updatedAt: new Date().toISOString(),
+            })
+          : undefined;
+        // Each scene's own characterId travels in its scene patch — saving here
+        // must not link the character to scenes the user did not opt in.
+        const mergedScenes = scenePatches;
         const result = await patchShortDurableEdits({
           atomId,
           edits: {
-            ...(Object.keys(scenePatches).length > 0
-              ? { scenes: scenePatches }
+            ...(Object.keys(mergedScenes).length > 0
+              ? { scenes: mergedScenes }
               : {}),
             ...(styleChanged
               ? { globalVisualStyle: edits.globalVisualStyle }
               : {}),
+            ...(primaryCharacter ? { primaryCharacter } : {}),
           },
+          ...(typeof activePackage.studioGeneration === "number"
+            ? { expectedStudioGeneration: activePackage.studioGeneration }
+            : {}),
         });
         if (!result.ok) {
           setStep("save", "error");
@@ -244,6 +280,8 @@ export function useSceneFullGenerate({
           target: selectedSceneEdits,
           needsSave: false,
           styleChanged: false,
+          characterChanged: false,
+          characterContinuity: edits.primaryCharacter.continuityPrompt,
         });
         // Refresh step marks for reuse after save
         setFullGenerateProgress((prev) => ({
@@ -391,6 +429,7 @@ export function useSceneFullGenerate({
     atomState,
     dirty,
     edits.globalVisualStyle,
+    edits.primaryCharacter,
     formatId,
     promptMode,
     renderBusyMap,
@@ -405,5 +444,17 @@ export function useSceneFullGenerate({
     setStep,
   ]);
 
-  return { generateCompleteScene, fullGenerateProgress };
+  const clearFullGenerateProgress = useCallback(() => {
+    setFullGenerateProgress({
+      active: false,
+      steps: { ...IDLE_STEPS },
+      error: null,
+    });
+  }, []);
+
+  return {
+    generateCompleteScene,
+    fullGenerateProgress,
+    clearFullGenerateProgress,
+  };
 }

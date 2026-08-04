@@ -1,0 +1,149 @@
+/* OST DOM overlay — ratios from OST_LAYOUT via inline CSS vars (shared with ASS). */
+.studio-preview-onscreen-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  container-type: size;
+  padding:
+    calc(var(--ost-title-top-ratio, 0.12) * 100cqh)
+    calc(var(--ost-margin-right-ratio, 0.35) * 100%)
+    calc(var(--ost-disclaimer-bottom-ratio, 0.035) * 100cqh)
+    calc(var(--ost-left-ratio, 0.075) * 100%);
+  box-sizing: border-box;
+  font-family: var(--ost-font-family, var(--font-heading, ui-sans-serif, system-ui, sans-serif));
+}
+
+.studio-preview-onscreen-overlay__stack {
+  max-width: 100%;
+  align-self: flex-start;
+  text-align: left;
+}
+
+.studio-preview-onscreen-overlay__badges {
+  display: none; /* product overlay: no Scene/role chips on the frame */
+}
+
+.studio-preview-onscreen-overlay__title {
+  margin: 0;
+  font-size: calc(var(--ost-title-font-ratio, 0.068) * 100cqh);
+  font-weight: 750;
+  line-height: var(--ost-title-line-height, 1.08);
+  letter-spacing: -0.03em;
+  color: rgb(250 248 244 / 0.97);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+/*
+ * Enter: fill both (hidden until start, hold after).
+ * Exit: forwards only — NOT both — so delayed exit does not fight enter hold.
+ * Timeline is wall-clock from mount; remount on Play from start to re-sync.
+ */
+.studio-preview-onscreen-overlay--animate
+  .studio-preview-onscreen-overlay__title-line {
+  display: block;
+  animation:
+    studio-ost-line-in var(--ost-enter-dur, 350ms) cubic-bezier(0.22, 0.9, 0.3, 1) both,
+    studio-ost-line-out var(--ost-exit-dur, 450ms) ease forwards;
+  animation-delay: var(--ost-enter-delay, 0ms), var(--ost-exit-delay, 7900ms);
+}
+
+.studio-preview-onscreen-overlay__title-line {
+  display: block;
+}
+
+.studio-preview-onscreen-overlay__title-line--accent {
+  color: var(--studio-overlay-accent, #9aab6e);
+}
+
+@keyframes studio-ost-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ost-slide, 20px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes studio-ost-line-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-preview-onscreen-overlay--animate
+    .studio-preview-onscreen-overlay__title-line,
+  .studio-preview-onscreen-overlay--animate
+    .studio-preview-onscreen-overlay__support {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.studio-preview-onscreen-overlay__support {
+  /* Full title column — short rule via ::before only (not text width). */
+  margin: calc(var(--ost-rule-gap-ratio, 0.012) * 100cqh) 0 0;
+  padding-top: calc(var(--ost-support-gap-ratio, 0.014) * 100cqh);
+  width: 100%;
+  max-width: 100%;
+  font-size: calc(var(--ost-support-font-ratio, 0.0315) * 100cqh);
+  font-weight: 500;
+  font-style: normal;
+  font-synthesis: none;
+  line-height: var(--ost-support-line-height, 1.25);
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.95);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.studio-preview-onscreen-overlay__support::before {
+  content: "";
+  display: block;
+  width: calc(var(--ost-rule-width-ratio, 0.11) * 100cqw);
+  max-width: 40%;
+  height: max(1px, calc(var(--ost-rule-thickness-ratio, 0.0016) * 100cqh));
+  margin-bottom: calc(var(--ost-support-gap-ratio, 0.014) * 100cqh);
+  background: var(--studio-overlay-accent, #9aab6e);
+}
+
+.studio-preview-onscreen-overlay__support-line {
+  display: inline;
+}
+
+.studio-preview-onscreen-overlay--animate
+  .studio-preview-onscreen-overlay__support {
+  animation:
+    studio-ost-line-in var(--ost-enter-dur, 350ms) cubic-bezier(0.22, 0.9, 0.3, 1) both,
+    studio-ost-line-out var(--ost-exit-dur, 450ms) ease forwards;
+  animation-delay: var(--ost-support-delay, 1014ms), var(--ost-exit-delay, 7900ms);
+}
+
+.studio-preview-onscreen-overlay__disclaimer {
+  margin: 0;
+  margin-top: auto;
+  align-self: center;
+  width: auto;
+  max-width: 96%;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(0.4rem, 2.2cqw, 0.62rem);
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: rgb(235 230 220 / 0.78);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.studio-preview-onscreen-overlay--compact .studio-preview-onscreen-overlay__title {
+  font-size: calc(var(--ost-title-font-ratio, 0.068) * 92cqh);
+}

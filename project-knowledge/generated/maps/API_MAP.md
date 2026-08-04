@@ -8,6 +8,12 @@
 | /api/brain/content-atom/review | `src/app/api/brain/content-atom/review/route.ts` |
 | /api/brain/content-atom | `src/app/api/brain/content-atom/route.ts` |
 | /api/brain/content-directions | `src/app/api/brain/content-directions/route.ts` |
+| /api/brain/content/production/assemble-final-short | `src/app/api/brain/content/production/assemble-final-short/route.ts` |
+| /api/brain/content/production/ingest-scene-prompt | `src/app/api/brain/content/production/ingest-scene-prompt/route.ts` |
+| /api/brain/content/production/render-scene-composed-video | `src/app/api/brain/content/production/render-scene-composed-video/route.ts` |
+| /api/brain/content/production/render-scene-image | `src/app/api/brain/content/production/render-scene-image/route.ts` |
+| /api/brain/content/production/render-scene-video | `src/app/api/brain/content/production/render-scene-video/route.ts` |
+| /api/brain/content/production/render-scene-voice | `src/app/api/brain/content/production/render-scene-voice/route.ts` |
 | /api/brain/content/production | `src/app/api/brain/content/production/route.ts` |
 | /api/brain/session | `src/app/api/brain/session/route.ts` |
 | /api/brain/topic-candidates | `src/app/api/brain/topic-candidates/route.ts` |

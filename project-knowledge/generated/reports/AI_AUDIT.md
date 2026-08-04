@@ -11,7 +11,7 @@
 - API execution status: `ok`
 - HTTP status: `200`
 - Context files supplied: `project-knowledge/QUALITY_RUBRIC.md`, `project-knowledge/ARCHITECTURE.md`, `project-knowledge/CURRENT_STATE.md`, `project-knowledge/generated/reports/QUALITY_SCORE.md`, `project-knowledge/generated/reports/STRUCTURE_WARNINGS.md`
-- Context size: `18104` bytes
+- Context size: `16972` bytes
 - Response generated from live API: `yes`
 - AI affects official score: `no`
 - Secrets in context: `excluded` (.env.local never sent; only sanitized docs)
@@ -20,90 +20,85 @@
 
 ## Observations
 
-Summary review (sanitized context). Concrete observations and recommendations.
+Summary audit (based on provided files). I do not change or comment on the official score — these are advisory observations and recommendations only.
 
 1) Top architecture risks
-- Ownership drifting (high risk)
-  - Evidence: PK-QUALITY-004 (−8) — 27 unowned/undesignated source paths under src/app/dev/brain/idea-lab and several API routes.
-  - Risk: unowned code becomes stale, unreviewed, and may violate import/ownership rules or ship accidental behavior.
-  - Recommendation: immediately assign owners for each listed path (or move to an explicit dev/sandbox area), update ownership-rules.json, and run knowledge:update / knowledge:check to close the deduction.
-
-- Deep imports / cross-feature coupling
-  - Evidence: PK-QUALITY-063 (−1) — deep import: src/components/brand/brand-approved.tsx → @/components/dashboard/dashboard-home/phase-query.
-  - Risk: bypassing public API increases coupling, breaks surface ownership rules, and makes refactors risky.
-  - Recommendation: replace deep imports with a documented public API entry (index.ts) for the target surface or extract the shared piece into a genuinely shared domain or ui/lib location.
-
-- Large files and mixed responsibilities
-  - Evidence: PK-QUALITY-060 (−2) — build-activation-profile.ts (599 lines), bootstrap-dev-workspace.ts (532 lines).
-  - Risk: monolithic files hide mixed responsibilities, hard to test, and increase merge conflict surface.
-  - Recommendation: split files by responsibility (parsing / transforming / builders / adapters). Prefer small modules with well-named exports and unit tests.
-
-- Layer mixing in server routes
-  - Evidence: PK-QUALITY-061 (−1) — route.ts mixes db, server, next, engine layers.
-  - Risk: routes that perform DB/engine operations directly make testing and ownership boundaries unclear, and violate the "thin route" pattern.
-  - Recommendation: extract DB and engine calls into named service modules owned by appropriate surfaces; keep route handlers thin orchestration layers.
-
-- Missing environment configuration visibility
-  - Evidence: PK-QUALITY-051 (−4) — 15 referenced env keys not in .env.example (image/voice providers, OpenAI models, feature flags).
-  - Risk: hidden required config leads to onboarding friction and accidental credential exposure or misconfiguration in CI.
-  - Recommendation: add all referenced keys to .env.example with guidance (required/optional, provider hints), and document which are sensitive and should be in secrets manager.
+- Failing probes block confidence in correctness and merges
+  - npm test = failing; lint = failing (QUALITY_SCORE shows tests & lint failed). Tests/lint failures increase risk of regressions and undetected contract breaks.
+- Missing runtime configuration documentation
+  - 28 referenced process.env keys are not in .env.example (QUALITY_SCORE → PK-QUALITY-051). Undocumented envs make local/dev/CI setup error-prone and hide security/config risks.
+- Large, monolithic source file
+  - src/lib/company-profile/csv-contract.ts = 959 lines (> 500). Long files hide mixed responsibilities and increase merge-conflict / review friction.
+- Partial / mocked subsystems in scope of integrations
+  - Current_State: Discovery Phase partial, Content Brain partial, many routes are Prototype/Mocked. There’s a concrete risk of other teams or agents integrating against non-live behavior or drifting expectations.
+- Diffuse separation of shared contracts vs feature internals
+  - ARCHITECTURE.md requires explicit shared domain contracts (e.g., src/domain/*) but the repo shows limited evidence of a canonical domain contract surface; that increases coupling risk when features reach into internals.
 
 2) Independence / coupling concerns
-- Forbidden import directions may be occurring
-  - Observation: architecture forbids components ↔ engine cross-imports; discovery UI must use src/lib/discovery/stages.ts contract.
-  - Action: run an automated import-scan for forbidden paths (e.g., components importing engine or db). Enforce in CI via an import-linter/ESLint rule.
+- Import boundary enforcement
+  - Architecture rules forbid components/* → engine/* and feature-to-feature internal imports, but enforcement relies on guardian collectors. Without lint rules preventing restricted imports, accidental coupling can occur.
+- Public API surfaces not explicit enough
+  - The architecture expects features to expose public entrypoints (index.ts/tsx). If those are not consistently present and lint-enforced, consumers may import internals.
+- UI ↔ engine/drizzle/db direction
+  - ARCHITECTURE.md forbids UI importing engine/db. Audit evidence does not show automated enforcement; this is an ongoing coupling risk especially as partial features get completed.
+- Cross-stage orchestration responsibilities unclear in places
+  - Orchestration must compose public interfaces without mutating internals — absent clear contract artifacts (types + tests) this can lead to brittle integrations.
 
-- Orchestration surfaces lacking clear public APIs
-  - Observation: Dashboard/orchestration is allowed to compose public interfaces but must not own internals. Deep-import finding indicates missing or incomplete public entrypoints.
-  - Recommendation: define and publish publicApiEntrypoints for surfaces that others must use; update ownership rules and add index files exporting only the public surface contract.
+3) Documentation gaps (concrete)
+- Missing .env.example entries
+  - 28 env keys are missing. Example keys (from report): GEMINI_API_KEY, IMAGEKIT_PRIVATE_KEY, MM_IMAGE_PROVIDER, MM_VOICE_PROVIDER, OPENAI_MAX_CONCURRENCY, RATE_LIMIT_STORE, ATOM_CRAFT_POLISH_PROVIDER, BRAIN_HISTORY_STORE, TOPIC_TITLE_HOOK_PROVIDER (full list in QUALITY_SCORE).
+- Domain/shared contract directory
+  - ARCHITECTURE.md references future src/domain/* but that surface is not shown as populated — missing central API/type contracts for cross-feature coordination.
+- Public API ownership mapping
+  - Features should publish explicit publicApiEntrypoints (ownership-rules.json referenced). The repo docs do not contain a readily visible mapping of each feature’s public exports and intended consumers.
+- Test failure diagnostics / remediation guidance
+  - QUALITY_SCORE notes tests failing but generated report does not include failing test names/stack traces. Easier triage needs more granular failure info in CI artifacts and docs.
+- Status/contract of mocked vs live services
+  - Current_State describes Partial/Mocked status, but there is no lightweight machine-readable flag or feature-flag mapping in code indicating which endpoints are mock-only vs production-ready.
 
-- Dev/sandbox artifacts coupling into prod areas
-  - Observation: large set of files under src/app/dev/brain/idea-lab (UI, tests, PDFs) are unowned and mixed with app routes.
-  - Risk: accidental imports or shipping of experimental code into production bundles.
-  - Recommendation: move experimental code to a clearly marked sandbox package/folder (e.g., /dev-sandbox) and exclude from production build, or assign explicit owners and lifecycle policies.
+4) Recommended next priorities (ordered, concrete actions)
+1. Fix CI-grade failures (High priority)
+   - Run: npm test locally, capture failing tests; fix or create failing-test tickets. Ensure CI fails fast on test/lint failures.
+   - Run: npm run lint; resolve lint failures; add lint step to required CI checks if absent.
+   - Outcome: pass tests + lint → restores confidence & allows safe refactors.
 
-3) Documentation gaps
-- Ownership metadata incomplete
-  - Evidence: many unowned paths in PK-QUALITY-004; ownership-rules.json is referenced but ownership entries are missing.
-  - Recommendation: update ownership-rules.json (or equivalent) to include the unowned paths and publicApiEntrypoints; add owner contact and expected lifecycle (maintain/archived).
+2. Populate .env.example and document env ownership (High)
+   - Add the 28 missing env keys into .env.example with short descriptions and owners (example: GEMINI_API_KEY — LLM provider key — owner: infra/ai).
+   - Add a README section mapping env keys → feature/owner → required vs optional → safe defaults for local dev.
+   - Add a CI check that rejects code that references new process.env keys unless added to .env.example.
 
-- Public API and domain contract docs missing / incomplete
-  - Observation: ARCHITECTURE.md describes rules and mentions future `src/domain/*` but not all shared contracts exist.
-  - Recommendation: codify shared contracts (e.g., discovery stages, strategy interfaces) in src/domain or src/lib and add README per contract explaining intended consumers and stability guarantees.
+3. Enforce import/interface boundaries (High → Medium)
+   - Add ESLint rules (no-restricted-imports or a custom rule) preventing:
+     - components/* → engine/*, components/* → db/*, feature → otherFeature/internal paths.
+   - Implement a test/lint job that fails on restricted/import violations.
+   - Ensure owners declare publicApiEntrypoints (index.ts) for features used by others; add an eslint rule to prefer explicit imports from those public entrypoints.
 
-- Environment/key usage
-  - Observation: .env.example missing many keys; no per-key docs.
-  - Recommendation: create ENVIRONMENT.md listing each env var, purpose, default/required, and where used (file paths). Mark which values are feature flags vs secrets.
+4. Triage & split the large file (Medium)
+   - Refactor src/lib/company-profile/csv-contract.ts into focused modules: types, parsers, validators, adapters. Target multiple files < 400 lines each.
+   - Add unit tests that cover parsing and normalization behavior.
 
-- Live vs mocked status and integration guidance
-  - Observation: CURRENT_STATE warns about Partial/Mocked features but there's no single canonical map for engineers to check before integrating.
-  - Recommendation: add a short "what is production-ready" table or badge per feature (Live / Partial / Prototype / Mocked) in the relevant feature README and enforce checks for building on non-live systems (as the Agent persona requires).
+5. Harden contract visibility and domain types (Medium)
+   - Create src/domain/ with explicit cross-feature types and stage contracts (e.g., discovery stage types, SocialDiscoveryProfile). Move existing UI-safe stage contract into a canonical location and ensure engine re-exports only necessary types.
+   - Add small integration tests asserting the runtime shape of stage streams (NDJSON endpoints).
 
-4) Recommended next priorities (ranked)
-- P0 — Assign ownership and resolve PK-QUALITY-004 (high impact, medium effort)
-  - Tasks: assign owners to the 27 items; either move experimental files into a sandbox or declare owners and lifecycle; update ownership-rules.json; run knowledge:update + quality:check.
+6. Improve visibility of partial/mocked status (Medium)
+   - Add a machine-readable mapping (e.g., project-knowledge/STATUS_MAP.json or annotations in ownership-rules.json) for feature readiness: live / partial / mock / prototype. Surface in developer docs and CI warnings when tests hit mocked endpoints.
+   - Enforce "hard stop" rule: attempts to consume a Mocked feature from production code must be gated behind explicit feature flags or test-only adapters.
 
-- P0 — Add missing env keys to .env.example and ENV docs (low effort, high value)
-  - Tasks: add the 15 keys from the report with notes (required/optional/provider), and commit to secrets/CI docs.
+7. Operationalize secrets & rate limits (Medium → Low)
+   - For all image/voice/LLM provider keys (IMAGEKIT_*, MM_IMAGE_*, GEMINI_*, MM_VOICE_*), document the required secret store (Vault/Secrets Manager) and add a secure retrieval pattern example in docs.
+   - Document expected concurrency / rate-limit envs (OPENAI_MAX_CONCURRENCY, RATE_LIMIT_STORE) and add runtime guards/metrics.
 
-- P1 — Eliminate deep imports and publish explicit public APIs (medium effort)
-  - Tasks: replace the brand → dashboard deep-import with a public index export; audit repository for similar deep imports; add ESLint/import-linter rules to prevent recurrence.
+8. Improve CI test reporting & owner notifications (Low)
+   - Ensure CI artifacts include failing test names and stack traces in generated reports (linked from QUALITY_SCORE).
+   - Add a daily or PR-based reminder for owners of areas where probes changed status (tests/lint/security).
 
-- P1 — Break up oversized files and re-run tests (medium effort)
-  - Tasks: split build-activation-profile.ts and bootstrap-dev-workspace.ts into focused modules; add unit tests for new modules.
-
-- P2 — Refactor route layering (thin handlers) and extract services (medium effort)
-  - Tasks: refactor src/app/api/onboarding/workspace-context/route.ts to call engine/db services owned in correct modules; document ownership and testing pattern for server routes.
-
-- P2 — Add automated enforcement to CI (low/medium effort)
-  - Tasks: enable import boundary checks (eslint-plugin-boundaries or import/no-internal-modules), require knowledge:check in CI, and fail builds on unowned-path rules.
-
-- P3 — Improve documentation for shared contracts and feature readiness (low effort)
-  - Tasks: add README files in src/lib/discovery, src/domain, and per-surface README badges showing CURRENT_STATE status.
-
-Notes / constraints
-- Do not modify the official deterministic score; these are advisory remediation steps. The repo already runs typecheck/lint/tests (probes passed). Closing the ownership and env gaps will remove the largest deductions and reduce operational risk.
+Quick tactical checks to run now
+- npm run quality:update (or npm run quality:update:fast) locally to reproduce rubric probe results.
+- npm test; npm run lint; fix blocking failures first.
+- Add missing env keys to .env.example and commit under a named owner.
 
 If you want, I can:
-- produce a short PR checklist for each P0/P1 task, or
-- generate a small ESLint/import-linter config snippet to prevent deep imports.
+- Propose exact ESLint config snippets (no-restricted-imports) for the forbidden paths.
+- Propose a concrete refactor plan for src/lib/company-profile/csv-contract.ts (split boundaries and test targets).
+- Produce a template .env.example entries file with owners and short descriptions for the 28 missing keys.
