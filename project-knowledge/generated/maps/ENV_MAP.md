@@ -22,9 +22,6 @@ Names only from `.env.example` + static `process.env.*` in `src/`. Never reads `
 | GOOGLE_CLIENT_ID | Yes | Yes | server-only |
 | GOOGLE_CLIENT_SECRET | Yes | Yes | server-only |
 | HOOK_ENRICHMENT_PROVIDER | Yes | Yes | server-only |
-| IMAGEKIT_PRIVATE_KEY | Yes | Yes | server-only |
-| IMAGEKIT_PUBLIC_KEY | Yes | Yes | server-only |
-| IMAGEKIT_URL_ENDPOINT | Yes | Yes | server-only |
 | INDUSTRY_RESEARCH_ENABLED | Yes | Yes | server-only |
 | INDUSTRY_RESEARCH_LIVE | Yes | Yes | server-only |
 | JSON2VIDEO_API_KEY | Yes | Yes | server-only |
@@ -36,9 +33,8 @@ Names only from `.env.example` + static `process.env.*` in `src/`. Never reads `
 | MM_IMAGE_MODEL | Yes | Yes | server-only |
 | MM_IMAGE_PROVIDER | Yes | Yes | server-only |
 | MM_IMAGE_RENDER | Yes | Yes | server-only |
-| MM_MEDIA_BASE_URL | Yes | No | documented-unused |
-| MM_MEDIA_ROOT | Yes | No | documented-unused |
-| MM_MEDIA_STORAGE | Yes | No | documented-unused |
+| MM_MEDIA_BASE_URL | Yes | Yes | server-only |
+| MM_MEDIA_ROOT | Yes | Yes | server-only |
 | MM_OST_ANIMATION | No | Yes | undocumented |
 | MM_PIPELINE_TRACE | Yes | Yes | server-only |
 | MM_PROVENANCE | Yes | Yes | server-only |

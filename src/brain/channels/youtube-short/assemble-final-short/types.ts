@@ -1,6 +1,6 @@
 import {
   ffmpegConcatSceneClips,
-  uploadFinalShortToImageKit,
+  uploadFinalShort,
   runMediaPreflight,
 } from "@/brain/render";
 
@@ -33,6 +33,6 @@ export type AssembleFinalShortResult =
 
 export type AssembleFinalShortDeps = {
   concat?: typeof ffmpegConcatSceneClips;
-  upload?: typeof uploadFinalShortToImageKit;
+  upload?: typeof uploadFinalShort;
   preflight?: typeof runMediaPreflight;
 };

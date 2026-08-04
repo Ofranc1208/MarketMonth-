@@ -1,6 +1,5 @@
 /**
- * Local disk media storage adapter (Phase 1 foundation).
- * Not wired into production upload orchestrators yet.
+ * Local disk media storage adapter — sole MarketMonth media store.
  */
 
 import { existsSync, mkdirSync, unlinkSync, statSync } from "node:fs";
@@ -15,7 +14,6 @@ import {
 } from "../config/media-storage-config";
 import { ImageConfigError } from "../config/image-provider-config";
 import type { StoredMediaAsset } from "../media-storage.types";
-import { sanitizeImageKitPathSegment } from "./imagekit-core";
 
 export const LOCAL_MEDIA_ALLOWED_MIME = [
   "image/jpeg",
@@ -43,6 +41,11 @@ export class LocalMediaStorageError extends Error {
   }
 }
 
+/** Sanitize one path segment (folder or file stem). */
+export function sanitizeMediaPathSegment(value: string): string {
+  return value.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+}
+
 const MIME_TO_EXT: Record<LocalMediaAllowedMime, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -53,23 +56,19 @@ const MIME_TO_EXT: Record<LocalMediaAllowedMime, string> = {
 function resolveConfig(deps: LocalMediaStorageDeps = {}): LocalMediaConfigResolved {
   if (deps.root && deps.baseUrl) {
     return {
-      provider: "local",
       root: deps.root,
       baseUrl: normalizeMediaBaseUrl(deps.baseUrl),
     };
   }
   const fromEnv = requireLocalMediaConfig();
   return {
-    provider: "local",
     root: deps.root ?? fromEnv.root,
     baseUrl: normalizeMediaBaseUrl(deps.baseUrl ?? fromEnv.baseUrl),
   };
 }
 
-/** Sanitize one path segment (folder or file stem). */
-export function sanitizeLocalMediaSegment(value: string): string {
-  return sanitizeImageKitPathSegment(value);
-}
+/** @deprecated Use sanitizeMediaPathSegment */
+export const sanitizeLocalMediaSegment = sanitizeMediaPathSegment;
 
 function normalizeMime(raw: string): LocalMediaAllowedMime {
   const mime = raw.trim().toLowerCase();
@@ -279,7 +278,7 @@ export async function uploadBytesToLocalMedia(
 
 /**
  * Best-effort delete under MM_MEDIA_ROOT.
- * Missing file → ok (idempotent), matching ImageKit 404 behavior.
+ * Missing file → ok (idempotent).
  */
 export async function deleteLocalMediaFile(
   storageFileId: string,
@@ -323,4 +322,51 @@ export function mimeTypeFromLocalPath(filePath: string): string {
 /** Ensure parent dirs exist (used by tests). */
 export function ensureLocalMediaRoot(root: string): void {
   mkdirSync(root, { recursive: true });
+}
+
+/**
+ * If urlOrRef points at MarketMonth-managed local media, return its absolute
+ * path under MM_MEDIA_ROOT. Otherwise return null (caller may HTTP-fetch).
+ * Never accepts arbitrary filesystem paths from user data.
+ */
+export function tryResolveManagedMediaAbsolutePath(
+  urlOrRef: string,
+  deps: LocalMediaStorageDeps = {}
+): string | null {
+  const raw = urlOrRef.trim();
+  if (!raw) return null;
+
+  let storageFileId: string | null = null;
+  if (raw.startsWith("localmedia://")) {
+    storageFileId = raw.slice("localmedia://".length);
+  } else {
+    try {
+      const config = resolveConfig(deps);
+      const base = normalizeMediaBaseUrl(config.baseUrl);
+      const parsed = new URL(raw);
+      const baseParsed = new URL(base.endsWith("/") ? base : `${base}/`);
+      if (
+        parsed.origin === baseParsed.origin &&
+        parsed.pathname.startsWith(baseParsed.pathname.replace(/\/$/, ""))
+      ) {
+        const basePath = baseParsed.pathname.replace(/\/$/, "");
+        const rest = parsed.pathname.slice(basePath.length).replace(/^\//, "");
+        if (rest) {
+          storageFileId = rest
+            .split("/")
+            .map((p) => decodeURIComponent(p))
+            .join("/");
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  if (!storageFileId) return null;
+  try {
+    return resolveLocalMediaAbsolutePath(storageFileId, deps);
+  } catch {
+    return null;
+  }
 }

@@ -4,7 +4,7 @@ import type {
 } from "@/brain/content-studio/schemas/format-package";
 import {
   ffmpegConcatSceneClips,
-  uploadFinalShortToImageKit,
+  uploadFinalShort,
   runMediaPreflight,
 } from "@/brain/render";
 
@@ -127,7 +127,7 @@ export async function assembleYouTubeShortFinalLocked(
   }
 
   const runConcat = deps.concat ?? ffmpegConcatSceneClips;
-  const runUpload = deps.upload ?? uploadFinalShortToImageKit;
+  const runUpload = deps.upload ?? uploadFinalShort;
   const runPreflight = deps.preflight ?? runMediaPreflight;
 
   try {

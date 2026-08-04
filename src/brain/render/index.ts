@@ -27,34 +27,26 @@ export {
   pcmToWav,
 } from "./adapters/pcm-to-wav";
 export {
-  uploadGeneratedImageToImageKit,
-  buildImageKitObjectPath,
-  type StoredImageAsset,
-  type ImageKitUploadDeps,
-} from "./adapters/imagekit-upload";
+  uploadGeneratedImage,
+  buildMediaObjectPath,
+  type MediaUploadDeps,
+} from "./adapters/store-generated-image";
 export {
-  deleteImageKitFile,
-  sanitizeImageKitPathSegment,
-  uploadBytesToImageKit,
-} from "./adapters/imagekit-core";
+  deleteSceneVoice,
+  uploadSceneVoice,
+} from "./adapters/store-scene-voice";
 export {
-  deleteSceneVoiceFromImageKit,
-  uploadSceneVoiceToImageKit,
-  type StoredAudioAsset,
-} from "./adapters/imagekit-audio-upload";
+  deleteSceneVideo,
+  uploadSceneVideo,
+} from "./adapters/store-scene-video";
 export {
-  deleteSceneVideoFromImageKit,
-  uploadSceneVideoToImageKit,
-  type StoredVideoAsset,
-} from "./adapters/imagekit-video-upload";
+  deleteSceneComposedVideo,
+  uploadSceneComposedVideo,
+} from "./adapters/store-scene-composed-video";
 export {
-  deleteSceneComposedVideoFromImageKit,
-  uploadSceneComposedVideoToImageKit,
-} from "./adapters/imagekit-composed-video-upload";
-export {
-  deleteFinalShortFromImageKit,
-  uploadFinalShortToImageKit,
-} from "./adapters/imagekit-final-short-upload";
+  deleteFinalShort,
+  uploadFinalShort,
+} from "./adapters/store-final-short";
 export { ffmpegConcatSceneClips } from "./adapters/ffmpeg-concat-scenes";
 export {
   downloadMediaUrl,
@@ -62,6 +54,7 @@ export {
   guessImageMimeFromUrl,
   isTransientMediaDownloadFailure,
   MediaDownloadError,
+  resolveManagedMediaPath,
   type DownloadMediaUrlDeps,
   type DownloadMediaUrlResult,
   type MediaDownloadRole,
@@ -93,24 +86,24 @@ export {
 export {
   ImageConfigError,
   requireGeminiImageConfig,
-  requireImageKitConfig,
   resolveImageProviderConfig,
   toSafeConfigSummary,
   type ImageProviderConfigResolved,
 } from "./config/image-provider-config";
 export {
+  isLocalMediaConfigured,
   normalizeMediaBaseUrl,
   requireLocalMediaConfig,
   requireMediaStorageConfig,
-  resolveMediaStorageProvider,
   toSafeMediaStorageSummary,
-  type ImageKitMediaConfigResolved,
   type LocalMediaConfigResolved,
-  type MediaStorageConfigResolved,
 } from "./config/media-storage-config";
 export type {
   MediaStorageProvider,
+  StoredAudioAsset,
+  StoredImageAsset,
   StoredMediaAsset,
+  StoredVideoAsset,
 } from "./media-storage.types";
 export {
   LOCAL_MEDIA_ALLOWED_MIME,
@@ -119,7 +112,9 @@ export {
   mimeTypeFromLocalPath,
   resolveLocalMediaAbsolutePath,
   sanitizeLocalMediaSegment,
+  sanitizeMediaPathSegment,
   splitSafeRelativePath,
+  tryResolveManagedMediaAbsolutePath,
   uploadBytesToLocalMedia,
   LocalMediaStorageError,
   type LocalMediaAllowedMime,

@@ -142,6 +142,10 @@
       "sourceFile": "src/app/api/discovery/strategy/route.ts"
     },
     {
+      "path": "/api/media/[...path]",
+      "sourceFile": "src/app/api/media/[...path]/route.ts"
+    },
+    {
       "path": "/api/onboarding/create-plan",
       "sourceFile": "src/app/api/onboarding/create-plan/route.ts"
     },
@@ -260,24 +264,6 @@
       "classification": "server-only"
     },
     {
-      "variable": "IMAGEKIT_PRIVATE_KEY",
-      "inEnvExample": true,
-      "referencedInSrc": true,
-      "classification": "server-only"
-    },
-    {
-      "variable": "IMAGEKIT_PUBLIC_KEY",
-      "inEnvExample": true,
-      "referencedInSrc": true,
-      "classification": "server-only"
-    },
-    {
-      "variable": "IMAGEKIT_URL_ENDPOINT",
-      "inEnvExample": true,
-      "referencedInSrc": true,
-      "classification": "server-only"
-    },
-    {
       "variable": "INDUSTRY_RESEARCH_ENABLED",
       "inEnvExample": true,
       "referencedInSrc": true,
@@ -346,20 +332,14 @@
     {
       "variable": "MM_MEDIA_BASE_URL",
       "inEnvExample": true,
-      "referencedInSrc": false,
-      "classification": "documented-unused"
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "MM_MEDIA_ROOT",
       "inEnvExample": true,
-      "referencedInSrc": false,
-      "classification": "documented-unused"
-    },
-    {
-      "variable": "MM_MEDIA_STORAGE",
-      "inEnvExample": true,
-      "referencedInSrc": false,
-      "classification": "documented-unused"
+      "referencedInSrc": true,
+      "classification": "server-only"
     },
     {
       "variable": "MM_OST_ANIMATION",
@@ -556,7 +536,7 @@
   ],
   "duplicateRoutes": [],
   "ownership": {
-    "unownedCount": 7,
+    "unownedCount": 8,
     "qualifyingFeatureRoots": [
       "src/engine/discovery",
       "src/components/discovery",
@@ -569,7 +549,7 @@
   },
   "contentFingerprints": {
     "routes": "cfd0f9170564bd51",
-    "apis": "fbeadead3bf3049a",
-    "env": "9906c9dd1402e3a4"
+    "apis": "5cb82afbab652cc3",
+    "env": "0cfd8861a36d0105"
   }
 }

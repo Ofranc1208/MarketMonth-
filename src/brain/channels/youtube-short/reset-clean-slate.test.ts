@@ -190,7 +190,7 @@ describe("Studio clean-slate Reset", () => {
                 assetUrl: "https://cdn.example/prior-still.jpg",
                 assetRef: "ref_prior_still",
                 storageFileId: "file_prior_still",
-                storageProvider: "imagekit",
+                storageProvider: "local",
                 updatedAt: new Date().toISOString(),
               },
               voice: {
@@ -198,7 +198,7 @@ describe("Studio clean-slate Reset", () => {
                 assetUrl: "https://cdn.example/prior-voice.mp3",
                 assetRef: "ref_prior_voice",
                 storageFileId: "file_prior_voice",
-                storageProvider: "imagekit",
+                storageProvider: "local",
                 durationSeconds: 12,
                 updatedAt: new Date().toISOString(),
               },
@@ -210,7 +210,7 @@ describe("Studio clean-slate Reset", () => {
         assetUrl: "https://cdn.example/prior-final.mp4",
         assetRef: "ref_prior_final",
         storageFileId: "file_prior_final",
-        storageProvider: "imagekit",
+        storageProvider: "local",
         updatedAt: new Date().toISOString(),
       },
     };

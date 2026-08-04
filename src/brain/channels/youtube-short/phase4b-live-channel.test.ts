@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
@@ -164,8 +165,9 @@ describe("Phase 4B channel live image persistence", () => {
     }
   }
 
-  function liveAdapter(url: string) {
+  function liveAdapter() {
     const png = tinyPortraitPng();
+    const root = mkdtempSync(path.join(tmpdir(), "mm-ch4b-media-"));
     return createLiveImageAdapter({
       gemini: {
         config: {
@@ -177,17 +179,9 @@ describe("Phase 4B channel live image persistence", () => {
           inlineData: { data: png.toString("base64"), mimeType: "image/png" },
         }),
       },
-      imagekit: {
-        config: {
-          publicKey: "pub",
-          privateKey: "priv",
-          urlEndpoint: "https://ik.imagekit.io/demo",
-        },
-        upload: async () => ({
-          fileId: `file_${url.slice(-6)}`,
-          url,
-          filePath: "/marketmonth/scene.png",
-        }),
+      mediaUpload: {
+        root,
+        baseUrl: "http://localhost:3500/api/media",
       },
     });
   }
@@ -201,17 +195,15 @@ describe("Phase 4B channel live image persistence", () => {
         atomId,
         sceneId,
         companyIdHint: companyId,
-        adapter: liveAdapter(
-          "https://ik.imagekit.io/demo/marketmonth/v1.png"
-        ),
+        adapter: liveAdapter(),
       });
       assert.equal(outcome.ok, true);
       if (outcome.ok !== true) throw new Error("render failed");
       assert.equal(outcome.render.status, "succeeded");
       assert.equal(outcome.render.mode, "live");
-      assert.equal(
-        outcome.render.assetUrl,
-        "https://ik.imagekit.io/demo/marketmonth/v1.png"
+      assert.match(
+        outcome.render.assetUrl ?? "",
+        /^http:\/\/localhost:3500\/api\/media\//
       );
       assert.ok(outcome.shortRenderInput.effectivePrompt.includes("L".repeat(3300)));
       assert.doesNotMatch(JSON.stringify(outcome.render), /iVBORw0KGgo/);
@@ -221,9 +213,9 @@ describe("Phase 4B channel live image persistence", () => {
         .find((p) => p.formatId === "youtube_short")
         ?.scenes.find((s) => s.id === sceneId);
       assert.equal(scene?.render?.status, "succeeded");
-      assert.equal(
-        scene?.render?.assetUrl,
-        "https://ik.imagekit.io/demo/marketmonth/v1.png"
+      assert.match(
+        scene?.render?.assetUrl ?? "",
+        /^http:\/\/localhost:3500\/api\/media\//
       );
     } finally {
       cleanup(atomId, revision);
@@ -237,11 +229,11 @@ describe("Phase 4B channel live image persistence", () => {
         atomId,
         sceneId,
         companyIdHint: companyId,
-        adapter: liveAdapter(
-          "https://ik.imagekit.io/demo/marketmonth/keep.png"
-        ),
+        adapter: liveAdapter(),
       });
       assert.equal(first.ok, true);
+      const keptUrl =
+        first.ok === true ? first.render.assetUrl : undefined;
 
       const failAdapter = createLiveImageAdapter({
         gemini: {
@@ -254,12 +246,9 @@ describe("Phase 4B channel live image persistence", () => {
             throw new Error("429 rate limited");
           },
         },
-        imagekit: {
-          config: {
-            publicKey: "pub",
-            privateKey: "priv",
-            urlEndpoint: "https://ik.imagekit.io/demo",
-          },
+        mediaUpload: {
+          root: mkdtempSync(path.join(tmpdir(), "mm-ch4b-fail-")),
+          baseUrl: "http://localhost:3500/api/media",
         },
       });
 
@@ -271,20 +260,14 @@ describe("Phase 4B channel live image persistence", () => {
       });
       assert.equal(second.ok, false);
       assert.equal(second.render?.status, "failed");
-      assert.equal(
-        second.render?.assetUrl,
-        "https://ik.imagekit.io/demo/marketmonth/keep.png"
-      );
+      assert.equal(second.render?.assetUrl, keptUrl);
       assert.equal(second.render?.attempt, 2);
 
       const reloaded = loadProductionBundle(atomId, revision);
       const scene = reloaded?.packages
         .find((p) => p.formatId === "youtube_short")
         ?.scenes.find((s) => s.id === sceneId);
-      assert.equal(
-        scene?.render?.assetUrl,
-        "https://ik.imagekit.io/demo/marketmonth/keep.png"
-      );
+      assert.equal(scene?.render?.assetUrl, keptUrl);
       assert.equal(scene?.render?.status, "failed");
     } finally {
       cleanup(atomId, revision);

@@ -129,7 +129,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
     if (!produced.ok) throw new Error("produce failed");
 
     const sceneId = produced.package.scenes[0]!.id;
-    const imageUrl = "https://ik.imagekit.io/test/scene-still-video.jpg";
+    const imageUrl = "http://localhost:3500/api/media/test/scene-still-video.jpg";
     const withImage: ContentProductionBundle = {
       atomId: atom.atom_id,
       atomRevision: revision,
@@ -145,13 +145,13 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
                   render: {
                     status: "succeeded" as const,
                     assetUrl: imageUrl,
-                    assetRef: "imagekit://still-video",
+                    assetRef: "localmedia://still-video",
                     updatedAt: new Date().toISOString(),
                   },
                   voice: {
                     status: "succeeded" as const,
-                    assetUrl: "https://ik.imagekit.io/test/keep-voice.wav",
-                    assetRef: "imagekit://keep-voice",
+                    assetUrl: "http://localhost:3500/api/media/test/keep-voice.wav",
+                    assetRef: "localmedia://keep-voice",
                     mimeType: "audio/wav",
                     durationSeconds: 12.69,
                     updatedAt: new Date().toISOString(),
@@ -268,9 +268,9 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
             assert.equal(input.sceneId, sceneId);
             assert.equal(input.mimeType, "video/mp4");
             return {
-              assetRef: "imagekit://video1",
-              assetUrl: "https://ik.imagekit.io/test/video1.mp4",
-              storageProvider: "imagekit",
+              assetRef: "localmedia://video1",
+              assetUrl: "http://localhost:3500/api/media/test/video1.mp4",
+              storageProvider: "local",
               storageFileId: "video1",
               mimeType: input.mimeType,
               bytes: input.bytes.length,
@@ -292,7 +292,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
       );
       assert.equal(
         outcome.video.assetUrl,
-        "https://ik.imagekit.io/test/video1.mp4"
+        "http://localhost:3500/api/media/test/video1.mp4"
       );
       assert.equal(outcome.video.sourceImageUrl, imageUrl);
       assert.equal(outcome.video.requestedDurationSeconds, 8);
@@ -307,7 +307,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
       assert.equal(scene?.render?.assetUrl, imageUrl);
       assert.equal(
         scene?.voice?.assetUrl,
-        "https://ik.imagekit.io/test/keep-voice.wav"
+        "http://localhost:3500/api/media/test/keep-voice.wav"
       );
     } finally {
       cleanup(atomId, revision);
@@ -459,9 +459,9 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
             };
           },
           uploadSceneVideo: async () => ({
-            assetRef: "imagekit://stale-veo",
-            assetUrl: "https://ik.imagekit.io/test/stale-veo.mp4",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://stale-veo",
+            assetUrl: "http://localhost:3500/api/media/test/stale-veo.mp4",
+            storageProvider: "local",
             storageFileId: "stale-veo",
             mimeType: "video/mp4",
             bytes: 3,
@@ -569,9 +569,9 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
             };
           },
           uploadSceneVideo: async () => ({
-            assetRef: "imagekit://unlinked-veo",
-            assetUrl: "https://ik.imagekit.io/test/unlinked-veo.mp4",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://unlinked-veo",
+            assetUrl: "http://localhost:3500/api/media/test/unlinked-veo.mp4",
+            storageProvider: "local",
             storageFileId: "unlinked-veo",
             mimeType: "video/mp4",
             bytes: 3,
@@ -589,7 +589,7 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
       assert.equal(scene?.video?.status, "succeeded");
       assert.equal(
         scene?.video?.assetUrl,
-        "https://ik.imagekit.io/test/unlinked-veo.mp4"
+        "http://localhost:3500/api/media/test/unlinked-veo.mp4"
       );
     } finally {
       cleanup(atomId, revision);
@@ -624,9 +624,9 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
             durationSeconds: 4,
           }),
           uploadSceneVideo: async () => ({
-            assetRef: "imagekit://vdel",
-            assetUrl: "https://ik.imagekit.io/test/vdel.mp4",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://vdel",
+            assetUrl: "http://localhost:3500/api/media/test/vdel.mp4",
+            storageProvider: "local",
             storageFileId: "vdel",
             mimeType: "video/mp4",
             bytes: 3,

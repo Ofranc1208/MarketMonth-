@@ -1,6 +1,7 @@
 /**
  * Server-only image provider configuration (Phase 4B).
  * Alias resolution lives here only — callers never read process.env for keys.
+ * Generated stills are stored via local media (MM_MEDIA_ROOT / MM_MEDIA_BASE_URL).
  */
 
 export type ImageRenderMode = "dry_run" | "live";
@@ -14,12 +15,6 @@ export type ImageProviderConfigResolved = {
   liveAvailable: boolean;
   /** Missing variable names only — never values. */
   missing: string[];
-};
-
-export type ImageKitConfigResolved = {
-  publicKey: string;
-  privateKey: string;
-  urlEndpoint: string;
 };
 
 export type GeminiImageConfigResolved = {
@@ -46,9 +41,7 @@ export function resolveImageProviderConfig(): ImageProviderConfigResolved {
   const modelConfigured =
     hasValue("MM_IMAGE_MODEL") || hasValue("GEMINI_IMAGE_MODEL");
   const storageConfigured =
-    hasValue("IMAGEKIT_PUBLIC_KEY") &&
-    hasValue("IMAGEKIT_PRIVATE_KEY") &&
-    hasValue("IMAGEKIT_URL_ENDPOINT");
+    hasValue("MM_MEDIA_ROOT") && hasValue("MM_MEDIA_BASE_URL");
 
   const liveAvailable =
     apiKeyConfigured && modelConfigured && storageConfigured;
@@ -75,11 +68,8 @@ export function resolveImageProviderConfig(): ImageProviderConfigResolved {
     if (!modelConfigured) {
       missing.push("MM_IMAGE_MODEL|GEMINI_IMAGE_MODEL");
     }
-    if (!hasValue("IMAGEKIT_PUBLIC_KEY")) missing.push("IMAGEKIT_PUBLIC_KEY");
-    if (!hasValue("IMAGEKIT_PRIVATE_KEY")) missing.push("IMAGEKIT_PRIVATE_KEY");
-    if (!hasValue("IMAGEKIT_URL_ENDPOINT")) {
-      missing.push("IMAGEKIT_URL_ENDPOINT");
-    }
+    if (!hasValue("MM_MEDIA_ROOT")) missing.push("MM_MEDIA_ROOT");
+    if (!hasValue("MM_MEDIA_BASE_URL")) missing.push("MM_MEDIA_BASE_URL");
   }
 
   return {
@@ -109,24 +99,6 @@ export function requireGeminiImageConfig(): GeminiImageConfigResolved {
     );
   }
   return { apiKey, model, provider };
-}
-
-export function requireImageKitConfig(): ImageKitConfigResolved {
-  const publicKey = trimEnv("IMAGEKIT_PUBLIC_KEY");
-  const privateKey = trimEnv("IMAGEKIT_PRIVATE_KEY");
-  const urlEndpoint = trimEnv("IMAGEKIT_URL_ENDPOINT");
-  const missing: string[] = [];
-  if (!publicKey) missing.push("IMAGEKIT_PUBLIC_KEY");
-  if (!privateKey) missing.push("IMAGEKIT_PRIVATE_KEY");
-  if (!urlEndpoint) missing.push("IMAGEKIT_URL_ENDPOINT");
-  if (missing.length > 0) {
-    throw new ImageConfigError(
-      "storage_not_configured",
-      `Image storage not configured (missing: ${missing.join(", ")})`,
-      false
-    );
-  }
-  return { publicKey, privateKey, urlEndpoint };
 }
 
 export class ImageConfigError extends Error {

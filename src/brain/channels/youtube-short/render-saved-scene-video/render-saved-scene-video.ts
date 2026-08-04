@@ -5,7 +5,7 @@ import type {
 import {
   defaultVideoProviderConfig,
   generateVideo,
-  uploadSceneVideoToImageKit,
+  uploadSceneVideo,
 } from "@/brain/render";
 
 import { priorSucceededAssetFields } from "../in-flight-guard";
@@ -192,7 +192,7 @@ async function renderYouTubeShortSavedSceneVideoLocked(
   }
 
   const runGenerate = deps.generateVideo ?? generateVideo;
-  const runUpload = deps.uploadSceneVideo ?? uploadSceneVideoToImageKit;
+  const runUpload = deps.uploadSceneVideo ?? uploadSceneVideo;
   const runFetch = deps.fetchStill ?? defaultFetchStill;
 
   try {

@@ -54,7 +54,7 @@ function pkg(opts: {
           ? {
               status: "succeeded" as const,
               assetUrl: opts.stillUrl,
-              assetRef: "imagekit://still",
+              assetRef: "localmedia://still",
               updatedAt: new Date().toISOString(),
             }
           : undefined,
@@ -84,7 +84,7 @@ function pkg(opts: {
 describe("scene-source-revision prepare/verify parity", () => {
   it("video revision matches for unlinked scene with non-empty package continuity", () => {
     const shortPkg = pkg({
-      stillUrl: "https://ik.imagekit.io/test/still.jpg",
+      stillUrl: "http://localhost:3500/api/media/test/still.jpg",
     });
     const scene = shortPkg.scenes[0]!;
     // Simulate prepare's veoPrompt (gated) vs the shared SoT used by prepare+verify.
@@ -113,7 +113,7 @@ describe("scene-source-revision prepare/verify parity", () => {
   it("video revision matches for linked scene (continuity included)", () => {
     const shortPkg = pkg({
       characterId: CHARACTER.id,
-      stillUrl: "https://ik.imagekit.io/test/still.jpg",
+      stillUrl: "http://localhost:3500/api/media/test/still.jpg",
     });
     const scene = shortPkg.scenes[0]!;
     const prepareVeoPrompt = composeEffectiveVeoPrompt({

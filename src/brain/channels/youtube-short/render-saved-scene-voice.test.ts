@@ -122,7 +122,7 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
     if (!produced.ok) throw new Error("produce failed");
 
     const sceneId = produced.package.scenes[0]!.id;
-    const imageUrl = "https://ik.imagekit.io/test/scene-still.jpg";
+    const imageUrl = "http://localhost:3500/api/media/test/scene-still.jpg";
     const withImage: ContentProductionBundle = {
       atomId: atom.atom_id,
       atomRevision: revision,
@@ -138,7 +138,7 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
                   render: {
                     status: "succeeded" as const,
                     assetUrl: imageUrl,
-                    assetRef: "imagekit://still",
+                    assetRef: "localmedia://still",
                     updatedAt: new Date().toISOString(),
                   },
                 }
@@ -232,9 +232,9 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
             assert.equal(input.sceneId, sceneId);
             assert.equal(input.mimeType, "audio/wav");
             return {
-              assetRef: "imagekit://voice1",
-              assetUrl: "https://ik.imagekit.io/test/voice1.wav",
-              storageProvider: "imagekit",
+              assetRef: "localmedia://voice1",
+              assetUrl: "http://localhost:3500/api/media/test/voice1.wav",
+              storageProvider: "local",
               storageFileId: "voice1",
               mimeType: input.mimeType,
               bytes: input.bytes.length,
@@ -252,7 +252,7 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
       assert.equal(outcome.voice.scriptUsed, narration);
       assert.equal(
         outcome.voice.assetUrl,
-        "https://ik.imagekit.io/test/voice1.wav"
+        "http://localhost:3500/api/media/test/voice1.wav"
       );
       assert.equal(outcome.voice.mimeType, "audio/wav");
       assert.equal(outcome.voice.durationSeconds, 3.25);
@@ -296,9 +296,9 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
             durationSeconds: 1,
           }),
           uploadSceneVoice: async () => ({
-            assetRef: "imagekit://v1",
-            assetUrl: "https://ik.imagekit.io/test/v1.wav",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://v1",
+            assetUrl: "http://localhost:3500/api/media/test/v1.wav",
+            storageProvider: "local",
             storageFileId: "v1",
             mimeType: "audio/wav",
             bytes: 1,
@@ -321,7 +321,7 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
       const afterOst = ostOnly.bundle.packages
         .find((p) => p.formatId === "youtube_short")
         ?.scenes.find((s) => s.id === sceneId);
-      assert.equal(afterOst?.voice?.assetUrl, "https://ik.imagekit.io/test/v1.wav");
+      assert.equal(afterOst?.voice?.assetUrl, "http://localhost:3500/api/media/test/v1.wav");
       assert.equal(afterOst?.render?.assetUrl, imageUrl);
 
       const narrPatch = await patchYouTubeShortDurableEdits({
@@ -354,9 +354,9 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
             };
           },
           uploadSceneVoice: async () => ({
-            assetRef: "imagekit://v2",
-            assetUrl: "https://ik.imagekit.io/test/v2.wav",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://v2",
+            assetUrl: "http://localhost:3500/api/media/test/v2.wav",
+            storageProvider: "local",
             storageFileId: "v2",
             mimeType: "audio/wav",
             bytes: 2,
@@ -365,7 +365,7 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
       );
       assert.equal(second.ok, true);
       if (second.ok !== true) throw new Error("regen failed");
-      assert.equal(second.voice.assetUrl, "https://ik.imagekit.io/test/v2.wav");
+      assert.equal(second.voice.assetUrl, "http://localhost:3500/api/media/test/v2.wav");
       assert.equal(
         second.voice.scriptUsed,
         "Original narration line. Extra words here."
@@ -426,9 +426,9 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
             durationSeconds: 1.5,
           }),
           uploadSceneVoice: async () => ({
-            assetRef: "imagekit://clear-me",
-            assetUrl: "https://ik.imagekit.io/test/clear-me.wav",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://clear-me",
+            assetUrl: "http://localhost:3500/api/media/test/clear-me.wav",
+            storageProvider: "local",
             storageFileId: "file_clear_me",
             mimeType: "audio/wav",
             bytes: 1,
@@ -594,9 +594,9 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
             };
           },
           uploadSceneVoice: async () => ({
-            assetRef: "imagekit://stale-voice",
-            assetUrl: "https://ik.imagekit.io/test/stale-voice.wav",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://stale-voice",
+            assetUrl: "http://localhost:3500/api/media/test/stale-voice.wav",
+            storageProvider: "local",
             storageFileId: "stale-voice",
             mimeType: "audio/wav",
             bytes: 3,

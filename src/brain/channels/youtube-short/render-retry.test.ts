@@ -8,7 +8,7 @@ describe("failed regeneration preserves previous successful asset", () => {
     const prior = {
       status: "succeeded" as const,
       assetUrl: "https://cdn.example.com/good.mp3",
-      assetRef: "imagekit://abc",
+      assetRef: "localmedia://abc",
       durationSeconds: 3.2,
       scriptUsed: "Hello",
     };

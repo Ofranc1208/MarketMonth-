@@ -16,13 +16,13 @@ import {
 } from "./gemini-image-generate";
 import { ImageBytesError } from "./image-bytes";
 import {
-  uploadGeneratedImageToImageKit,
-  type ImageKitUploadDeps,
-} from "./imagekit-upload";
+  uploadGeneratedImage,
+  type MediaUploadDeps,
+} from "./store-generated-image";
 
 export type LiveImageAdapterDeps = {
   gemini?: GeminiGenerateDeps;
-  imagekit?: ImageKitUploadDeps;
+  mediaUpload?: MediaUploadDeps;
 };
 
 function failResult(
@@ -51,7 +51,7 @@ function failResult(
 }
 
 /**
- * Live image adapter: Gemini generate → ImageKit store → normalized result.
+ * Live image adapter: Gemini generate → local media store → normalized result.
  * Does not touch production bundles.
  */
 export function createLiveImageAdapter(
@@ -85,10 +85,10 @@ export function createLiveImageAdapter(
 
       try {
         const media = await generateGeminiImage(parsed, deps.gemini);
-        const stored = await uploadGeneratedImageToImageKit(
+        const stored = await uploadGeneratedImage(
           parsed,
           media,
-          deps.imagekit
+          deps.mediaUpload
         );
 
         return {

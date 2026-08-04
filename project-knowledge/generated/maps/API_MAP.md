@@ -22,6 +22,7 @@
 | /api/dev/brain/idea-lab/runs | `src/app/api/dev/brain/idea-lab/runs/route.ts` |
 | /api/discovery/analyze | `src/app/api/discovery/analyze/route.ts` |
 | /api/discovery/strategy | `src/app/api/discovery/strategy/route.ts` |
+| /api/media/[...path] | `src/app/api/media/[...path]/route.ts` |
 | /api/onboarding/create-plan | `src/app/api/onboarding/create-plan/route.ts` |
 | /api/onboarding/workspace-context | `src/app/api/onboarding/workspace-context/route.ts` |
 | /api/project-knowledge/ask | `src/app/api/project-knowledge/ask/route.ts` |

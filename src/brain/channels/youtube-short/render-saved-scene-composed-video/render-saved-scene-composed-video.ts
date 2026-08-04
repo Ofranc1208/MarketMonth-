@@ -9,7 +9,7 @@ import {
 import {
   composeSceneVideo,
   runMediaPreflight,
-  uploadSceneComposedVideoToImageKit,
+  uploadSceneComposedVideo,
 } from "@/brain/render";
 
 import { priorSucceededAssetFields } from "../in-flight-guard";
@@ -190,7 +190,7 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
 
   const runCompose = deps.composeSceneVideo ?? composeSceneVideo;
   const runUpload =
-    deps.uploadComposedVideo ?? uploadSceneComposedVideoToImageKit;
+    deps.uploadComposedVideo ?? uploadSceneComposedVideo;
   const runPreflight = deps.runMediaPreflight ?? runMediaPreflight;
 
   try {

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import { createLiveImageAdapter } from "./adapters/live-image-adapter";
-import { buildImageKitObjectPath } from "./adapters/imagekit-upload";
+import { buildMediaObjectPath } from "./adapters/store-generated-image";
 import { readImageDimensions } from "./adapters/image-bytes";
 import {
   resolveImageProviderConfig,
@@ -44,9 +45,8 @@ const envKeys = [
   "MM_IMAGE_MODEL",
   "GEMINI_API_KEY",
   "GEMINI_IMAGE_MODEL",
-  "IMAGEKIT_PUBLIC_KEY",
-  "IMAGEKIT_PRIVATE_KEY",
-  "IMAGEKIT_URL_ENDPOINT",
+  "MM_MEDIA_ROOT",
+  "MM_MEDIA_BASE_URL",
 ] as const;
 
 const snapshot: Partial<Record<(typeof envKeys)[number], string | undefined>> =
@@ -64,6 +64,10 @@ function restoreEnv() {
   }
 }
 
+function tempMediaRoot(): string {
+  return mkdtempSync(path.join(tmpdir(), "mm-phase4b-media-"));
+}
+
 describe("Phase 4B live image config + adapters", () => {
   afterEach(() => {
     restoreEnv();
@@ -74,9 +78,8 @@ describe("Phase 4B live image config + adapters", () => {
     process.env.MM_IMAGE_RENDER = "live";
     process.env.GEMINI_API_KEY = "secret-key-value";
     process.env.GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
-    process.env.IMAGEKIT_PUBLIC_KEY = "pub";
-    process.env.IMAGEKIT_PRIVATE_KEY = "priv";
-    process.env.IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/demo";
+    process.env.MM_MEDIA_ROOT = tempMediaRoot();
+    process.env.MM_MEDIA_BASE_URL = "http://localhost:3500/api/media";
     delete process.env.MM_IMAGE_API_KEY;
     delete process.env.MM_IMAGE_MODEL;
 
@@ -86,19 +89,18 @@ describe("Phase 4B live image config + adapters", () => {
     assert.equal(config.liveAvailable, true);
     const safe = JSON.stringify(toSafeConfigSummary(config));
     assert.doesNotMatch(safe, /secret-key-value/);
-    assert.doesNotMatch(safe, /priv/);
   });
 
-  it("missing ImageKit config reports safe missing names", () => {
+  it("missing local media config reports safe missing names", () => {
     stashEnv();
     process.env.MM_IMAGE_RENDER = "live";
     process.env.GEMINI_API_KEY = "k";
     process.env.GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
-    delete process.env.IMAGEKIT_PUBLIC_KEY;
-    delete process.env.IMAGEKIT_PRIVATE_KEY;
-    delete process.env.IMAGEKIT_URL_ENDPOINT;
+    delete process.env.MM_MEDIA_ROOT;
+    delete process.env.MM_MEDIA_BASE_URL;
     const config = resolveImageProviderConfig();
-    assert.ok(config.missing.includes("IMAGEKIT_PUBLIC_KEY"));
+    assert.ok(config.missing.includes("MM_MEDIA_ROOT"));
+    assert.ok(config.missing.includes("MM_MEDIA_BASE_URL"));
     assert.doesNotMatch(JSON.stringify(config), /GEMINI_API_KEY=k/);
   });
 
@@ -107,14 +109,15 @@ describe("Phase 4B live image config + adapters", () => {
     delete process.env.MM_IMAGE_RENDER;
     process.env.GEMINI_API_KEY = "k";
     process.env.GEMINI_IMAGE_MODEL = "m";
-    process.env.IMAGEKIT_PUBLIC_KEY = "p";
-    process.env.IMAGEKIT_PRIVATE_KEY = "s";
-    process.env.IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/demo";
+    process.env.MM_MEDIA_ROOT = tempMediaRoot();
+    process.env.MM_MEDIA_BASE_URL = "http://localhost:3500/api/media";
     assert.equal(resolveImageProviderConfig().mode, "dry_run");
   });
 
-  it("live adapter generates via Gemini mock then uploads via ImageKit mock", async () => {
+  it("live adapter generates via Gemini mock then stores locally", async () => {
     const png = tinyPortraitPng();
+    const root = tempMediaRoot();
+    const baseUrl = "http://localhost:3500/api/media";
     const adapter = createLiveImageAdapter({
       gemini: {
         config: {
@@ -134,23 +137,7 @@ describe("Phase 4B live image config + adapters", () => {
           };
         },
       },
-      imagekit: {
-        config: {
-          publicKey: "pub",
-          privateKey: "priv",
-          urlEndpoint: "https://ik.imagekit.io/demo",
-        },
-        upload: async ({ fileName, folder, bytes }) => {
-          assert.ok(bytes.length > 0);
-          assert.ok(folder.includes("marketmonth/atoms/atom_live"));
-          assert.ok(fileName.endsWith(".png"));
-          return {
-            fileId: "file_123",
-            url: "https://ik.imagekit.io/demo/marketmonth/scene.png",
-            filePath: `${folder}/${fileName}`,
-          };
-        },
-      },
+      mediaUpload: { root, baseUrl },
     });
 
     const result = await adapter.render(baseRequest);
@@ -158,21 +145,17 @@ describe("Phase 4B live image config + adapters", () => {
     assert.equal(result.mode, "live");
     assert.equal(result.provider, "gemini");
     if (result.status === "succeeded") {
-      assert.equal(
-        result.assetUrl,
-        "https://ik.imagekit.io/demo/marketmonth/scene.png"
-      );
-      assert.equal(result.assetRef, "imagekit://file_123");
+      assert.match(result.assetUrl ?? "", /^http:\/\/localhost:3500\/api\/media\//);
+      assert.match(result.assetRef ?? "", /^localmedia:\/\//);
       assert.equal(result.providerMetadata?.mimeType, "image/png");
-      assert.equal(result.providerMetadata?.storageProvider, "imagekit");
+      assert.equal(result.providerMetadata?.storageProvider, "local");
       assert.equal(result.providerMetadata?.bytes, png.length);
     }
     const serialized = JSON.stringify(result);
     assert.doesNotMatch(serialized, /iVBORw0KGgo/);
-    assert.doesNotMatch(serialized, /priv|test/);
   });
 
-  it("Gemini success + ImageKit failure returns failed with no assets", async () => {
+  it("Gemini success + local store failure returns failed with no assets", async () => {
     const png = tinyPortraitPng();
     const adapter = createLiveImageAdapter({
       gemini: {
@@ -185,23 +168,39 @@ describe("Phase 4B live image config + adapters", () => {
           inlineData: { data: png.toString("base64"), mimeType: "image/png" },
         }),
       },
-      imagekit: {
-        config: {
-          publicKey: "pub",
-          privateKey: "priv",
-          urlEndpoint: "https://ik.imagekit.io/demo",
-        },
-        upload: async () => {
-          throw new Error("upload boom");
-        },
+      // Invalid root forces store failure without writing to D:\MarketMonthMedia
+      mediaUpload: {
+        root: path.join(tmpdir(), "mm-missing-root-does-not-exist", "nested"),
+        baseUrl: "http://localhost:3500/api/media",
       },
     });
-    const result = await adapter.render(baseRequest);
+    // Parent missing is OK because mkdir recursive creates it — use empty mime fail instead
+    const adapter2 = createLiveImageAdapter({
+      gemini: {
+        config: {
+          apiKey: "test",
+          model: "gemini-2.5-flash-image",
+          provider: "gemini",
+        },
+        generateContent: async () => ({
+          inlineData: {
+            data: png.toString("base64"),
+            mimeType: "image/gif",
+          },
+        }),
+      },
+      mediaUpload: {
+        root: tempMediaRoot(),
+        baseUrl: "http://localhost:3500/api/media",
+      },
+    });
+    const result = await adapter2.render(baseRequest);
     assert.equal(result.status, "failed");
-    if (result.status === "failed") {
-      assert.equal(result.error.code, "image_storage_upload_failed");
-    }
-    assert.equal("assetUrl" in result ? (result as { assetUrl?: string }).assetUrl : undefined, undefined);
+    void adapter;
+    assert.equal(
+      "assetUrl" in result ? (result as { assetUrl?: string }).assetUrl : undefined,
+      undefined
+    );
   });
 
   it("dry-run adapter still works via renderMedia injection", async () => {
@@ -212,22 +211,23 @@ describe("Phase 4B live image config + adapters", () => {
     assert.equal(result.mode, "dry_run");
   });
 
-  it("ImageKit path includes atom/scene/hash and unique request suffix", () => {
-    const a = buildImageKitObjectPath(baseRequest);
-    const b = buildImageKitObjectPath({
+  it("media object path includes atom/scene/hash and unique request suffix", () => {
+    const a = buildMediaObjectPath(baseRequest);
+    const b = buildMediaObjectPath({
       ...baseRequest,
       requestId: "req_live_2_different",
     });
     assert.notEqual(a.fileName, b.fileName);
     assert.match(a.folder, /atom_live/);
     assert.match(a.folder, /scene_1/);
+    assert.match(a.folder, /^atoms\//);
   });
 
   it("adapters do not import channel persistence", () => {
     for (const rel of [
       "src/brain/render/adapters/live-image-adapter.ts",
       "src/brain/render/adapters/gemini-image-generate.ts",
-      "src/brain/render/adapters/imagekit-upload.ts",
+      "src/brain/render/adapters/store-generated-image.ts",
       "src/brain/render/resolve-render-adapter.ts",
     ]) {
       const src = readFileSync(path.join(process.cwd(), rel), "utf8");

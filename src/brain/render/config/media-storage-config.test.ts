@@ -6,17 +6,9 @@ import {
   normalizeMediaBaseUrl,
   requireLocalMediaConfig,
   requireMediaStorageConfig,
-  resolveMediaStorageProvider,
 } from "./media-storage-config";
 
-const keys = [
-  "MM_MEDIA_STORAGE",
-  "MM_MEDIA_ROOT",
-  "MM_MEDIA_BASE_URL",
-  "IMAGEKIT_PUBLIC_KEY",
-  "IMAGEKIT_PRIVATE_KEY",
-  "IMAGEKIT_URL_ENDPOINT",
-] as const;
+const keys = ["MM_MEDIA_ROOT", "MM_MEDIA_BASE_URL"] as const;
 
 const original = new Map<string, string | undefined>();
 
@@ -43,23 +35,7 @@ describe("media-storage-config", () => {
     restoreEnv();
   });
 
-  it("defaults to imagekit when MM_MEDIA_STORAGE is absent", () => {
-    delete process.env.MM_MEDIA_STORAGE;
-    assert.equal(resolveMediaStorageProvider(), "imagekit");
-  });
-
-  it("rejects unsupported provider values", () => {
-    process.env.MM_MEDIA_STORAGE = "s3";
-    assert.throws(
-      () => resolveMediaStorageProvider(),
-      (err: unknown) =>
-        err instanceof ImageConfigError &&
-        err.code === "media_storage_invalid_provider"
-    );
-  });
-
-  it("requires local root and base URL in local mode", () => {
-    process.env.MM_MEDIA_STORAGE = "local";
+  it("requires local root and base URL", () => {
     delete process.env.MM_MEDIA_ROOT;
     delete process.env.MM_MEDIA_BASE_URL;
     assert.throws(
@@ -70,23 +46,10 @@ describe("media-storage-config", () => {
     );
   });
 
-  it("preserves ImageKit validation in imagekit mode", () => {
-    process.env.MM_MEDIA_STORAGE = "imagekit";
-    delete process.env.IMAGEKIT_PUBLIC_KEY;
-    delete process.env.IMAGEKIT_PRIVATE_KEY;
-    delete process.env.IMAGEKIT_URL_ENDPOINT;
-    assert.throws(
-      () => requireMediaStorageConfig(),
-      (err: unknown) =>
-        err instanceof ImageConfigError && err.code === "storage_not_configured"
-    );
-  });
-
   it("requireLocalMediaConfig reads root and base URL", () => {
     process.env.MM_MEDIA_ROOT = "D:/MarketMonthMedia";
     process.env.MM_MEDIA_BASE_URL = "http://localhost:3500/api/media/";
     const config = requireLocalMediaConfig();
-    assert.equal(config.provider, "local");
     assert.equal(config.root, "D:/MarketMonthMedia");
     assert.equal(config.baseUrl, "http://localhost:3500/api/media");
   });

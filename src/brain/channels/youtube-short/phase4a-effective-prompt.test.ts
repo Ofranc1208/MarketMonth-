@@ -97,7 +97,7 @@ describe("Phase 4A effective prompt + ShortRenderInput", () => {
       promptHash: "h".repeat(64),
       requestedAt: new Date().toISOString(),
       geminiModel: "should-not-exist",
-      imagekitFolder: "nope",
+      providerFolder: "nope",
     });
     assert.equal(result.success, true);
     if (result.success) {

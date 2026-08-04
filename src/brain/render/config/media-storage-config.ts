@@ -1,29 +1,14 @@
 /**
- * Server-only media storage configuration.
- * Defaults to ImageKit; local mode is opt-in via MM_MEDIA_STORAGE=local.
+ * Server-only local media storage configuration.
+ * MarketMonth stores all generated media under MM_MEDIA_ROOT.
  */
 
-import {
-  ImageConfigError,
-  requireImageKitConfig,
-  type ImageKitConfigResolved,
-} from "./image-provider-config";
-import type { MediaStorageProvider } from "../media-storage.types";
+import { ImageConfigError } from "./image-provider-config";
 
 export type LocalMediaConfigResolved = {
-  provider: "local";
   root: string;
   baseUrl: string;
 };
-
-export type ImageKitMediaConfigResolved = {
-  provider: "imagekit";
-  imagekit: ImageKitConfigResolved;
-};
-
-export type MediaStorageConfigResolved =
-  | LocalMediaConfigResolved
-  | ImageKitMediaConfigResolved;
 
 function trimEnv(name: string): string {
   return (process.env[name] ?? "").trim();
@@ -33,46 +18,14 @@ function hasValue(name: string): boolean {
   return trimEnv(name).length > 0;
 }
 
-/**
- * Resolve storage provider. Absent / empty MM_MEDIA_STORAGE → imagekit.
- * Throws on unsupported values.
- */
-export function resolveMediaStorageProvider(): MediaStorageProvider {
-  const raw = trimEnv("MM_MEDIA_STORAGE").toLowerCase();
-  if (!raw || raw === "imagekit") return "imagekit";
-  if (raw === "local") return "local";
-  throw new ImageConfigError(
-    "media_storage_invalid_provider",
-    `Unsupported MM_MEDIA_STORAGE value (supported: imagekit, local)`,
-    false
-  );
-}
-
 /** Normalize and strip trailing slash from a media base URL. */
 export function normalizeMediaBaseUrl(raw: string): string {
   return raw.trim().replace(/\/+$/, "");
 }
 
 /**
- * Resolve full media storage config for the active provider.
- * ImageKit mode preserves IMAGEKIT_* validation.
- * Local mode requires MM_MEDIA_ROOT + MM_MEDIA_BASE_URL.
- */
-export function requireMediaStorageConfig(): MediaStorageConfigResolved {
-  const provider = resolveMediaStorageProvider();
-  if (provider === "imagekit") {
-    return {
-      provider: "imagekit",
-      imagekit: requireImageKitConfig(),
-    };
-  }
-  return requireLocalMediaConfig();
-}
-
-/**
- * Resolve local disk root + public base URL.
- * Used by the local adapter and /api/media regardless of which provider
- * is currently selected for uploads (Phase 1 keeps uploads on ImageKit).
+ * Require local media root + public base URL.
+ * Throws with missing variable names only (never values).
  */
 export function requireLocalMediaConfig(): LocalMediaConfigResolved {
   const root = trimEnv("MM_MEDIA_ROOT");
@@ -89,27 +42,25 @@ export function requireLocalMediaConfig(): LocalMediaConfigResolved {
   }
 
   return {
-    provider: "local",
     root,
     baseUrl: normalizeMediaBaseUrl(baseUrlRaw),
   };
 }
 
+/** Alias used at storage boundaries. */
+export function requireMediaStorageConfig(): LocalMediaConfigResolved {
+  return requireLocalMediaConfig();
+}
+
+export function isLocalMediaConfigured(): boolean {
+  return hasValue("MM_MEDIA_ROOT") && hasValue("MM_MEDIA_BASE_URL");
+}
+
 /** Safe summary — never includes secrets. */
 export function toSafeMediaStorageSummary(): Record<string, unknown> {
-  let provider: string = "imagekit";
-  try {
-    provider = resolveMediaStorageProvider();
-  } catch {
-    provider = "invalid";
-  }
   return {
-    provider,
+    provider: "local",
     localRootConfigured: hasValue("MM_MEDIA_ROOT"),
     localBaseUrlConfigured: hasValue("MM_MEDIA_BASE_URL"),
-    imagekitConfigured:
-      hasValue("IMAGEKIT_PUBLIC_KEY") &&
-      hasValue("IMAGEKIT_PRIVATE_KEY") &&
-      hasValue("IMAGEKIT_URL_ENDPOINT"),
   };
 }

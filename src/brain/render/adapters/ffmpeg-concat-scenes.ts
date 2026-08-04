@@ -8,7 +8,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { downloadMediaUrlToFile } from "./download-media-url";
+import {
+  downloadMediaUrlToFile,
+  resolveManagedMediaPath,
+} from "./download-media-url";
 import { resolveFfmpegPath } from "./resolve-ffmpeg-path";
 
 const FFMPEG_TIMEOUT_MS = 240_000;
@@ -86,9 +89,13 @@ export async function ffmpegConcatSceneClips(
     const listLines: string[] = [];
     for (let i = 0; i < clips.length; i++) {
       const clip = clips[i]!;
-      const localName = `scene_${String(i).padStart(3, "0")}.mp4`;
-      const localPath = path.join(tempDir, localName);
-      await downloadMediaUrlToFile(clip.url, localPath, "clip");
+      const managed = resolveManagedMediaPath(clip.url);
+      let localPath = managed;
+      if (!localPath) {
+        const localName = `scene_${String(i).padStart(3, "0")}.mp4`;
+        localPath = path.join(tempDir, localName);
+        await downloadMediaUrlToFile(clip.url, localPath, "clip");
+      }
       // concat demuxer wants forward slashes / escaped paths
       const escaped = localPath.replace(/\\/g, "/").replace(/'/g, "'\\''");
       listLines.push(`file '${escaped}'`);

@@ -5,7 +5,7 @@ import type {
 import {
   defaultVoiceProviderConfig,
   generateVoice,
-  uploadSceneVoiceToImageKit,
+  uploadSceneVoice,
 } from "@/brain/render";
 
 import { priorSucceededAssetFields } from "../in-flight-guard";
@@ -166,7 +166,7 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
   }
 
   const runGenerate = deps.generateVoice ?? generateVoice;
-  const runUpload = deps.uploadSceneVoice ?? uploadSceneVoiceToImageKit;
+  const runUpload = deps.uploadSceneVoice ?? uploadSceneVoice;
 
   try {
     const media = await runGenerate(

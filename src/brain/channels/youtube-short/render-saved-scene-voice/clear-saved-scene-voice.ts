@@ -1,4 +1,4 @@
-import { deleteSceneVoiceFromImageKit } from "@/brain/render";
+import { deleteSceneVoice } from "@/brain/render";
 
 import { checkInFlight } from "../in-flight-guard";
 import {
@@ -16,7 +16,7 @@ import type {
 
 /**
  * Clear persisted voice for one Short scene (omit scene.voice).
- * Persist first, then best-effort ImageKit delete — never delete while the
+ * Persist first, then best-effort local media delete — never delete while the
  * bundle still references the URL (avoids compose Download failed 403).
  */
 export async function clearYouTubeShortSavedSceneVoice(
@@ -67,7 +67,7 @@ export async function clearYouTubeShortSavedSceneVoice(
   let storageDeleteOk: boolean | null = null;
   if (priorFileId) {
     storageDeleteAttempted = true;
-    const runDelete = deps.deleteSceneVoice ?? deleteSceneVoiceFromImageKit;
+    const runDelete = deps.deleteSceneVoice ?? deleteSceneVoice;
     const deleted = await runDelete(priorFileId);
     storageDeleteOk = deleted.ok;
   }

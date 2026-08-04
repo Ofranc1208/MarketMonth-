@@ -4,8 +4,9 @@
 
 From `ownership-rules.json` matched against `src/**`.
 
-## Unowned paths (7)
+## Unowned paths (8)
 
+- `src/app/api/media/[...path]/route.ts`
 - `src/styles/content-studio/asset-panel.css`
 - `src/styles/content-studio/onscreen-overlay.css`
 - `src/styles/content-studio/preview-frame.css`

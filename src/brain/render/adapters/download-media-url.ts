@@ -1,4 +1,10 @@
-import { writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+
+import {
+  mimeTypeFromLocalPath,
+  tryResolveManagedMediaAbsolutePath,
+  type LocalMediaStorageDeps,
+} from "./local-media-storage";
 
 /** CDN / asset download roles for attributed errors. */
 export type MediaDownloadRole = "visual" | "audio" | "clip" | "still";
@@ -6,6 +12,8 @@ export type MediaDownloadRole = "visual" | "audio" | "clip" | "still";
 export type DownloadMediaUrlResult = {
   bytes: Buffer;
   mimeType: string;
+  /** Absolute path when resolved from MM_MEDIA_ROOT without HTTP. */
+  localPath?: string;
 };
 
 export type DownloadMediaUrlDeps = {
@@ -13,6 +21,8 @@ export type DownloadMediaUrlDeps = {
   fetchImpl?: typeof fetch;
   /** Test injection — bypasses retry backoff waits. */
   sleep?: (ms: number) => Promise<void>;
+  /** Local media root/base overrides (tests). */
+  localMedia?: LocalMediaStorageDeps;
 };
 
 const DOWNLOAD_TIMEOUT_MS = 60_000;
@@ -38,7 +48,7 @@ function hostOf(url: string): string {
 }
 
 function requestIdFrom(res: Response): string | undefined {
-  const headers = ["x-request-id", "x-ik-request-id", "cf-ray", "x-amz-request-id"];
+  const headers = ["x-request-id", "cf-ray", "x-amz-request-id"];
   for (const name of headers) {
     const value = res.headers.get(name)?.trim();
     if (value) return value.slice(0, 80);
@@ -63,8 +73,7 @@ function formatDownloadError(input: {
 }
 
 /**
- * True for statuses/errors worth a bounded retry. 403 and 404 are terminal —
- * ImageKit uses 403 for quota/private/access and 404 for missing objects.
+ * True for statuses/errors worth a bounded retry. 403 and 404 are terminal.
  */
 export function isTransientMediaDownloadFailure(err: unknown): boolean {
   if (err instanceof MediaDownloadError) {
@@ -193,8 +202,19 @@ async function fetchOnce(
 }
 
 /**
- * Download media bytes from a CDN/public URL with attributed errors and
- * bounded retry on transient statuses only (408/429/5xx + network).
+ * Resolve MarketMonth-managed media to an absolute path under MM_MEDIA_ROOT,
+ * or null when the URL is an external HTTP(S) source.
+ */
+export function resolveManagedMediaPath(
+  url: string,
+  deps: DownloadMediaUrlDeps = {}
+): string | null {
+  return tryResolveManagedMediaAbsolutePath(url, deps.localMedia);
+}
+
+/**
+ * Load media bytes from managed local storage or an external HTTP(S) URL.
+ * Bounded retry applies only to transient network/HTTP statuses.
  */
 export async function downloadMediaUrl(
   url: string,
@@ -210,6 +230,35 @@ export async function downloadMediaUrl(
       code: "http",
       status: 400,
     });
+  }
+
+  const localPath = resolveManagedMediaPath(trimmed, deps);
+  if (localPath) {
+    try {
+      const bytes = readFileSync(localPath);
+      if (!bytes.length) {
+        throw new MediaDownloadError({
+          role,
+          host: "local-media",
+          detail: "empty body",
+          code: "empty",
+        });
+      }
+      return {
+        bytes,
+        mimeType: mimeTypeFromLocalPath(localPath),
+        localPath,
+      };
+    } catch (err) {
+      if (err instanceof MediaDownloadError) throw err;
+      throw new MediaDownloadError({
+        role,
+        host: "local-media",
+        detail: err instanceof Error ? err.message.slice(0, 120) : "read failed",
+        code: "http",
+        status: 404,
+      });
+    }
   }
 
   const fetchImpl = deps.fetchImpl ?? fetch;
@@ -241,13 +290,26 @@ export async function downloadMediaUrl(
     : new Error(String(lastError));
 }
 
-/** Download media and write to a local path (compose / concat). */
+/**
+ * Materialize media to a work-dir path.
+ * Managed local files are copied (or the absolute path is returned via localPath).
+ */
 export async function downloadMediaUrlToFile(
   url: string,
   destPath: string,
   role: MediaDownloadRole,
   deps: DownloadMediaUrlDeps = {}
 ): Promise<DownloadMediaUrlResult> {
+  const localPath = resolveManagedMediaPath(url, deps);
+  if (localPath) {
+    copyFileSync(localPath, destPath);
+    const bytes = readFileSync(destPath);
+    return {
+      bytes,
+      mimeType: mimeTypeFromLocalPath(localPath),
+      localPath,
+    };
+  }
   const result = await downloadMediaUrl(url, role, deps);
   writeFileSync(destPath, result.bytes);
   return result;

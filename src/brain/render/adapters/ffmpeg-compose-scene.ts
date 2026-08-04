@@ -21,7 +21,10 @@ import { parseFfmpegDurationSeconds } from "../media-preflight/parse-ffmpeg-stde
 import { resolveOstAnimationPreset } from "@/brain/content-studio/on-screen-text-layout-metrics";
 
 import { buildTitleAssOverlay } from "./build-title-ass";
-import { downloadMediaUrlToFile } from "./download-media-url";
+import {
+  downloadMediaUrlToFile,
+  resolveManagedMediaPath,
+} from "./download-media-url";
 import { stageComposeFont } from "./resolve-compose-font";
 import { resolveFfmpegPath } from "./resolve-ffmpeg-path";
 
@@ -134,12 +137,16 @@ export async function ffmpegComposeSceneVideo(
 
   try {
     mkdirSync(workRoot, { recursive: true });
-    await downloadMediaUrlToFile(
-      request.visual.url,
-      visualPath,
-      "visual"
-    );
-    await downloadMediaUrlToFile(request.audioUrl, audioPath, "audio");
+    const managedVisual = resolveManagedMediaPath(request.visual.url);
+    const managedAudio = resolveManagedMediaPath(request.audioUrl);
+    const resolvedVisualPath = managedVisual ?? visualPath;
+    const resolvedAudioPath = managedAudio ?? audioPath;
+    if (!managedVisual) {
+      await downloadMediaUrlToFile(request.visual.url, visualPath, "visual");
+    }
+    if (!managedAudio) {
+      await downloadMediaUrlToFile(request.audioUrl, audioPath, "audio");
+    }
 
     const stagedFont = stageComposeFont(workRoot);
     const animationPreset = resolveOstAnimationPreset();
@@ -185,9 +192,9 @@ export async function ffmpegComposeSceneVideo(
         "-t",
         String(duration),
         "-i",
-        visualName,
+        resolvedVisualPath,
         "-i",
-        audioName,
+        resolvedAudioPath,
         "-vf",
         vf,
         "-af",
@@ -213,7 +220,7 @@ export async function ffmpegComposeSceneVideo(
       // Probe failure → skip tpad (rely on -t) rather than padding against 0.
       const probedMotionDur = await probeDurationSeconds(
         resolved.path,
-        visualName,
+        resolvedVisualPath,
         workRoot
       );
       const pad =
@@ -250,9 +257,9 @@ export async function ffmpegComposeSceneVideo(
         "-nostdin",
         "-y",
         "-i",
-        visualName,
+        resolvedVisualPath,
         "-i",
-        audioName,
+        resolvedAudioPath,
         "-filter_complex",
         fc,
         "-map",

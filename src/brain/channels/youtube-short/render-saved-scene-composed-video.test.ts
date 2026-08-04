@@ -130,9 +130,9 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
     if (!produced.ok) throw new Error("produce failed");
 
     const sceneId = produced.package.scenes[0]!.id;
-    const imageUrl = "https://ik.imagekit.io/test/compose-still.jpg";
-    const voiceUrl = "https://ik.imagekit.io/test/compose-voice.wav";
-    const veoUrl = "https://ik.imagekit.io/test/compose-veo.mp4";
+    const imageUrl = "http://localhost:3500/api/media/test/compose-still.jpg";
+    const voiceUrl = "http://localhost:3500/api/media/test/compose-voice.wav";
+    const veoUrl = "http://localhost:3500/api/media/test/compose-veo.mp4";
     const onScreenText =
       opts.onScreenText ?? "Why is\nmagnesium\nattracting attention?";
     const scriptUsed = opts.scriptUsed ?? opts.narration;
@@ -189,7 +189,7 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
                     render: {
                       status: "succeeded" as const,
                       assetUrl: imageUrl,
-                      assetRef: "imagekit://still",
+                      assetRef: "localmedia://still",
                       updatedAt: new Date().toISOString(),
                     },
                   }
@@ -201,11 +201,11 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
                       provider: "gemini",
                       model: "gemini-2.5-flash-preview-tts",
                       assetUrl: voiceUrl,
-                      assetRef: "imagekit://voice",
+                      assetRef: "localmedia://voice",
                       mimeType: "audio/wav",
                       durationSeconds: opts.voiceDuration ?? 3.25,
                       scriptUsed,
-                      storageProvider: "imagekit",
+                      storageProvider: "local",
                       storageFileId: "voice1",
                       updatedAt: new Date().toISOString(),
                     },
@@ -386,9 +386,9 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
             probeSource: "ffprobe-json" as const,
           }),
           uploadComposedVideo: async () => ({
-            assetRef: "imagekit://composed-motion",
-            assetUrl: "https://ik.imagekit.io/test/composed-motion.mp4",
-            storageProvider: "imagekit" as const,
+            assetRef: "localmedia://composed-motion",
+            assetUrl: "http://localhost:3500/api/media/test/composed-motion.mp4",
+            storageProvider: "local" as const,
             storageFileId: "composed-motion",
             mimeType: "video/mp4",
             bytes: 14,
@@ -413,7 +413,7 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
       assert.equal(scene?.video?.assetUrl, seeded.veoUrl);
       assert.equal(
         scene?.composedVideo?.assetUrl,
-        "https://ik.imagekit.io/test/composed-motion.mp4"
+        "http://localhost:3500/api/media/test/composed-motion.mp4"
       );
       assert.equal(scene?.composedVideo?.sourceVisualUrl, seeded.veoUrl);
       assert.notEqual(scene?.composedVideo?.assetUrl, scene?.video?.assetUrl);
@@ -501,9 +501,9 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
             probeSource: "ffprobe-json" as const,
           }),
           uploadComposedVideo: async () => ({
-            assetRef: "imagekit://composed1",
-            assetUrl: "https://ik.imagekit.io/test/composed1.mp4",
-            storageProvider: "imagekit" as const,
+            assetRef: "localmedia://composed1",
+            assetUrl: "http://localhost:3500/api/media/test/composed1.mp4",
+            storageProvider: "local" as const,
             storageFileId: "composed1",
             mimeType: "video/mp4",
             bytes: 8,
@@ -519,7 +519,7 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
       assert.equal(outcome.composedVideo.status, "succeeded");
       assert.equal(
         outcome.composedVideo.assetUrl,
-        "https://ik.imagekit.io/test/composed1.mp4"
+        "http://localhost:3500/api/media/test/composed1.mp4"
       );
       assert.equal(outcome.composedVideo.durationSeconds, 4.5);
 
@@ -645,9 +645,9 @@ describe("renderYouTubeShortSavedSceneComposedVideo (Checkpoint D)", () => {
             probeSource: "ffprobe-json" as const,
           }),
           uploadComposedVideo: async () => ({
-            assetRef: "imagekit://stale-composed",
-            assetUrl: "https://ik.imagekit.io/test/stale-composed.mp4",
-            storageProvider: "imagekit",
+            assetRef: "localmedia://stale-composed",
+            assetUrl: "http://localhost:3500/api/media/test/stale-composed.mp4",
+            storageProvider: "local",
             storageFileId: "stale-composed",
             mimeType: "video/mp4",
             bytes: 3,

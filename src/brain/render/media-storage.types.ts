@@ -1,7 +1,7 @@
-/** Shared media storage provider ids. */
-export type MediaStorageProvider = "imagekit" | "local";
+/** Sole media storage provider for MarketMonth. */
+export type MediaStorageProvider = "local";
 
-/** Common shape returned by ImageKit and local media uploads. */
+/** Common shape returned by local media uploads. */
 export type StoredMediaAsset = {
   assetRef: string;
   assetUrl: string;
@@ -9,6 +9,17 @@ export type StoredMediaAsset = {
   storageFileId: string;
   mimeType: string;
   bytes: number;
-  /** Relative or provider path when available. */
+  /** Relative path under MM_MEDIA_ROOT when available. */
   filePath?: string;
 };
+
+export type StoredImageAsset = StoredMediaAsset & {
+  filePath: string;
+  width?: number;
+  height?: number;
+  durationMs: number;
+};
+
+export type StoredAudioAsset = StoredMediaAsset;
+
+export type StoredVideoAsset = StoredMediaAsset;

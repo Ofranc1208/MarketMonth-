@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -9,7 +9,9 @@ import {
   downloadMediaUrlToFile,
   isTransientMediaDownloadFailure,
   MediaDownloadError,
+  resolveManagedMediaPath,
 } from "./download-media-url";
+import { uploadBytesToLocalMedia } from "./local-media-storage";
 
 function jsonResponse(
   status: number,
@@ -26,7 +28,7 @@ describe("downloadMediaUrl", () => {
   it("retries 429 then succeeds", async () => {
     let calls = 0;
     const result = await downloadMediaUrl(
-      "https://ik.imagekit.io/demo/a.mp4",
+      "https://cdn.example.com/demo/a.mp4",
       "visual",
       {
         sleep: async () => {},
@@ -53,7 +55,7 @@ describe("downloadMediaUrl", () => {
   it("does not retry 403 and attributes role/host/status/request-id", async () => {
     let calls = 0;
     await assert.rejects(
-      downloadMediaUrl("https://ik.imagekit.io/demo/voice.wav", "audio", {
+      downloadMediaUrl("https://cdn.example.com/demo/voice.wav", "audio", {
         sleep: async () => {},
         fetchImpl: (async () => {
           calls += 1;
@@ -66,9 +68,9 @@ describe("downloadMediaUrl", () => {
         assert.ok(err instanceof MediaDownloadError);
         assert.equal(err.role, "audio");
         assert.equal(err.status, 403);
-        assert.equal(err.host, "ik.imagekit.io");
+        assert.equal(err.host, "cdn.example.com");
         assert.equal(err.requestId, "ik-abc");
-        assert.match(err.message, /Download failed for audio \(403\) from ik\.imagekit\.io/);
+        assert.match(err.message, /Download failed for audio \(403\) from cdn\.example\.com/);
         assert.match(err.message, /request-id=ik-abc/);
         assert.match(err.message, /Forbidden by plan/);
         return true;
@@ -178,5 +180,82 @@ describe("downloadMediaUrl", () => {
       ),
       true
     );
+  });
+
+  it("resolves managed localmedia:// and /api/media URLs to absolute paths", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "mm-managed-"));
+    const baseUrl = "http://localhost:3500/api/media";
+    const localMedia = { root, baseUrl };
+    try {
+      const stored = await uploadBytesToLocalMedia(
+        {
+          folder: "atoms/a/youtube-short/scenes/s1/video",
+          fileName: "clip.mp4",
+          bytes: Buffer.from("local-mp4"),
+          mimeType: "video/mp4",
+        },
+        localMedia
+      );
+      const fromRef = resolveManagedMediaPath(stored.assetRef, { localMedia });
+      const fromUrl = resolveManagedMediaPath(stored.assetUrl, { localMedia });
+      assert.ok(fromRef);
+      assert.equal(fromRef, fromUrl);
+      assert.ok(fromRef.startsWith(path.resolve(root)));
+
+      const viaDownload = await downloadMediaUrl(stored.assetUrl, "visual", {
+        localMedia,
+        fetchImpl: (async () => {
+          throw new Error("must not fetch managed local media");
+        }) as typeof fetch,
+      });
+      assert.equal(viaDownload.bytes.toString("utf8"), "local-mp4");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps HTTP download for external URLs", async () => {
+    let calls = 0;
+    const result = await downloadMediaUrl(
+      "https://cdn.example.com/external.mp4",
+      "visual",
+      {
+        fetchImpl: (async () => {
+          calls += 1;
+          return new Response(Buffer.from("remote"), {
+            status: 200,
+            headers: { "content-type": "video/mp4" },
+          });
+        }) as typeof fetch,
+      }
+    );
+    assert.equal(calls, 1);
+    assert.equal(result.bytes.toString("utf8"), "remote");
+    assert.equal(
+      resolveManagedMediaPath("https://cdn.example.com/external.mp4"),
+      null
+    );
+  });
+
+  it("does not treat arbitrary local filesystem paths as managed media", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "mm-arb-"));
+    try {
+      const outside = path.join(root, "secret.bin");
+      writeFileSync(outside, "nope");
+      assert.equal(
+        resolveManagedMediaPath(outside, {
+          localMedia: { root, baseUrl: "http://localhost:3500/api/media" },
+        }),
+        null
+      );
+      assert.equal(
+        resolveManagedMediaPath("file:///C:/Windows/System32/drivers/etc/hosts", {
+          localMedia: { root, baseUrl: "http://localhost:3500/api/media" },
+        }),
+        null
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

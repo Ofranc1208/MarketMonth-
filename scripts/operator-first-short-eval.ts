@@ -17,9 +17,8 @@ const LIVE_FLAGS = [
 
 const SECRET_PRESENCE = [
   "GEMINI_API_KEY",
-  "IMAGEKIT_PUBLIC_KEY",
-  "IMAGEKIT_PRIVATE_KEY",
-  "IMAGEKIT_URL_ENDPOINT",
+  "MM_MEDIA_ROOT",
+  "MM_MEDIA_BASE_URL",
 ] as const;
 
 function present(name: string): boolean {
@@ -68,7 +67,7 @@ function main(): void {
   }
 
   console.log(
-    "Gate: NOT READY — set live flags + ImageKit/Gemini credentials, then re-run."
+    "Gate: NOT READY — set live flags + Gemini + MM_MEDIA_ROOT/BASE_URL, then re-run."
   );
   process.exit(2);
 }

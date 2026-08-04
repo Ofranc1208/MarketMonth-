@@ -1,4 +1,4 @@
-import { deleteSceneVideoFromImageKit } from "@/brain/render";
+import { deleteSceneVideo } from "@/brain/render";
 
 import { checkInFlight } from "../in-flight-guard";
 import {
@@ -16,7 +16,7 @@ import type {
 
 /**
  * Clear persisted video for one Short scene (omit scene.video).
- * Persist first, then best-effort ImageKit delete — never delete while the
+ * Persist first, then best-effort local media delete — never delete while the
  * bundle still references the URL (avoids compose Download failed 403).
  */
 export async function clearYouTubeShortSavedSceneVideo(
@@ -67,7 +67,7 @@ export async function clearYouTubeShortSavedSceneVideo(
   let storageDeleteOk: boolean | null = null;
   if (priorFileId) {
     storageDeleteAttempted = true;
-    const runDelete = deps.deleteSceneVideo ?? deleteSceneVideoFromImageKit;
+    const runDelete = deps.deleteSceneVideo ?? deleteSceneVideo;
     const deleted = await runDelete(priorFileId);
     storageDeleteOk = deleted.ok;
   }

@@ -8,9 +8,10 @@ Stable codes: use `PK-WARN-NNN: acknowledged — <reason>` in task closeout.
 
 None.
 
-## Soft warnings (2)
+## Soft warnings (3)
 
 - `PK-WARN-008`: Freshness pilot: project-knowledge/CURRENT_STATE.md missing verified_against_commit (optional)
+- `PK-WARN-008`: Freshness pilot: project-knowledge/PRODUCT.md related path changed after c5e9f7a55069076c814fbbdb15132c971158b9f5: project-knowledge/PRODUCT.md
 - `PK-WARN-008`: Freshness pilot: project-knowledge/PRODUCT.md related path changed after c5e9f7a55069076c814fbbdb15132c971158b9f5: project-knowledge/CURRENT_STATE.md
 
 ## Acknowledgement format
