@@ -74,7 +74,7 @@
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
     "@base-ui/react": "^1.6.0",
-    "@google/genai": "^2.15.0",
+    "@google/genai": "^3.6.1",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@neondatabase/serverless": "^1.1.0",
     "cheerio": "^1.2.0",
