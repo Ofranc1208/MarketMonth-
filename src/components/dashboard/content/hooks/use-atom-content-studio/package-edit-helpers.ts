@@ -1,8 +1,17 @@
 import type {
   ContentFormatPackage,
+  OstHeadlinePair,
+  OstTitleColorPreset,
   PrimaryCharacter,
   SceneCard,
   YouTubeShortFormatPackage,
+} from "@/brain/content-studio";
+import {
+  deriveOnScreenTextFromHeadlines,
+  hasOstHeadlines,
+  headlinesFromScene,
+  ostHeadlinesEq,
+  padOstHeadlines,
 } from "@/brain/content-studio";
 
 import {
@@ -169,6 +178,9 @@ export function editsFromPackage(pkg: ContentFormatPackage): FormatEdits {
     script: pkg.script,
     globalVisualStyle: resolveGlobalVisualStyle(pkg),
     primaryCharacter: resolvePrimaryCharacter(pkg),
+    narratorVoice: isShortPackage(pkg)
+      ? (pkg.durableEdits?.narratorVoice ?? "")
+      : "",
   };
 }
 
@@ -182,6 +194,7 @@ export function baselineEditsFromPackage(pkg: ContentFormatPackage): FormatEdits
       primaryCharacter: characterToDraft(
         pkg.generatedBaseline.primaryCharacter
       ),
+      narratorVoice: pkg.durableEdits?.narratorVoice ?? "",
     };
   }
   return editsFromPackage(pkg);
@@ -193,9 +206,15 @@ export function sceneFieldsFromScene(scene: SceneCard): SceneEditFields {
     narration: scene.narration,
     voiceDirection: scene.voiceDirection ?? "",
     onScreenText: scene.onScreenText ?? "",
+    ostAppearAfterSeconds: scene.ostAppearAfterSeconds ?? null,
+    ostHideAtSeconds: scene.ostHideAtSeconds ?? null,
+    ostTitleColor: scene.ostTitleColor ?? "sage",
+    ostTitleColorHex: scene.ostTitleColorHex ?? null,
+    ostHeadlines: headlinesFromScene(scene),
     motionPrompt: scene.motionPrompt ?? "",
     assetType: scene.assetType ?? "image",
     characterId: scene.characterId ?? "",
+    narratorVoice: scene.narratorVoice ?? "",
   };
 }
 
@@ -210,9 +229,15 @@ export function baselineSceneFields(
       narration: baseline.narration,
       voiceDirection: baseline.voiceDirection ?? "",
       onScreenText: baseline.onScreenText ?? "",
+      ostAppearAfterSeconds: baseline.ostAppearAfterSeconds ?? null,
+      ostHideAtSeconds: baseline.ostHideAtSeconds ?? null,
+      ostTitleColor: baseline.ostTitleColor ?? "sage",
+      ostTitleColorHex: baseline.ostTitleColorHex ?? null,
+      ostHeadlines: headlinesFromScene(baseline),
       motionPrompt: baseline.motionPrompt ?? "",
       assetType: baseline.assetType,
       characterId: baseline.characterId ?? "",
+      narratorVoice: "",
     };
   }
   const scene = pkg.scenes.find((s) => s.id === sceneId);
@@ -238,6 +263,7 @@ export function shortHasDurableEdits(pkg: ContentFormatPackage | null): boolean 
       d.script !== undefined ||
       d.globalVisualStyle !== undefined ||
       d.primaryCharacter !== undefined ||
+      d.narratorVoice !== undefined ||
       (d.scenes && Object.keys(d.scenes).length > 0)
   );
 }
@@ -247,9 +273,15 @@ export type ScenePatch = {
   narration?: string;
   voiceDirection?: string;
   onScreenText?: string;
+  ostAppearAfterSeconds?: number | null;
+  ostHideAtSeconds?: number | null;
+  ostTitleColor?: OstTitleColorPreset | null;
+  ostTitleColorHex?: string | null;
+  ostHeadlines?: OstHeadlinePair | null;
   motionPrompt?: string;
   assetType?: SceneAssetType;
   characterId?: string;
+  narratorVoice?: string;
 };
 
 export function buildScenePatches(
@@ -274,8 +306,36 @@ export function buildScenePatches(
     if (local.onScreenText !== current.onScreenText) {
       patch.onScreenText = local.onScreenText;
     }
+    if (local.ostAppearAfterSeconds !== current.ostAppearAfterSeconds) {
+      patch.ostAppearAfterSeconds = local.ostAppearAfterSeconds;
+    }
+    if (local.ostHideAtSeconds !== current.ostHideAtSeconds) {
+      patch.ostHideAtSeconds = local.ostHideAtSeconds;
+    }
+    if (local.ostTitleColor !== current.ostTitleColor) {
+      patch.ostTitleColor = local.ostTitleColor;
+    }
+    if ((local.ostTitleColorHex ?? null) !== (current.ostTitleColorHex ?? null)) {
+      patch.ostTitleColorHex = local.ostTitleColorHex;
+    }
+    if (!ostHeadlinesEq(local.ostHeadlines, current.ostHeadlines)) {
+      if (hasOstHeadlines(local.ostHeadlines)) {
+        patch.ostHeadlines = padOstHeadlines(local.ostHeadlines);
+        patch.onScreenText = deriveOnScreenTextFromHeadlines(local.ostHeadlines);
+      } else {
+        patch.ostHeadlines = null;
+      }
+    } else if (
+      hasOstHeadlines(local.ostHeadlines) &&
+      local.onScreenText !== current.onScreenText
+    ) {
+      patch.onScreenText = deriveOnScreenTextFromHeadlines(local.ostHeadlines);
+    }
     if (local.motionPrompt !== current.motionPrompt) {
       patch.motionPrompt = local.motionPrompt;
+    }
+    if (local.narratorVoice !== current.narratorVoice) {
+      patch.narratorVoice = local.narratorVoice;
     }
     if (local.assetType !== current.assetType) {
       patch.assetType = local.assetType;

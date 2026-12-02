@@ -8,6 +8,7 @@ import { hashSceneRenderSource } from "./compose-effective-image-prompt";
 import {
   currentImageSourceRevision,
   currentVideoSourceRevision,
+  hashSceneComposeSource,
   hashSceneVideoSource,
 } from "./scene-source-revision";
 import { primaryCharacterSchema } from "./youtube-short-draft";
@@ -92,6 +93,8 @@ describe("scene-source-revision prepare/verify parity", () => {
       motionPrompt: (scene.motionPrompt ?? "").trim(),
       visualPrompt: scene.visualPrompt.trim(),
       characterContinuity: undefined,
+      narration: scene.narration,
+      voiceDirection: scene.voiceDirection,
     });
     const prepareHash = hashSceneVideoSource({
       veoPrompt: prepareVeoPrompt,
@@ -99,18 +102,20 @@ describe("scene-source-revision prepare/verify parity", () => {
     });
     const shared = currentVideoSourceRevision(scene, shortPkg);
     assert.equal(shared, prepareHash);
-    assert.notEqual(
+    assert.equal(
       prepareVeoPrompt,
       composeEffectiveVeoPrompt({
         motionPrompt: (scene.motionPrompt ?? "").trim(),
         visualPrompt: scene.visualPrompt.trim(),
         characterContinuity: CHARACTER.continuityPrompt,
+        narration: scene.narration,
+        voiceDirection: scene.voiceDirection,
       }),
-      "ungated continuity must change the Veo prompt — otherwise the bug is latent"
+      "I2V must omit continuity so appearance locks cannot change the Veo payload"
     );
   });
 
-  it("video revision matches for linked scene (continuity included)", () => {
+  it("video revision matches for linked scene (continuity omitted from I2V)", () => {
     const shortPkg = pkg({
       characterId: CHARACTER.id,
       stillUrl: "http://localhost:3500/api/media/test/still.jpg",
@@ -120,6 +125,8 @@ describe("scene-source-revision prepare/verify parity", () => {
       motionPrompt: (scene.motionPrompt ?? "").trim(),
       visualPrompt: scene.visualPrompt.trim(),
       characterContinuity: CHARACTER.continuityPrompt,
+      narration: scene.narration,
+      voiceDirection: scene.voiceDirection,
     });
     const prepareHash = hashSceneVideoSource({
       veoPrompt: prepareVeoPrompt,
@@ -154,6 +161,90 @@ describe("scene-source-revision prepare/verify parity", () => {
       currentImageSourceRevision(unlinkedScene, unlinked),
       currentImageSourceRevision(linkedScene, linked),
       "linking the character must change the image revision"
+    );
+  });
+
+  it("compose hash changes when OST hide-at cue changes", () => {
+    const base = {
+      onScreenText: "Why is magnesium attracting attention?",
+      narration: "Why is magnesium attracting attention?",
+      voiceScriptUsed: "Why is magnesium attracting attention?",
+      sourceVoiceUrl: "http://localhost:3500/api/media/test/voice.wav",
+      sourceVisualUrl: "http://localhost:3500/api/media/test/still.jpg",
+      ostLayoutVersion: 11,
+      ostAnimationPreset: "stagger-fade-slide",
+      ostAppearAfterSeconds: 0.5,
+      ostHideAtSeconds: 5,
+    };
+    const hideFive = hashSceneComposeSource(base);
+    const hideThree = hashSceneComposeSource({
+      ...base,
+      ostHideAtSeconds: 3,
+    });
+    const defaultCues = hashSceneComposeSource({
+      ...base,
+      ostAppearAfterSeconds: null,
+      ostHideAtSeconds: null,
+    });
+    assert.notEqual(hideFive, hideThree);
+    assert.notEqual(hideFive, defaultCues);
+    assert.equal(
+      hashSceneComposeSource({ ...base, ostHideAtSeconds: 5 }),
+      hideFive
+    );
+    assert.notEqual(
+      hashSceneComposeSource({ ...base, ostTitleColor: "yellow" }),
+      hashSceneComposeSource({ ...base, ostTitleColor: "sage" })
+    );
+    assert.notEqual(
+      hashSceneComposeSource({ ...base, ostTitleColor: "red" }),
+      hashSceneComposeSource({ ...base, ostTitleColor: "sage" })
+    );
+    assert.notEqual(
+      hashSceneComposeSource({ ...base, ostTitleColorHex: "#AABBCC" }),
+      hashSceneComposeSource({ ...base, ostTitleColorHex: null })
+    );
+    assert.notEqual(
+      hashSceneComposeSource({
+        ...base,
+        ostHeadlines: [
+          { text: "Taking Vitamin D?", color: "cream", size: "m" },
+          {
+            text: "One detail matters.",
+            color: "yellow",
+            appearAfterSeconds: 2.2,
+            size: "l",
+          },
+        ],
+      }),
+      hashSceneComposeSource({
+        ...base,
+        ostHeadlines: [
+          { text: "Taking Vitamin D?", color: "cream", size: "m" },
+          {
+            text: "One detail matters.",
+            color: "yellow",
+            appearAfterSeconds: 2.5,
+            size: "l",
+          },
+        ],
+      })
+    );
+    assert.notEqual(
+      hashSceneComposeSource({
+        ...base,
+        ostHeadlines: [
+          { text: "H1", color: "cream" },
+          { text: "H2", color: "yellow" },
+        ],
+      }),
+      hashSceneComposeSource({
+        ...base,
+        ostHeadlines: [
+          { text: "H1", color: "cream" },
+          { text: "H2", color: "red" },
+        ],
+      })
     );
   });
 });

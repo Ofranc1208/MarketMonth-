@@ -97,6 +97,21 @@ function AtomDeepLinkStudio({ atomId }: { atomId: string }) {
       onSceneOnScreenTextChange={(v) =>
         atomStudio.setSceneEditField("onScreenText", v)
       }
+      onSceneOstAppearAfterChange={(v) =>
+        atomStudio.setSceneEditField("ostAppearAfterSeconds", v)
+      }
+      onSceneOstHideAtChange={(v) =>
+        atomStudio.setSceneEditField("ostHideAtSeconds", v)
+      }
+      onSceneOstTitleColorChange={(v) =>
+        atomStudio.setSceneEditField("ostTitleColor", v)
+      }
+      onSceneOstTitleColorHexChange={(v) =>
+        atomStudio.setSceneEditField("ostTitleColorHex", v)
+      }
+      onSceneOstHeadlinesChange={(v) =>
+        atomStudio.setSceneEditField("ostHeadlines", v)
+      }
       onSceneAssetTypeChange={(v) =>
         atomStudio.setSceneEditField("assetType", v)
       }
@@ -121,10 +136,19 @@ function AtomDeepLinkStudio({ atomId }: { atomId: string }) {
       onPastePromptFill={atomStudio.ingestScenePrompt}
       onStartFromGenerated={atomStudio.startFromGeneratedScene}
       onValidateImageRender={atomStudio.validateImageRender}
+      onImportSceneStill={atomStudio.importSceneStill}
+      projectNarrator={atomStudio.edits.narratorVoice}
+      onProjectNarratorChange={(voiceId) =>
+        atomStudio.setEditField("narratorVoice", voiceId)
+      }
+      onSceneNarratorChange={(voiceId) =>
+        atomStudio.setSceneEditField("narratorVoice", voiceId)
+      }
       onGenerateSceneVoice={atomStudio.generateSceneVoice}
       onClearSceneVoice={atomStudio.clearSceneVoice}
       onGenerateSceneVideo={atomStudio.generateSceneVideo}
       onClearSceneVideo={atomStudio.clearSceneVideo}
+      onStopGpu={atomStudio.stopGpu}
       onComposeSceneMp4={atomStudio.composeSceneMp4}
       onGenerateCompleteScene={atomStudio.generateCompleteScene}
       fullGenerateProgress={atomStudio.fullGenerateProgress}
@@ -150,6 +174,10 @@ function AtomDeepLinkStudio({ atomId }: { atomId: string }) {
       productionLocked={productionLocked}
       onAssembleFinalShort={atomStudio.assembleFinalShort}
       assembleBusy={Boolean(atomStudio.renderBusyMap.assemble)}
+      onGenerateAllScenes={atomStudio.generateAllScenes}
+      generateAllBusy={atomStudio.generateAllProgress.active}
+      generateAllProgress={atomStudio.generateAllProgress}
+      onAcceptSceneMotion={atomStudio.setSceneMotionAccepted}
     />
   );
 }

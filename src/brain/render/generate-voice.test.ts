@@ -101,6 +101,33 @@ describe("generateVoice (Checkpoint C)", () => {
     assert.ok(result.bytes?.equals(wav));
   });
 
+  it("explicit voiceName wins over MM_VOICE_ID", async () => {
+    snapEnv();
+    process.env.MM_VOICE_RENDER = "live";
+    process.env.MM_VOICE_PROVIDER = "gemini";
+    process.env.MM_VOICE_ID = "Kore";
+    process.env.GEMINI_API_KEY = "gemini-test-key";
+    const result = await generateVoice(
+      "Saved narration only.",
+      defaultVoiceProviderConfig(),
+      {
+        generateGemini: async (_script, geminiDeps = {}) => {
+          assert.equal(geminiDeps.config?.voiceName, "Achird");
+          return {
+            bytes: Buffer.from("RIFF"),
+            mimeType: "audio/wav",
+            durationSeconds: 1,
+            model: "gemini-2.5-flash-preview-tts",
+            provider: "gemini",
+            scriptUsed: "Saved narration only.",
+          };
+        },
+      },
+      { voiceName: "Achird", voiceDirection: "Warm and steady." }
+    );
+    assert.equal(result.status, "generated");
+  });
+
   it("defaultVoiceProviderConfig keeps openai when live and provider unset", () => {
     snapEnv();
     process.env.MM_VOICE_RENDER = "live";

@@ -114,7 +114,7 @@ export function traceShortDurationResolve(input: {
   requestedSeconds?: number;
   supportedSeconds?: number;
   measuredSeconds?: number;
-  source: "voice" | "veo" | "compose_probe" | "env_override";
+  source: "voice" | "veo" | "h3" | "compose_probe" | "env_override";
 }): void {
   shortPipelineTrace("short.duration.resolve", input);
 }

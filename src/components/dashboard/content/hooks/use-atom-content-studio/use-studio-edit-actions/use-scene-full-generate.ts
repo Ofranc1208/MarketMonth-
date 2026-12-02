@@ -1,6 +1,9 @@
 import { useCallback, useState } from "react";
 
+import { resolveNarratorId } from "@/brain/render/voice-library";
 import {
+  hasOperatorImportedStill,
+  hasOperatorImportedVideo,
   planSceneFullGenerate,
   type ContentFormatPackage,
   type ContentProductionBundle,
@@ -139,8 +142,11 @@ export function useSceneFullGenerate({
     const scene0 = activePackage.scenes.find((s) => s.id === selectedSceneId);
     if (!scene0) return false;
 
-    if (!selectedSceneEdits.visualPrompt.trim()) {
-      setRenderError("Add a visual prompt first");
+    if (
+      !selectedSceneEdits.visualPrompt.trim() &&
+      !hasOperatorImportedStill(scene0)
+    ) {
+      setRenderError("Add a visual prompt or upload an image first");
       setRenderMessage(null);
       return false;
     }
@@ -151,7 +157,8 @@ export function useSceneFullGenerate({
     }
     if (
       selectedSceneEdits.assetType === "video" &&
-      !selectedSceneEdits.motionPrompt.trim()
+      !selectedSceneEdits.motionPrompt.trim() &&
+      !hasOperatorImportedVideo(scene0)
     ) {
       setRenderError(
         "Add and save Motion Prompt instructions before generating video."
@@ -166,6 +173,8 @@ export function useSceneFullGenerate({
       edits.primaryCharacter,
       activePackage
     );
+    const savedNarrator = activePackage.durableEdits?.narratorVoice ?? "";
+    const narratorChanged = edits.narratorVoice.trim() !== savedNarrator;
     const scenePatches = buildScenePatches(activePackage, sceneEditsById);
     const needsSave =
       dirty ||
@@ -173,9 +182,16 @@ export function useSceneFullGenerate({
       characterDirty ||
       Boolean(scenePatches[selectedSceneId]);
 
+    const planTarget = {
+      ...selectedSceneEdits,
+      narratorVoice: resolveNarratorId({
+        scene: selectedSceneEdits.narratorVoice,
+        project: edits.narratorVoice,
+      }),
+    };
     const initialPlan = planSceneFullGenerate({
       scene: scene0,
-      target: selectedSceneEdits,
+      target: planTarget,
       needsSave,
       styleChanged,
       characterChanged: characterDirty,
@@ -243,6 +259,9 @@ export function useSceneFullGenerate({
               ? { globalVisualStyle: edits.globalVisualStyle }
               : {}),
             ...(primaryCharacter ? { primaryCharacter } : {}),
+            ...(narratorChanged
+              ? { narratorVoice: edits.narratorVoice.trim() }
+              : {}),
           },
           ...(typeof activePackage.studioGeneration === "number"
             ? { expectedStudioGeneration: activePackage.studioGeneration }
@@ -277,7 +296,7 @@ export function useSceneFullGenerate({
         setStep("save", "done");
         plan = planSceneFullGenerate({
           scene: workingScene,
-          target: selectedSceneEdits,
+          target: planTarget,
           needsSave: false,
           styleChanged: false,
           characterChanged: false,
@@ -429,6 +448,7 @@ export function useSceneFullGenerate({
     atomState,
     dirty,
     edits.globalVisualStyle,
+    edits.narratorVoice,
     edits.primaryCharacter,
     formatId,
     promptMode,

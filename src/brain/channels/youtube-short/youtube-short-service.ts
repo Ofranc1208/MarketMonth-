@@ -62,6 +62,7 @@ export {
   clearShortScene,
   createEmptySceneCard,
   increaseShortSceneCount,
+  insertShortSceneAfter,
   newManualSceneId,
   removeShortScene,
 } from "./scene-structure";
@@ -82,6 +83,13 @@ export {
 } from "./render-saved-scene-image";
 
 export {
+  importYouTubeShortSavedSceneStill,
+  type ImportSavedSceneStillDeps,
+  type ImportSavedSceneStillInput,
+  type ImportSavedSceneStillResult,
+} from "./import-saved-scene-still";
+
+export {
   clearYouTubeShortSavedSceneVoice,
   renderYouTubeShortSavedSceneVoice,
   type ClearSavedSceneVoiceResult,
@@ -91,8 +99,12 @@ export {
 } from "./render-saved-scene-voice/index";
 
 export {
+  acceptYouTubeShortSavedSceneMotion,
   clearYouTubeShortSavedSceneVideo,
+  pollYouTubeShortSavedSceneVideo,
   renderYouTubeShortSavedSceneVideo,
+  type AcceptSavedSceneMotionInput,
+  type AcceptSavedSceneMotionResult,
   type ClearSavedSceneVideoResult,
   type RenderSavedSceneVideoDeps,
   type RenderSavedSceneVideoInput,
@@ -155,6 +167,7 @@ export {
 } from "./short-render-input";
 
 export {
+  OPERATOR_STILL_PROVIDER,
   sceneRenderStateSchema,
   sceneRenderStatusSchema,
   type SceneRenderState,

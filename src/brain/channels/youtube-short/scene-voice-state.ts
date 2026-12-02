@@ -27,6 +27,8 @@ export const sceneVoiceStateSchema = z.object({
   scriptUsed: z.string().max(1200).optional(),
   /** Delivery notes used for TTS style (not spoken). */
   voiceDirectionUsed: z.string().max(800).optional(),
+  /** Gemini prebuilt voice that produced this file. Absent on older audio. */
+  voiceNameUsed: z.string().max(40).optional(),
   storageProvider: z.string().min(1).max(64).optional(),
   storageFileId: z.string().min(1).max(256).optional(),
   /** Content revision at prepare time — blocks stale success attach. */

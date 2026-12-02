@@ -8,8 +8,14 @@ import {
 } from "../youtube-short-draft";
 
 import type { SceneComposedVideoState } from "../scene-composed-video-state";
-import type { SceneRenderState } from "../scene-render-state";
-import type { SceneVideoState } from "../scene-video-state";
+import {
+  OPERATOR_STILL_PROVIDER,
+  type SceneRenderState,
+} from "../scene-render-state";
+import {
+  OPERATOR_VIDEO_PROVIDER,
+  type SceneVideoState,
+} from "../scene-video-state";
 import type { SceneVoiceState } from "../scene-voice-state";
 
 import { traceShortAssetStale } from "../short-pipeline-trace";
@@ -66,7 +72,45 @@ function applyFlagsToScene(
       ),
     };
   }
-  return next;
+  return healOperatorImportedVideo(healOperatorImportedStill(next));
+}
+
+/** Uploaded plate stays succeeded even if an older save marked it stale. */
+function healOperatorImportedStill(scene: SceneCard): SceneCard {
+  const render = scene.render;
+  if (
+    render?.provider !== OPERATOR_STILL_PROVIDER ||
+    render.status !== "stale" ||
+    !render.assetUrl?.trim()
+  ) {
+    return scene;
+  }
+  return {
+    ...scene,
+    render: {
+      ...render,
+      status: "succeeded",
+    },
+  };
+}
+
+/** Uploaded clip stays succeeded even if an older save marked it stale. */
+function healOperatorImportedVideo(scene: SceneCard): SceneCard {
+  const video = scene.video;
+  if (
+    video?.provider !== OPERATOR_VIDEO_PROVIDER ||
+    video.status !== "stale" ||
+    !(video.assetUrl?.trim() || video.lastSuccessfulAsset?.assetUrl?.trim())
+  ) {
+    return scene;
+  }
+  return {
+    ...scene,
+    video: {
+      ...video,
+      status: "succeeded",
+    },
+  };
 }
 
 function sceneStructureFingerprint(pkg: YouTubeShortFormatPackage): string {
@@ -103,7 +147,7 @@ export function applyAssetStaleRules(
     if (!prev) {
       // New scene — package assembly inputs changed.
       anyStale = true;
-      return scene;
+      return healOperatorImportedVideo(healOperatorImportedStill(scene));
     }
 
     const flags = computeSceneStaleFlags(prev, scene);
@@ -118,6 +162,13 @@ export function applyAssetStaleRules(
       flags.video = true;
       flags.composedVideo = true;
     }
+    // Uploaded file is the plate — GVS / character edits must not force Gemini.
+    if (scene.render?.provider === OPERATOR_STILL_PROVIDER) {
+      flags.render = false;
+    }
+    if (scene.video?.provider === OPERATOR_VIDEO_PROVIDER) {
+      flags.video = false;
+    }
 
     if (
       !flags.render &&
@@ -125,7 +176,7 @@ export function applyAssetStaleRules(
       !flags.video &&
       !flags.composedVideo
     ) {
-      return scene;
+      return healOperatorImportedVideo(healOperatorImportedStill(scene));
     }
 
     anyStale = true;

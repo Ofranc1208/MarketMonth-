@@ -3,6 +3,8 @@
 import type {
   ContentFormatId,
   ContentFormatPackage,
+  OstHeadlinePair,
+  OstTitleColorPreset,
 } from "@/brain/content-studio";
 
 import type {
@@ -31,6 +33,11 @@ type YoutubeWorkspaceProps = {
   onSceneNarrationChange: (v: string) => void;
   onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
+  onSceneOstAppearAfterChange: (v: number | null) => void;
+  onSceneOstHideAtChange: (v: number | null) => void;
+  onSceneOstTitleColorChange: (v: OstTitleColorPreset) => void;
+  onSceneOstTitleColorHexChange: (v: string | null) => void;
+  onSceneOstHeadlinesChange: (v: OstHeadlinePair) => void;
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onResetScene: () => void | Promise<void>;
@@ -48,10 +55,16 @@ type YoutubeWorkspaceProps = {
   onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
+  onImportSceneStill?: (file: File) => void | Promise<boolean>;
+  projectNarrator?: string;
+  onProjectNarratorChange?: (voiceId: string) => void;
+  onSceneNarratorChange?: (voiceId: string) => void;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
   onClearSceneVoice?: () => void | Promise<boolean>;
   onGenerateSceneVideo?: () => void | Promise<boolean>;
   onClearSceneVideo?: () => void | Promise<boolean>;
+  onStopGpu?: () => void | Promise<boolean>;
+  onAcceptSceneMotion?: (accepted: boolean) => void | Promise<boolean>;
   onComposeSceneMp4?: () => void | Promise<boolean>;
   onGenerateCompleteScene?: () => void | Promise<boolean>;
   fullGenerateProgress?: FullGenerateProgress | null;
@@ -88,6 +101,11 @@ export function YoutubeWorkspace({
   onSceneNarrationChange,
   onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
+  onSceneOstAppearAfterChange,
+  onSceneOstHideAtChange,
+  onSceneOstTitleColorChange,
+  onSceneOstTitleColorHexChange,
+  onSceneOstHeadlinesChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
@@ -104,10 +122,16 @@ export function YoutubeWorkspace({
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
+  onImportSceneStill,
+  projectNarrator,
+  onProjectNarratorChange,
+  onSceneNarratorChange,
   onGenerateSceneVoice,
   onClearSceneVoice,
   onGenerateSceneVideo,
   onClearSceneVideo,
+  onStopGpu,
+  onAcceptSceneMotion,
   onComposeSceneMp4,
   onGenerateCompleteScene,
   fullGenerateProgress,
@@ -152,6 +176,21 @@ export function YoutubeWorkspace({
           onSceneOnScreenTextChange={
             isShort ? onSceneOnScreenTextChange : undefined
           }
+          onSceneOstAppearAfterChange={
+            isShort ? onSceneOstAppearAfterChange : undefined
+          }
+          onSceneOstHideAtChange={
+            isShort ? onSceneOstHideAtChange : undefined
+          }
+          onSceneOstTitleColorChange={
+            isShort ? onSceneOstTitleColorChange : undefined
+          }
+          onSceneOstTitleColorHexChange={
+            isShort ? onSceneOstTitleColorHexChange : undefined
+          }
+          onSceneOstHeadlinesChange={
+            isShort ? onSceneOstHeadlinesChange : undefined
+          }
           onSceneAssetTypeChange={isShort ? onSceneAssetTypeChange : undefined}
           onSceneMotionPromptChange={
             isShort ? onSceneMotionPromptChange : undefined
@@ -172,10 +211,16 @@ export function YoutubeWorkspace({
           onPastePromptFill={isShort ? onPastePromptFill : undefined}
           onStartFromGenerated={isShort ? onStartFromGenerated : undefined}
           onValidateImageRender={isShort ? onValidateImageRender : undefined}
+          onImportSceneStill={isShort ? onImportSceneStill : undefined}
+          projectNarrator={isShort ? projectNarrator : undefined}
+          onProjectNarratorChange={isShort ? onProjectNarratorChange : undefined}
+          onSceneNarratorChange={isShort ? onSceneNarratorChange : undefined}
           onGenerateSceneVoice={isShort ? onGenerateSceneVoice : undefined}
           onClearSceneVoice={isShort ? onClearSceneVoice : undefined}
           onGenerateSceneVideo={isShort ? onGenerateSceneVideo : undefined}
           onClearSceneVideo={isShort ? onClearSceneVideo : undefined}
+          onStopGpu={isShort ? onStopGpu : undefined}
+          onAcceptSceneMotion={isShort ? onAcceptSceneMotion : undefined}
           onComposeSceneMp4={isShort ? onComposeSceneMp4 : undefined}
           onGenerateCompleteScene={
             isShort ? onGenerateCompleteScene : undefined
@@ -212,6 +257,7 @@ export function YoutubeWorkspace({
             selectedSceneId={selectedSceneId}
             sceneEdits={isShort ? sceneEdits : undefined}
             promptMode={isShort ? promptMode : undefined}
+            onImportSceneStill={isShort ? onImportSceneStill : undefined}
           />
         )}
         <StudioStoryboard

@@ -1,4 +1,4 @@
-import { computePackageAssemblyReadiness } from "@/brain/content-studio/compute-scene-readiness";
+import { filledScenesInOrder } from "@/brain/content-studio/blank-scene";
 import {
   loadLatestProductionBundle,
   loadProductionBundle,
@@ -9,7 +9,7 @@ import type {
 } from "@/brain/content-studio/schemas/format-package";
 import { createAtomRepository } from "@/brain/store";
 
-import { isAssetCurrent } from "./asset-stale-rules";
+import { assemblyClipForScene } from "./assembly-clip";
 
 export type PreparedPackageAssembly = {
   atomId: string;
@@ -31,8 +31,9 @@ export type PreparePackageAssemblyResult =
     };
 
 /**
- * Validate that every scene has a current (succeeded) composed MP4
- * before full-Short assembly. Stale / missing / running are rejected.
+ * Validate that every filled scene has a current MP4 before full-Short
+ * assembly. A composed scene file is used when it exists; otherwise the
+ * scene's own video file is used. Blank scaffold slots are not part of the Short.
  */
 export async function preparePackageAssembly(input: {
   atomId: string;
@@ -104,34 +105,22 @@ export async function preparePackageAssembly(input: {
     };
   }
 
-  const readiness = computePackageAssemblyReadiness(shortPkg.scenes);
-
-  if (!readiness.allReady) {
-    return {
-      ok: false,
-      status: 422,
-      error: `Cannot assemble — ${readiness.label}. Every scene needs a current composed MP4.`,
-      code: "short_assemble.scenes_not_ready",
-      bundle,
-      readyScenes: readiness.readyScenes,
-      totalScenes: readiness.totalScenes,
-    };
-  }
-
+  const filled = filledScenesInOrder(shortPkg.scenes);
   const clips: PreparedPackageAssembly["clips"] = [];
-  for (const scene of [...shortPkg.scenes].sort((a, b) => a.order - b.order)) {
-    const composed = scene.composedVideo;
-    const url = composed?.assetUrl?.trim() || "";
-    if (!isAssetCurrent(composed?.status) || !url) {
+  for (const scene of filled) {
+    const clip = assemblyClipForScene(scene);
+    if (!clip) {
       return {
         ok: false,
         status: 422,
-        error: `Scene ${scene.id} composed MP4 is not current`,
-        code: "short_assemble.stale_or_missing_scene",
+        error: `Cannot assemble — scene ${scene.order + 1} has no current MP4.`,
+        code: "short_assemble.scenes_not_ready",
         bundle,
+        readyScenes: clips.length,
+        totalScenes: filled.length,
       };
     }
-    clips.push({ sceneId: scene.id, url, order: scene.order });
+    clips.push({ sceneId: scene.id, url: clip.url, order: scene.order });
   }
 
   return {

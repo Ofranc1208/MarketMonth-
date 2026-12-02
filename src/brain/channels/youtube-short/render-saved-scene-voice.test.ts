@@ -210,11 +210,12 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
           // Client must not be able to override narration via this input shape.
         },
         {
-          generateVoice: async (script, cfg) => {
+          generateVoice: async (script, cfg, _deps, options) => {
             scriptSeen = script;
             assert.equal(script, narration);
             assert.doesNotMatch(script, /DO NOT USE AS VOICE SCRIPT/);
             assert.equal(cfg.voice_provider, "gemini");
+            assert.equal(options?.voiceName, "Achird");
             return {
               status: "generated",
               provider: "gemini",
@@ -256,6 +257,7 @@ describe("renderYouTubeShortSavedSceneVoice (Checkpoint C)", () => {
       );
       assert.equal(outcome.voice.mimeType, "audio/wav");
       assert.equal(outcome.voice.durationSeconds, 3.25);
+      assert.equal(outcome.voice.voiceNameUsed, "Achird");
 
       const reloaded = loadProductionBundle(atomId, revision);
       assert.ok(reloaded);

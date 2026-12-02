@@ -157,11 +157,47 @@
 }
 
 .studio-asset-inline--veo {
-  flex-wrap: wrap;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.3rem;
   min-width: 0;
   margin-top: 0.05rem;
   padding-top: 0.25rem;
   border-top: 1px dashed color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.studio-asset-inline__head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.studio-asset-inline__head .studio-asset-inline__label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.studio-asset-type--engines {
+  margin-left: auto;
+  width: 6.25rem;
+  flex: 0 0 6.25rem;
+  min-width: 6.25rem;
+}
+
+.studio-asset-type--engines .studio-asset-type__btn {
+  padding: 0;
+  letter-spacing: 0.06em;
+}
+
+.studio-asset-inline__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .studio-asset-inline__label {
@@ -173,6 +209,22 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
+}
+
+.studio-still-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.45rem;
+  border: 1px dashed color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: calc(var(--radius) * 0.7);
+}
+
+.studio-still-import[data-active="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
 .studio-asset-card {
@@ -413,5 +465,63 @@
 .studio-prompt-rail__copy {
   flex: 0 0 auto;
   width: 100%;
+}
+
+.studio-narrator {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.studio-narrator__select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.studio-narrator__select select {
+  height: 1.7rem;
+  width: 100%;
+  border-radius: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  background: var(--card);
+  padding: 0 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.studio-narrator__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.studio-narrator__label {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.studio-narrator__label span {
+  margin-left: 0.35rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.studio-narrator__listen {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.studio-narrator__scene-only {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.625rem;
+  color: var(--text-secondary);
 }
 

@@ -3,6 +3,8 @@ import type {
   ContentFormatId,
   ContentFormatPackage,
   ContentProductionBundle,
+  OstHeadlinePair,
+  OstTitleColorPreset,
   PlatformId,
 } from "@/brain/content-studio";
 
@@ -14,6 +16,7 @@ import type {
 } from "../../hooks/use-atom-content-studio";
 import type {
   FullGenerateProgress,
+  GenerateAllProgress,
   SceneIngestResult,
 } from "../../hooks/use-atom-content-studio/use-studio-edit-actions";
 
@@ -40,6 +43,11 @@ export type VisionShellProps = {
   onSceneNarrationChange: (v: string) => void;
   onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
+  onSceneOstAppearAfterChange: (v: number | null) => void;
+  onSceneOstHideAtChange: (v: number | null) => void;
+  onSceneOstTitleColorChange: (v: OstTitleColorPreset) => void;
+  onSceneOstTitleColorHexChange: (v: string | null) => void;
+  onSceneOstHeadlinesChange: (v: OstHeadlinePair) => void;
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onResetScene: () => void | Promise<void>;
@@ -57,10 +65,16 @@ export type VisionShellProps = {
   onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
+  onImportSceneStill?: (file: File) => void | Promise<boolean>;
+  projectNarrator?: string;
+  onProjectNarratorChange?: (voiceId: string) => void;
+  onSceneNarratorChange?: (voiceId: string) => void;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
   onClearSceneVoice?: () => void | Promise<boolean>;
   onGenerateSceneVideo?: () => void | Promise<boolean>;
   onClearSceneVideo?: () => void | Promise<boolean>;
+  onStopGpu?: () => void | Promise<boolean>;
+  onAcceptSceneMotion?: (accepted: boolean) => void | Promise<boolean>;
   onComposeSceneMp4?: () => void | Promise<boolean>;
   onGenerateCompleteScene?: () => void | Promise<boolean>;
   fullGenerateProgress?: FullGenerateProgress | null;
@@ -84,4 +98,7 @@ export type VisionShellProps = {
   productionLocked: boolean;
   onAssembleFinalShort?: () => void | Promise<boolean>;
   assembleBusy?: boolean;
+  onGenerateAllScenes?: () => void | Promise<boolean>;
+  generateAllBusy?: boolean;
+  generateAllProgress?: GenerateAllProgress | null;
 };

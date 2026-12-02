@@ -29,6 +29,9 @@ Canonical terminology for MarketMonth Content Brain and product loop. Prefer the
 | Content Atom | Channel-neutral strategic package (`content-atom-v2`) | After direction select | Platform caption dump |
 | Craft DNA | Shared operational craft clauses + optional fact-locked atom polish (`CRAFT_DNA_VERSION`) | Atom / topic / discovery writing stages | Copyrighted playbook extracts; always-on polish as product default |
 | Content Production Bundle | Idempotent Short + Video format packages from a locked atom (`produceContentBundle`); JSON under `production-bundles/` (dev/single-instance; ADR 0006) | Content Studio `/content?atomId=` | Treating Studio Video as `youtubeLong` channel; inventing a second Short edit store |
+| lastSuccessfulAsset | Nested last-good Veo clip for a scene (still + motion prompt provenance) | Motion Ready / preview while latest attempt may have failed | Flattening that URL onto failed/running `scene.video` (false Ready) |
+| latestAttempt | Latest Veo start outcome (`status`, `error`, `providerReason`) | Operator banner / HTTP classify | Treating HTTP wall-clock as clip duration (clips are 4/6/8s) |
+| operatorAcceptedAsset | Operator approval of a motion clip, pinned to the still ref + motion prompt it was shown (ADR 0007) | Clip is right but the still was re-uploaded — avoids a wasted Veo submission | A global "ignore staleness" flag, or clearing the Outdated chip without a record |
 | YouTubeShortDraft | Normalized Short draft for atom ∥ manual → channel → renderer (`youtube-short-draft.ts`) | Channel service / future PATCH | Parallel ad-hoc UI draft shapes that skip the contract |
 | Short duration policy | Default 60s / max 180s in `duration-policy.ts` only | Channel + Studio Short schemas | Duplicating 60/90 literals in schemas |
 | limitationsAcknowledgement | Human ack of pipeline-derived atom limitations before approve | Limited atom approve/lock | Approving insufficient/invalid atoms |

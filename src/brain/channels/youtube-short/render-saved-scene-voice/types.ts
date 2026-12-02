@@ -20,7 +20,7 @@ export type RenderSavedSceneVoiceDeps = {
     script: string,
     providerConfig: VoiceProviderConfig,
     deps?: unknown,
-    options?: { voiceDirection?: string }
+    options?: { voiceDirection?: string; voiceName?: string }
   ) => Promise<GeneratedVoiceMedia>;
   uploadSceneVoice?: (input: {
     atomId: string;

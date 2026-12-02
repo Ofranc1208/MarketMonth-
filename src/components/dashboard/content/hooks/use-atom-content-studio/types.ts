@@ -2,7 +2,12 @@ import type {
   AtomValidationReport,
   ContentAtom,
 } from "@/brain/atom";
-import type { ContentProductionBundle } from "@/brain/content-studio";
+import type {
+  ContentProductionBundle,
+  OstHeadlinePair,
+  OstTitleColorPreset,
+} from "@/brain/content-studio";
+import { emptyOstHeadline } from "@/brain/content-studio";
 
 export type StudioPromptMode = "generated" | "manual";
 
@@ -25,11 +30,23 @@ export type SceneEditFields = {
   /** TTS delivery notes — not spoken. */
   voiceDirection: string;
   onScreenText: string;
+  /** Seconds from scene start before title enter. Null = default. */
+  ostAppearAfterSeconds: number | null;
+  /** Seconds from scene start when title fade-out starts. Null = hold to end. */
+  ostHideAtSeconds: number | null;
+  /** Shorts title color preset. */
+  ostTitleColor: OstTitleColorPreset;
+  /** Custom title overlay hex. Null = use the preset. */
+  ostTitleColorHex: string | null;
+  /** Two independently timed headlines. Empty pair = use onScreenText blob. */
+  ostHeadlines: OstHeadlinePair;
   /** Durable Veo action instructions — used when assetType is video. */
   motionPrompt: string;
   assetType: SceneAssetType;
   /** Link to Short-level primaryCharacter.id when set. */
   characterId: string;
+  /** Scene narrator override. Empty follows the project narrator. */
+  narratorVoice: string;
 };
 
 export type AtomLoadState =
@@ -63,6 +80,8 @@ export type FormatEdits = {
   script: string;
   globalVisualStyle: string;
   primaryCharacter: PrimaryCharacterDraft;
+  /** Project narrator. Empty → Achird until the user picks one. */
+  narratorVoice: string;
 };
 
 export const EMPTY_CHARACTER: PrimaryCharacterDraft = {
@@ -82,6 +101,7 @@ export const EMPTY_EDITS: FormatEdits = {
   script: "",
   globalVisualStyle: "",
   primaryCharacter: { ...EMPTY_CHARACTER },
+  narratorVoice: "",
 };
 
 export const EMPTY_SCENE: SceneEditFields = {
@@ -89,7 +109,13 @@ export const EMPTY_SCENE: SceneEditFields = {
   narration: "",
   voiceDirection: "",
   onScreenText: "",
+  ostAppearAfterSeconds: null,
+  ostHideAtSeconds: null,
+  ostTitleColor: "sage",
+  ostTitleColorHex: null,
+  ostHeadlines: [emptyOstHeadline(), emptyOstHeadline()],
   motionPrompt: "",
   assetType: "image",
   characterId: "",
+  narratorVoice: "",
 };

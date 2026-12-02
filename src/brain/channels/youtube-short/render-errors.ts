@@ -48,7 +48,7 @@ export const SHORT_RENDER_ERROR_MESSAGES: Record<ShortRenderErrorCode, string> =
     [SHORT_RENDER_ERROR_CODES.SCENE_NOT_SAVED]:
       "Save this scene before preparing its render.",
     [SHORT_RENDER_ERROR_CODES.EMPTY_VISUAL_PROMPT]:
-      "Scene visual prompt is empty",
+      "Visual Prompt is required to generate an image. Upload Image if you already have the still.",
     [SHORT_RENDER_ERROR_CODES.UNSUPPORTED_ASSET_TYPE]:
       "Unsupported asset type for still image generation",
     [SHORT_RENDER_ERROR_CODES.RENDERER_UNAVAILABLE]: "Renderer unavailable",

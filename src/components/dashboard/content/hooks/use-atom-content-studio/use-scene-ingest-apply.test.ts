@@ -7,6 +7,8 @@ import {
   ensureCharacterId,
   mergeCharacterHint,
 } from "./package-edit-helpers";
+import { headlinesFromIngestExtract } from "@/brain/content-studio";
+
 import type { PrimaryCharacterDraft, SceneEditFields } from "./types";
 import { EMPTY_EDITS, EMPTY_SCENE } from "./types";
 
@@ -32,9 +34,15 @@ function applyExtracted(
     narration: extracted.narration,
     voiceDirection: nextVoiceDirection,
     onScreenText: nextOst,
+    ostAppearAfterSeconds: prior.ostAppearAfterSeconds,
+    ostHideAtSeconds: prior.ostHideAtSeconds,
+    ostTitleColor: prior.ostTitleColor,
+    ostTitleColorHex: prior.ostTitleColorHex,
+    ostHeadlines: headlinesFromIngestExtract(nextOst, prior.ostHeadlines),
     motionPrompt: nextMotion,
     assetType: extracted.assetType,
     characterId: prior.characterId,
+    narratorVoice: prior.narratorVoice,
   };
 }
 

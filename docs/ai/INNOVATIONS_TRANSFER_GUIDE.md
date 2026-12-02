@@ -3,7 +3,7 @@ title: Innovations Transfer Guide — Agent OS Patterns
 status: active
 authority: supporting
 owner: engineering
-last_verified: 2026-08-03
+last_verified: 2026-08-19
 related_paths:
   - AGENTS.md
   - agent-prompt-system/**
@@ -238,6 +238,7 @@ For each item: **what**, **why transfer**, **key paths**, **maturity**, **strip 
 | Docker helper MCP profile | `docs/ai/marketmonth_development.profile.yaml` | Live (operator-activated) | Advisory research/eng helpers ≠ product SoT |
 | Thinking personas | `agent-prompt-system/personas/` | Experimental | Not installed into Cursor; workflows remain spine |
 | Change-based freshness pilot | `project-knowledge/scripts/guardian/freshness-pilot.mjs` | Partial | Warn-only |
+| Last-good vs latest attempt (media generate) | `docs/ai/veo-scene-isolation-playbook.md` §6, ADR 0007 | Live (pattern) | Port the isolation + classify-by-wall-clock rules; strip MarketMonth Veo/Studio paths |
 
 ---
 
@@ -306,6 +307,10 @@ Suggested priority: **P0** Knowledge OS + CURRENT_STATE + APS → **P1** MCP con
 - Letting research vaults / RepoBrain / reference libraries override PRODUCT / ARCHITECTURE / CURRENT_STATE
 - Inventing MCP capabilities not listed in the capability matrix
 - Treating `quality:update --fast` as the official quality score
+- Flattening a last-good media URL onto a **failed or running** latest attempt (false Ready)
+- Mapping every provider exception to HTTP 502 with no wall-clock class (start vs poll vs missing ledger table)
+- Counting provider **polls** as billed submissions
+- Rewriting the concat/assemble pipeline to “fix” a single-unit generate failure
 
 ---
 
@@ -390,6 +395,8 @@ Rename the `mm_` prefix to your product when porting; keep the **context vs doma
 | MCP capability matrix | `docs/ai/mcp-capability-matrix.md` |
 | Cursor indexing policy | `docs/ai/cursor-context-and-indexing-policy.md` |
 | Auditor playbook | `docs/ai/agent-auditor-playbook.md` |
+| Scene motion isolation (port §6) | `docs/ai/veo-scene-isolation-playbook.md` |
+| Scene motion ADR (MM) | `project-knowledge/DECISIONS/0007-scene-video-last-good-and-veo-gating.md` |
 | APS root | `agent-prompt-system/` |
 | APS core SOP | `agent-prompt-system/core/request-router.md` |
 | Knowledge OS | `project-knowledge/README.md` |

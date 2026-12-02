@@ -36,6 +36,12 @@ export async function testAllowlistDrift(): Promise<void> {
   assert.ok("adr0003" in PROJECT_DOCS, "adr0003 must be allowlisted");
   assert.ok("adr0004" in PROJECT_DOCS, "adr0004 must be allowlisted");
   assert.ok("adr0005" in PROJECT_DOCS, "adr0005 must be allowlisted");
+  assert.ok("adr0006" in PROJECT_DOCS, "adr0006 must be allowlisted");
+  assert.ok("adr0007" in PROJECT_DOCS, "adr0007 must be allowlisted");
+  assert.ok(
+    "veoSceneIsolationPlaybook" in PROJECT_DOCS,
+    "veoSceneIsolationPlaybook must be allowlisted"
+  );
   assert.ok(
     "agentBootstrap" in PROJECT_DOCS,
     "agentBootstrap must be allowlisted"

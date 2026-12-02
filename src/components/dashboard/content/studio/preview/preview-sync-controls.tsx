@@ -1,8 +1,12 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
 type PreviewSyncControlsProps = {
   onPlayFromStart: () => void;
   onPause: () => void;
+  holdTitles?: boolean;
+  onHoldTitlesChange?: (hold: boolean) => void;
 };
 
 /**
@@ -11,10 +15,12 @@ type PreviewSyncControlsProps = {
 export function PreviewSyncControls({
   onPlayFromStart,
   onPause,
+  holdTitles = false,
+  onHoldTitlesChange,
 }: PreviewSyncControlsProps) {
   return (
     <div
-      className="mb-1.5 flex gap-1"
+      className="mb-1.5 flex flex-wrap gap-1"
       data-testid="studio-preview-sync-controls"
     >
       <button
@@ -33,6 +39,23 @@ export function PreviewSyncControls({
       >
         Pause
       </button>
+      {onHoldTitlesChange ? (
+        <button
+          type="button"
+          className={cn(
+            "rounded border px-2.5 py-1 text-[10px]",
+            holdTitles
+              ? "border-ring bg-background text-foreground"
+              : "border-border bg-card text-text-secondary hover:bg-subtle"
+          )}
+          data-testid="studio-preview-hold-titles"
+          data-selected={holdTitles ? "true" : "false"}
+          aria-pressed={holdTitles}
+          onClick={() => onHoldTitlesChange(!holdTitles)}
+        >
+          {holdTitles ? "Holding titles" : "Hold titles"}
+        </button>
+      ) : null}
     </div>
   );
 }

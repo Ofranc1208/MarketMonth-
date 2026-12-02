@@ -106,6 +106,44 @@ describe("package-edit-helpers motionPrompt", () => {
     assert.equal(edits.sm_2?.motionPrompt, "Action B");
   });
 
+  it("buildScenePatches includes ostHeadlines when dirty", () => {
+    const short = pkg([scene({ id: "sm_1" })]);
+    const patches = buildScenePatches(short, {
+      sm_1: {
+        ...EMPTY_SCENE,
+        ...sceneFieldsFromScene(short.scenes[0]!),
+        ostHeadlines: [
+          { ...EMPTY_SCENE.ostHeadlines[0], text: "Taking Vitamin D?" },
+          {
+            ...EMPTY_SCENE.ostHeadlines[1],
+            text: "One detail matters.",
+            color: "yellow",
+            appearAfterSeconds: 2.2,
+          },
+        ],
+      },
+    });
+    assert.equal(patches.sm_1?.ostHeadlines?.[0]?.text, "Taking Vitamin D?");
+    assert.equal(patches.sm_1?.ostHeadlines?.[1]?.color, "yellow");
+    assert.equal(patches.sm_1?.onScreenText, "Taking Vitamin D?\nOne detail matters.");
+  });
+
+  it("buildScenePatches includes OST appear/hide cues when dirty", () => {
+    const short = pkg([scene({ id: "sm_1" })]);
+    const patches = buildScenePatches(short, {
+      sm_1: {
+        ...EMPTY_SCENE,
+        ...sceneFieldsFromScene(short.scenes[0]!),
+        ostAppearAfterSeconds: 0.5,
+        ostHideAtSeconds: 5,
+      },
+    });
+    assert.deepEqual(patches.sm_1, {
+      ostAppearAfterSeconds: 0.5,
+      ostHideAtSeconds: 5,
+    });
+  });
+
   it("buildScenePatches includes motionPrompt when dirty", () => {
     const short = pkg([
       scene({

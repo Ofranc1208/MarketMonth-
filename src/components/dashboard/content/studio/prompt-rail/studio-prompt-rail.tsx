@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { Copy, FileText, ImageIcon, Mic } from "lucide-react";
 
-import type { ContentFormatPackage } from "@/brain/content-studio";
+import type {
+  ContentFormatPackage,
+  OstHeadlinePair,
+  OstTitleColorPreset,
+} from "@/brain/content-studio";
 import { Button } from "@/components/ui/button";
 
 import type {
@@ -36,6 +40,11 @@ export type StudioPromptRailProps = {
   onSceneNarrationChange?: (v: string) => void;
   onSceneVoiceDirectionChange?: (v: string) => void;
   onSceneOnScreenTextChange?: (v: string) => void;
+  onSceneOstAppearAfterChange?: (v: number | null) => void;
+  onSceneOstHideAtChange?: (v: number | null) => void;
+  onSceneOstTitleColorChange?: (v: OstTitleColorPreset) => void;
+  onSceneOstTitleColorHexChange?: (v: string | null) => void;
+  onSceneOstHeadlinesChange?: (v: OstHeadlinePair) => void;
   onSceneAssetTypeChange?: (v: SceneAssetType) => void;
   onSceneMotionPromptChange?: (v: string) => void;
   onResetScene?: () => void | Promise<void>;
@@ -49,10 +58,16 @@ export type StudioPromptRailProps = {
   onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
+  onImportSceneStill?: (file: File) => void | Promise<boolean>;
+  projectNarrator?: string;
+  onProjectNarratorChange?: (voiceId: string) => void;
+  onSceneNarratorChange?: (voiceId: string) => void;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
   onClearSceneVoice?: () => void | Promise<boolean>;
   onGenerateSceneVideo?: () => void | Promise<boolean>;
   onClearSceneVideo?: () => void | Promise<boolean>;
+  onStopGpu?: () => void | Promise<boolean>;
+  onAcceptSceneMotion?: (accepted: boolean) => void | Promise<boolean>;
   onComposeSceneMp4?: () => void | Promise<boolean>;
   onGenerateCompleteScene?: () => void | Promise<boolean>;
   fullGenerateProgress?: FullGenerateProgress | null;
@@ -86,6 +101,11 @@ export function StudioPromptRail({
   onSceneNarrationChange,
   onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
+  onSceneOstAppearAfterChange,
+  onSceneOstHideAtChange,
+  onSceneOstTitleColorChange,
+  onSceneOstTitleColorHexChange,
+  onSceneOstHeadlinesChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
@@ -98,10 +118,16 @@ export function StudioPromptRail({
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
+  onImportSceneStill,
+  projectNarrator,
+  onProjectNarratorChange,
+  onSceneNarratorChange,
   onGenerateSceneVoice,
   onClearSceneVoice,
   onGenerateSceneVideo,
   onClearSceneVideo,
+  onStopGpu,
+  onAcceptSceneMotion,
   onComposeSceneMp4,
   onGenerateCompleteScene,
   fullGenerateProgress,
@@ -276,6 +302,11 @@ export function StudioPromptRail({
       onSceneNarrationChange &&
       onSceneVoiceDirectionChange &&
       onSceneOnScreenTextChange &&
+      onSceneOstAppearAfterChange &&
+      onSceneOstHideAtChange &&
+      onSceneOstTitleColorChange &&
+      onSceneOstTitleColorHexChange &&
+      onSceneOstHeadlinesChange &&
       onSceneAssetTypeChange &&
       onSceneMotionPromptChange ? (
         <SceneEditor
@@ -303,6 +334,16 @@ export function StudioPromptRail({
           onValidateImageRender={
             isManualWorkspace ? onValidateImageRender : undefined
           }
+          onImportSceneStill={
+            isManualWorkspace ? onImportSceneStill : undefined
+          }
+          projectNarrator={isManualWorkspace ? projectNarrator : undefined}
+          onProjectNarratorChange={
+            isManualWorkspace ? onProjectNarratorChange : undefined
+          }
+          onSceneNarratorChange={
+            isManualWorkspace ? onSceneNarratorChange : undefined
+          }
           onGenerateSceneVoice={
             isManualWorkspace ? onGenerateSceneVoice : undefined
           }
@@ -314,6 +355,10 @@ export function StudioPromptRail({
           }
           onClearSceneVideo={
             isManualWorkspace ? onClearSceneVideo : undefined
+          }
+          onStopGpu={isManualWorkspace ? onStopGpu : undefined}
+          onAcceptSceneMotion={
+            isManualWorkspace ? onAcceptSceneMotion : undefined
           }
           onComposeSceneMp4={
             isManualWorkspace ? onComposeSceneMp4 : undefined
@@ -328,6 +373,11 @@ export function StudioPromptRail({
           onSceneNarrationChange={onSceneNarrationChange}
           onSceneVoiceDirectionChange={onSceneVoiceDirectionChange}
           onSceneOnScreenTextChange={onSceneOnScreenTextChange}
+          onSceneOstAppearAfterChange={onSceneOstAppearAfterChange}
+          onSceneOstHideAtChange={onSceneOstHideAtChange}
+          onSceneOstTitleColorChange={onSceneOstTitleColorChange}
+          onSceneOstTitleColorHexChange={onSceneOstTitleColorHexChange}
+          onSceneOstHeadlinesChange={onSceneOstHeadlinesChange}
           onSceneAssetTypeChange={onSceneAssetTypeChange}
           onSceneMotionPromptChange={onSceneMotionPromptChange}
           onResetScene={onResetScene}

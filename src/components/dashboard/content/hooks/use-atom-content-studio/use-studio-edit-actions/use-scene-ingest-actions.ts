@@ -1,6 +1,9 @@
 import { useCallback } from "react";
 
-import type { ContentFormatPackage } from "@/brain/content-studio";
+import {
+  headlinesFromIngestExtract,
+  type ContentFormatPackage,
+} from "@/brain/content-studio";
 
 import {
   baselineSceneFields,
@@ -92,9 +95,15 @@ export function useSceneIngestActions({
             narration: extracted.narration,
             voiceDirection: nextVoiceDirection,
             onScreenText: nextOst,
+            ostAppearAfterSeconds: prior.ostAppearAfterSeconds,
+            ostHideAtSeconds: prior.ostHideAtSeconds,
+            ostTitleColor: prior.ostTitleColor,
+            ostTitleColorHex: prior.ostTitleColorHex,
+            ostHeadlines: headlinesFromIngestExtract(nextOst, prior.ostHeadlines),
             motionPrompt: nextMotion,
             assetType: extracted.assetType,
             characterId: prior.characterId,
+            narratorVoice: prior.narratorVoice,
           },
         };
       });
@@ -228,11 +237,20 @@ export function useSceneIngestActions({
           narration: result.extracted.narration,
           voiceDirection: result.extracted.voiceDirection ?? "",
           onScreenText: result.extracted.onScreenText ?? "",
+          ostAppearAfterSeconds: null,
+          ostHideAtSeconds: null,
+          ostTitleColor: "sage",
+          ostTitleColorHex: null,
+          ostHeadlines: headlinesFromIngestExtract(
+            result.extracted.onScreenText ?? "",
+            EMPTY_SCENE.ostHeadlines
+          ),
           motionPrompt: result.extracted.motionPrompt ?? "",
           assetType:
             result.extracted.assetType === "video" ? "video" : "image",
           // Empty keeps the scene's prior link (applyExtracted preserves it).
           characterId: hint ? nextProfile.id : "",
+          narratorVoice: "",
         };
         // #region agent log
         studioAgentLog(

@@ -9,6 +9,7 @@ type PreviewEmptyStateProps = {
   narration?: string;
   visualPrompt?: string;
   assetType?: string | null;
+  canImportStill?: boolean;
 };
 
 /** Shown only when there is no frame media and no DOM OST overlay. */
@@ -19,6 +20,7 @@ export function PreviewEmptyState({
   narration,
   visualPrompt,
   assetType,
+  canImportStill = false,
 }: PreviewEmptyStateProps) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2.5 text-center">
@@ -44,6 +46,14 @@ export function PreviewEmptyState({
           data-testid="studio-preview-image-prompt"
         >
           Visual: {pkg.imagePrompt}
+        </p>
+      ) : null}
+      {canImportStill ? (
+        <p
+          className="mt-1 max-w-[94%] text-[9px] leading-snug text-white/55"
+          data-testid="studio-preview-import-hint"
+        >
+          Drop a vertical PNG or JPEG to use your image
         </p>
       ) : null}
       {isShort && assetType ? (

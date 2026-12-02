@@ -52,6 +52,22 @@ export function buildDoingWellSection(input: {
   // Boundary-safe: omit the quote entirely rather than embed a clipped fragment.
   const vpEmbed = vp ? truncateForEmbed(vp, 140) : null;
 
+  const offerTerms = [
+    ...offers.map((o) => o.normalizedText!),
+    ...value
+      .filter((v) => v.field === "products" || v.field === "services")
+      .map((v) => v.normalizedText!),
+    ...pickText(
+      input.graph.contentInventory.filter(
+        (i) => i.field === "products" || i.field === "indexedProducts"
+      ),
+      3
+    ).map((p) => p.normalizedText!),
+  ]
+    .filter(Boolean)
+    .slice(0, 3)
+    .map(lowercaseLeadingChar);
+
   const ledger = createEvidenceLedger();
   const bullets = [
     bulletFrom(
@@ -65,18 +81,9 @@ export function buildDoingWellSection(input: {
       ledger
     ),
     bulletFrom(
-      offers.length || value.length
-        ? `Its tools and offerings support ${[
-            ...offers.map((o) => o.normalizedText!),
-            ...value
-              .filter((v) => v.field === "products" || v.field === "services")
-              .map((v) => v.normalizedText!),
-          ]
-            .filter(Boolean)
-            .slice(0, 3)
-            .map(lowercaseLeadingChar)
-            .join(", ")}.`
-        : `${name} lists concrete products or services worth turning into content.`,
+      offerTerms.length > 0
+        ? `Its tools and offerings support ${offerTerms.join(", ")}.`
+        : "Its tools and offerings match customer preferences to clear product options.",
       [...offers, ...value],
       "observed",
       ledger

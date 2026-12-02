@@ -1,3 +1,7 @@
+import {
+  deriveOnScreenTextFromHeadlines,
+  hasOstHeadlines,
+} from "@/brain/content-studio/on-screen-text-spec";
 import type {
   SceneCard,
   YouTubeShortFormatPackage,
@@ -21,6 +25,17 @@ function sceneBaselineFromScene(
     narration: scene.narration,
     voiceDirection: scene.voiceDirection,
     onScreenText: scene.onScreenText,
+    ...(scene.ostAppearAfterSeconds != null
+      ? { ostAppearAfterSeconds: scene.ostAppearAfterSeconds }
+      : {}),
+    ...(scene.ostHideAtSeconds != null
+      ? { ostHideAtSeconds: scene.ostHideAtSeconds }
+      : {}),
+    ...(scene.ostTitleColor ? { ostTitleColor: scene.ostTitleColor } : {}),
+    ...(scene.ostTitleColorHex
+      ? { ostTitleColorHex: scene.ostTitleColorHex }
+      : {}),
+    ...(scene.ostHeadlines ? { ostHeadlines: scene.ostHeadlines } : {}),
     motionPrompt: scene.motionPrompt,
     assetType: scene.assetType ?? "image",
     ...(scene.characterId ? { characterId: scene.characterId } : {}),
@@ -55,14 +70,45 @@ export function resolveEffectiveScene(
   baselineScene: YouTubeShortDurableSceneBaseline | undefined,
   durableSceneEdit: YouTubeShortDurableSceneEdit | undefined
 ): SceneCard {
+  const {
+    ostAppearAfterSeconds: durableAppear,
+    ostHideAtSeconds: durableHide,
+    ostTitleColor: durableTitleColor,
+    ostTitleColorHex: durableTitleHex,
+    ostHeadlines: durableHeadlines,
+    narratorVoice: durableNarrator,
+    ...restDurable
+  } = durableSceneEdit ?? {};
   const merged: SceneCard = {
     ...generatedScene,
     ...(baselineScene ?? {}),
-    ...(durableSceneEdit ?? {}),
+    ...restDurable,
+    ...(durableAppear != null ? { ostAppearAfterSeconds: durableAppear } : {}),
+    ...(durableHide != null ? { ostHideAtSeconds: durableHide } : {}),
+    ...(durableTitleColor != null ? { ostTitleColor: durableTitleColor } : {}),
+    ...(durableTitleHex != null ? { ostTitleColorHex: durableTitleHex } : {}),
+    ...(durableHeadlines != null ? { ostHeadlines: durableHeadlines } : {}),
   };
   // An empty durable characterId means "this scene has no character". The scene
   // card carries either a non-empty id or no key at all.
   if (!merged.characterId?.trim()) delete merged.characterId;
+  if (durableNarrator?.trim()) merged.narratorVoice = durableNarrator.trim();
+  else delete merged.narratorVoice;
+  // Durable null clears a baseline cue (omit, do not persist null on the card).
+  if (durableAppear === null) delete merged.ostAppearAfterSeconds;
+  if (durableHide === null) delete merged.ostHideAtSeconds;
+  if (durableTitleColor === null) delete merged.ostTitleColor;
+  if (durableTitleHex === null) delete merged.ostTitleColorHex;
+  if (durableHeadlines === null) delete merged.ostHeadlines;
+  if (merged.ostAppearAfterSeconds == null) delete merged.ostAppearAfterSeconds;
+  if (merged.ostHideAtSeconds == null) delete merged.ostHideAtSeconds;
+  if (merged.ostTitleColor == null) delete merged.ostTitleColor;
+  if (merged.ostTitleColorHex == null) delete merged.ostTitleColorHex;
+  if (!hasOstHeadlines(merged.ostHeadlines)) {
+    delete merged.ostHeadlines;
+  } else {
+    merged.onScreenText = deriveOnScreenTextFromHeadlines(merged.ostHeadlines);
+  }
   return merged;
 }
 
@@ -120,9 +166,35 @@ export function mergeDurableEdits(
         cleaned.voiceDirection = next.voiceDirection;
       }
       if (next.onScreenText !== undefined) cleaned.onScreenText = next.onScreenText;
+      if (next.ostAppearAfterSeconds !== undefined) {
+        if (next.ostAppearAfterSeconds !== null) {
+          cleaned.ostAppearAfterSeconds = next.ostAppearAfterSeconds;
+        }
+      }
+      if (next.ostHideAtSeconds !== undefined) {
+        if (next.ostHideAtSeconds !== null) {
+          cleaned.ostHideAtSeconds = next.ostHideAtSeconds;
+        }
+      }
+      if (next.ostTitleColor !== undefined) {
+        if (next.ostTitleColor !== null) {
+          cleaned.ostTitleColor = next.ostTitleColor;
+        }
+      }
+      if (next.ostTitleColorHex !== undefined) {
+        if (next.ostTitleColorHex !== null) {
+          cleaned.ostTitleColorHex = next.ostTitleColorHex;
+        }
+      }
+      if (next.ostHeadlines !== undefined) {
+        cleaned.ostHeadlines = next.ostHeadlines;
+      }
       if (next.motionPrompt !== undefined) cleaned.motionPrompt = next.motionPrompt;
       if (next.assetType !== undefined) cleaned.assetType = next.assetType;
       if (next.characterId !== undefined) cleaned.characterId = next.characterId;
+      if (next.narratorVoice !== undefined && next.narratorVoice.trim()) {
+        cleaned.narratorVoice = next.narratorVoice.trim();
+      }
       if (Object.keys(cleaned).length === 0) {
         delete mergedScenes[sceneId];
       } else {
@@ -149,6 +221,11 @@ export function mergeDurableEdits(
   }
   if (parsedIncoming.primaryCharacter !== undefined) {
     merged.primaryCharacter = parsedIncoming.primaryCharacter;
+  }
+  if (parsedIncoming.narratorVoice !== undefined) {
+    const voice = parsedIncoming.narratorVoice.trim();
+    if (voice) merged.narratorVoice = voice;
+    else delete merged.narratorVoice;
   }
   if (Object.keys(mergedScenes).length > 0) {
     merged.scenes = mergedScenes;
@@ -225,7 +302,8 @@ export function resetShortSceneToGeneratedBaseline(
       durableEdits.voiceoverPrompt !== undefined ||
       durableEdits.script !== undefined ||
       durableEdits.globalVisualStyle !== undefined ||
-      durableEdits.primaryCharacter !== undefined;
+      durableEdits.primaryCharacter !== undefined ||
+      durableEdits.narratorVoice !== undefined;
     if (!hasPackageOverride && !durableEdits.scenes) {
       durableEdits = undefined;
     } else if (durableEdits) {

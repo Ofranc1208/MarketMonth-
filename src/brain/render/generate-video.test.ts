@@ -7,6 +7,7 @@ import {
   chooseSupportedVeoDuration,
   defaultVideoProviderConfig,
   generateVideo,
+  resolveActiveVideoModel,
 } from "./generate-video";
 
 describe("generateVideo (Checkpoint D)", () => {
@@ -76,7 +77,7 @@ describe("generateVideo (Checkpoint D)", () => {
     );
   });
 
-  it("live + MM_VIDEO_PROVIDER=veo uses Lite model by default", async () => {
+  it("live + MM_VIDEO_PROVIDER=veo uses Omni Flash by default", async () => {
     snapEnv();
     process.env.MM_VIDEO_RENDER = "live";
     process.env.MM_VIDEO_PROVIDER = "veo";
@@ -148,6 +149,23 @@ describe("generateVideo (Checkpoint D)", () => {
       8
     );
     assert.equal(defaultVideoProviderConfig().durationSeconds, 4);
+  });
+
+  it("replaces retired Veo model ids with Omni Flash", () => {
+    assert.equal(
+      resolveActiveVideoModel("veo-3.1-lite-generate-preview"),
+      VEO_VIDEO_MODEL_DEFAULT
+    );
+    assert.equal(
+      resolveActiveVideoModel("veo-3.1-fast-generate-preview"),
+      "gemini-omni-1.1-flash"
+    );
+    assert.equal(resolveActiveVideoModel("gemini-omni-1.1-flash"), "gemini-omni-1.1-flash");
+    snapEnv();
+    process.env.MM_VIDEO_RENDER = "live";
+    process.env.MM_VIDEO_PROVIDER = "veo";
+    process.env.MM_VIDEO_MODEL = "veo-3.1-lite-generate-preview";
+    assert.equal(defaultVideoProviderConfig().video_model, "gemini-omni-1.1-flash");
   });
 
   it("ignores MM_VIDEO_DURATION_SECONDS outside [4,6,8]", () => {

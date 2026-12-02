@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+import {
+  normalizeOstHeadlinesStamp,
+  normalizeOstTitleColorHex,
+  resolveOstTitleColorPreset,
+  type OstHeadline,
+  type OstTitleColorPreset,
+} from "@/brain/content-studio/on-screen-text-spec";
+
 import { sceneRenderErrorSchema } from "./scene-render-state";
 
 /**
@@ -33,6 +41,21 @@ export const sceneComposedVideoStateSchema = z.object({
   sourceVoiceUrl: z.string().url().optional(),
   voiceScriptUsed: z.string().max(1200).optional(),
   onScreenTextUsed: z.string().max(2000).optional(),
+  /** Appear-after cue burned into the MP4. Omit = default timing. */
+  ostAppearAfterUsed: z.number().finite().nonnegative().optional(),
+  /** Hide-at cue burned into the MP4. Omit = hold almost to voice end. */
+  ostHideAtUsed: z.number().finite().nonnegative().optional(),
+  /** Title color preset burned into the MP4. */
+  ostTitleColorUsed: z
+    .enum(["sage", "yellow", "red", "cream", "cyan"])
+    .optional(),
+  /** Custom title hex burned into the MP4. */
+  ostTitleColorHexUsed: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
+  /** Normalized two-headline stamp burned into the MP4. Omit = legacy blob. */
+  ostHeadlinesUsed: z.string().max(4000).optional(),
   /** OST layout/typography version used at compose time. Bump → stale. */
   ostLayoutVersion: z.number().int().positive().optional(),
   /** OST animation preset used at compose time. */
@@ -55,3 +78,31 @@ export type SceneComposedVideoState = z.infer<
 export type SceneComposedVideoStatus = z.infer<
   typeof sceneComposedVideoStatusSchema
 >;
+
+export function ostCuePersistFields(cues: {
+  ostAppearAfterSeconds?: number | null;
+  ostHideAtSeconds?: number | null;
+  ostTitleColor?: string | null;
+  ostTitleColorHex?: string | null;
+  ostHeadlines?: readonly OstHeadline[] | null;
+}): {
+  ostAppearAfterUsed?: number;
+  ostHideAtUsed?: number;
+  ostTitleColorUsed?: OstTitleColorPreset;
+  ostTitleColorHexUsed?: string;
+  ostHeadlinesUsed?: string;
+} {
+  const customHex = normalizeOstTitleColorHex(cues.ostTitleColorHex);
+  const headlinesStamp = normalizeOstHeadlinesStamp(cues.ostHeadlines);
+  return {
+    ...(cues.ostAppearAfterSeconds != null
+      ? { ostAppearAfterUsed: cues.ostAppearAfterSeconds }
+      : {}),
+    ...(cues.ostHideAtSeconds != null
+      ? { ostHideAtUsed: cues.ostHideAtSeconds }
+      : {}),
+    ostTitleColorUsed: resolveOstTitleColorPreset(cues.ostTitleColor),
+    ...(customHex ? { ostTitleColorHexUsed: customHex } : {}),
+    ...(headlinesStamp ? { ostHeadlinesUsed: headlinesStamp } : {}),
+  };
+}

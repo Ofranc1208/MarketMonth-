@@ -1,5 +1,3 @@
-"use client";
-
 import {
   CheckCircle2,
   ChevronDown,
@@ -102,7 +100,7 @@ export function DiscoveryEvidenceItem({
       >
         <div className="min-h-0 overflow-hidden">
           <div className="space-y-2 border-t border-border/60 px-3 pb-3 pt-2.5 sm:pl-[2.75rem]">
-            {item.detail ? (
+            {item.detail && item.supportingPoints.length === 0 ? (
               <p className="text-[13px] leading-snug text-foreground">
                 {item.detail}
               </p>

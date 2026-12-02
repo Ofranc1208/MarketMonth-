@@ -322,6 +322,22 @@
       "generated": false
     },
     {
+      "id": "0007-scene-video-last-good-and-veo-gating",
+      "path": "project-knowledge/DECISIONS/0007-scene-video-last-good-and-veo-gating.md",
+      "title": "ADR 0007 — Scene motion last-good vs latest Veo attempt",
+      "description": "YouTube Short motion is **one still + one motion prompt + one Veo call + one clip per scene**. Compose is per scene. FFmpeg concat runs **once** at the end of t",
+      "kind": "supporting",
+      "authority": "supporting",
+      "status": "accepted",
+      "owner": "engineering",
+      "audience": [
+        "human",
+        "coding-agent",
+        "mcp"
+      ],
+      "generated": false
+    },
+    {
       "id": "definition-of-done",
       "path": "project-knowledge/DEFINITION-OF-DONE.md",
       "title": "MarketMonth Definition of Done",

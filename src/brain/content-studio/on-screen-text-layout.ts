@@ -26,6 +26,8 @@ export type OnScreenTextLayout = {
   title: string;
   /** Title split on explicit newlines for ASS / overlay parity. */
   titleLines: string[];
+  /** 0 = Headline 1, 1 = Headline 2. Present when ostHeadlines is the title SoT. */
+  titleLineHeadlineIndex?: number[];
   support: string | null;
   /** Support split into display lines (e.g. Especially / before bed.). */
   supportLines: string[];
@@ -192,11 +194,49 @@ export function buildOnScreenTextLayout(input: {
   showSceneBadge?: boolean;
   sceneLabel?: string | null;
   roleBadge?: string | null;
+  /** When present with text, headlines are the title SoT (skip magnesium rewrite). */
+  ostHeadlines?: readonly { text?: string | null }[] | null;
 }): OnScreenTextLayout {
   const blocks = splitOnScreenTextBlocks(input.onScreenText ?? "");
   const showSceneBadge = input.showSceneBadge === true;
   const explicitLabel = input.sceneLabel?.trim() ?? "";
   const roleBadge = resolveSceneRoleBadge(input.sceneOrder, input.roleBadge);
+  const h1Text = (input.ostHeadlines?.[0]?.text ?? "").trim();
+  const h2Text = (input.ostHeadlines?.[1]?.text ?? "").trim();
+  const headlinesActive = Boolean(h1Text || h2Text);
+
+  if (headlinesActive) {
+    const h1Lines = h1Text
+      ? h1Text.split("\n").map((line) => line.trim()).filter(Boolean)
+      : [];
+    const h2Lines = h2Text
+      ? h2Text.split("\n").map((line) => line.trim()).filter(Boolean)
+      : [];
+    const titleLines = [...h1Lines, ...h2Lines];
+    const title = titleLines.join("\n");
+    const supportLines = normalizeSupportLines(blocks.support);
+    const accentLine =
+      titleLines.find((line) => line.trim().toLowerCase() === "magnesium") ??
+      null;
+    return {
+      title,
+      titleLines,
+      titleLineHeadlineIndex: [
+        ...h1Lines.map(() => 0),
+        ...h2Lines.map(() => 1),
+      ],
+      support: blocks.support,
+      supportLines,
+      disclaimer: normalizeDisclaimer(blocks.disclaimer),
+      accentLine,
+      accentWord: accentLine ?? accentWordFromTitle(title),
+      showSceneBadge,
+      sceneLabel: showSceneBadge
+        ? explicitLabel || `Scene ${input.sceneOrder + 1}`
+        : "",
+      roleBadge,
+    };
+  }
 
   const rawTitleLines = blocks.title
     ? blocks.title.split("\n").map((l) => l.trimEnd())

@@ -4,21 +4,45 @@ import {
   type GeneratedVeoVideo,
 } from "./adapters/veo-video-generate";
 
-/** Cheapest Veo 3.1 on Gemini API — do not scatter outside video config. */
-export const VEO_VIDEO_MODEL_DEFAULT = "veo-3.1-lite-generate-preview";
+/**
+ * Gemini Omni Flash via the Interactions API.
+ * Veo 3.x preview ids shut down on 2026-10-22.
+ * https://ai.google.dev/gemini-api/docs/deprecations
+ */
+export const VEO_VIDEO_MODEL_DEFAULT = "gemini-omni-1.1-flash";
 export const VEO_VIDEO_RESOLUTION_DEFAULT = "720p";
 export const VEO_VIDEO_ASPECT_RATIO_DEFAULT = "9:16";
-/** Shorter clips cost less (billed per second). Override with MM_VIDEO_DURATION_SECONDS. */
+/** Shorter clips cost less. Override with MM_VIDEO_DURATION_SECONDS. */
 export const VEO_VIDEO_DURATION_DEFAULT = 4;
 /**
- * Veo 3.1 / 3.1 Lite supported clip lengths (Gemini API / Vertex docs).
- * Do not invent values outside this set for the configured models.
+ * Clip lengths we keep. Omni Flash output is about 3–10s and the Interactions
+ * request does not pin an exact length, so longer files are trimmed to one of
+ * these values. https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash
  */
 export const VEO_SUPPORTED_DURATION_SECONDS = [4, 6, 8] as const;
 
+/** Google video model ids that now 404. A stale env value must not be sent. */
+const RETIRED_GOOGLE_VIDEO_MODELS = new Set([
+  "veo-2.0-generate-001",
+  "veo-3.0-fast-generate-001",
+  "veo-3.0-fast-generate-preview",
+  "veo-3.0-generate-001",
+  "veo-3.0-generate-preview",
+  "veo-3.1-fast-generate-preview",
+  "veo-3.1-generate-preview",
+  "veo-3.1-lite-generate-preview",
+  "gemini-omni-flash-preview",
+]);
+
+export function resolveActiveVideoModel(explicit?: string | null): string {
+  const chosen = explicit?.trim() || VEO_VIDEO_MODEL_DEFAULT;
+  if (RETIRED_GOOGLE_VIDEO_MODELS.has(chosen)) return VEO_VIDEO_MODEL_DEFAULT;
+  return chosen;
+}
+
 /**
- * Pick the shortest supported Veo duration that covers `targetSeconds`,
- * or the provider maximum when the target is longer (compose will hold/pad).
+ * Pick the shortest kept clip length that covers `targetSeconds`,
+ * or 8 seconds when the target is longer (compose will hold/pad).
  */
 export function chooseSupportedVeoDuration(
   targetSeconds: number,
@@ -55,6 +79,8 @@ export type GeneratedVideoMedia = {
   resolution: string;
   aspectRatio: string;
   bytes?: Buffer;
+  /** Untrimmed provider file. Preview uses `bytes`. */
+  sourceBytes?: Buffer;
   mimeType?: string;
   durationSeconds?: number;
 };
@@ -83,8 +109,8 @@ function isSupportedVeoDurationSeconds(seconds: number): boolean {
 }
 
 /**
- * Resolve Veo clip length. `MM_VIDEO_DURATION_SECONDS` may override only when it
- * is exactly one of {@link VEO_SUPPORTED_DURATION_SECONDS} (4 | 6 | 8);
+ * Resolve the clip length we keep. `MM_VIDEO_DURATION_SECONDS` may override only
+ * when it is exactly one of {@link VEO_SUPPORTED_DURATION_SECONDS} (4 | 6 | 8);
  * invalid env values are ignored (fall through to configured / default).
  */
 function resolveDurationSeconds(configured: number): number {
@@ -158,10 +184,9 @@ export async function generateVideo(
     throw new Error("Source still image bytes are required for image-to-video");
   }
 
-  const model =
-    providerConfig.video_model.trim() ||
-    process.env.MM_VIDEO_MODEL?.trim() ||
-    VEO_VIDEO_MODEL_DEFAULT;
+  const model = resolveActiveVideoModel(
+    providerConfig.video_model.trim() || process.env.MM_VIDEO_MODEL
+  );
   const resolution =
     providerConfig.resolution.trim() ||
     process.env.MM_VIDEO_RESOLUTION?.trim() ||
@@ -200,6 +225,7 @@ export async function generateVideo(
     resolution: media.resolution,
     aspectRatio: media.aspectRatio,
     bytes: media.bytes,
+    ...(media.sourceBytes?.length ? { sourceBytes: media.sourceBytes } : {}),
     mimeType: media.mimeType,
     ...(media.durationSeconds != null && media.durationSeconds > 0
       ? { durationSeconds: media.durationSeconds }
@@ -221,8 +247,7 @@ export function defaultVideoProviderConfig(
   if (live && explicitProvider === "veo") {
     return {
       video_provider: "veo",
-      video_model:
-        process.env.MM_VIDEO_MODEL?.trim() || VEO_VIDEO_MODEL_DEFAULT,
+      video_model: resolveActiveVideoModel(process.env.MM_VIDEO_MODEL),
       resolution:
         process.env.MM_VIDEO_RESOLUTION?.trim() || VEO_VIDEO_RESOLUTION_DEFAULT,
       aspectRatio: VEO_VIDEO_ASPECT_RATIO_DEFAULT,
@@ -232,9 +257,11 @@ export function defaultVideoProviderConfig(
 
   return {
     video_provider: explicitProvider || (live ? "" : "stub"),
-    video_model:
-      process.env.MM_VIDEO_MODEL?.trim() ||
-      (live ? VEO_VIDEO_MODEL_DEFAULT : "stub-video-v1"),
+    video_model: process.env.MM_VIDEO_MODEL?.trim()
+      ? resolveActiveVideoModel(process.env.MM_VIDEO_MODEL)
+      : live
+        ? VEO_VIDEO_MODEL_DEFAULT
+        : "stub-video-v1",
     resolution:
       process.env.MM_VIDEO_RESOLUTION?.trim() || VEO_VIDEO_RESOLUTION_DEFAULT,
     aspectRatio: VEO_VIDEO_ASPECT_RATIO_DEFAULT,

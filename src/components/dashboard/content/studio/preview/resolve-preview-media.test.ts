@@ -12,6 +12,8 @@ function composedScene(overrides: {
   onScreenTextUsed?: string;
   voiceScriptUsed?: string;
   status?: string;
+  ostAppearAfterUsed?: number;
+  ostHideAtUsed?: number;
 }) {
   return {
     composedVideo: {
@@ -22,6 +24,8 @@ function composedScene(overrides: {
       ostAnimationPreset: resolveOstAnimationPreset(),
       onScreenTextUsed: overrides.onScreenTextUsed,
       voiceScriptUsed: overrides.voiceScriptUsed,
+      ostAppearAfterUsed: overrides.ostAppearAfterUsed,
+      ostHideAtUsed: overrides.ostHideAtUsed,
     },
     render: { assetUrl: "https://cdn.example.com/still.jpg" },
   };
@@ -77,5 +81,41 @@ describe("resolvePreviewMedia content currency", () => {
     );
     assert.equal(media.showingComposed, true);
     assert.equal(media.composedIsOutdatedByContent, false);
+  });
+
+  it("hides composed when hide-at cue no longer matches the burned stamp", () => {
+    const media = resolvePreviewMedia(
+      composedScene({
+        onScreenTextUsed: "TITLE",
+        voiceScriptUsed: "Hello world",
+        ostHideAtUsed: 5,
+      }),
+      {
+        onScreenText: "TITLE",
+        narration: "Hello world",
+        ostHideAtSeconds: 3,
+      }
+    );
+    assert.equal(media.showingComposed, false);
+    assert.equal(media.composedIsOutdatedByContent, true);
+  });
+
+  it("plays last-good Veo clip as Previous when the still changed", () => {
+    const media = resolvePreviewMedia({
+      motionPrompt: "Sip",
+      render: { assetUrl: "https://cdn.example.com/new-still.png" },
+      video: {
+        status: "failed",
+        lastSuccessfulAsset: {
+          assetUrl: "https://cdn.example.com/old-motion.mp4",
+          sourceImageUrl: "https://cdn.example.com/old-still.png",
+          motionPromptUsed: "Sip",
+        },
+      },
+    });
+    assert.equal(media.veoUrl, "https://cdn.example.com/old-motion.mp4");
+    assert.equal(media.showingVeo, true);
+    assert.equal(media.veoIsPrevious, true);
+    assert.equal(media.veoIsCurrent, false);
   });
 });

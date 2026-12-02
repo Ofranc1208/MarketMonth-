@@ -1,14 +1,13 @@
 import { composeEffectiveVeoPrompt } from "../compose-effective-veo-prompt";
-import {
-  checkInFlight,
-  nextAttempt,
-  priorSucceededAssetFields,
-} from "../in-flight-guard";
+import { checkInFlight, nextAttempt } from "../in-flight-guard";
 import type { ResolvedLockedShortScene } from "../resolve-locked-short-scene";
 import { resolveLockedShortScene } from "../resolve-locked-short-scene";
+import { carryLastSuccessfulAsset } from "../scene-video-last-good";
 import { currentVideoSourceRevision } from "../scene-source-revision";
-import type { SceneVideoState } from "../scene-video-state";
-import { isSceneCharacterLinked } from "../youtube-short-draft";
+import {
+  OPERATOR_VIDEO_PROVIDER,
+  type SceneVideoState,
+} from "../scene-video-state";
 
 import { persistSceneVideo } from "./persist-scene-video";
 import type {
@@ -81,7 +80,37 @@ export async function prepareSceneVideo(
     };
   }
 
-  const inFlight = checkInFlight(scene.video, "video");
+  const importedClipUrl =
+    scene.video?.assetUrl?.trim() ||
+    scene.video?.lastSuccessfulAsset?.assetUrl?.trim() ||
+    "";
+  if (
+    scene.video?.provider === OPERATOR_VIDEO_PROVIDER &&
+    importedClipUrl &&
+    scene.video.status !== "failed" &&
+    scene.video.status !== "running"
+  ) {
+    return {
+      ok: false,
+      result: {
+        ok: false,
+        status: 422,
+        error:
+          "Imported clip is already on this scene — clear it before generating motion",
+        code: "short_video.imported_clip_current",
+        bundle,
+        video: scene.video,
+      },
+    };
+  }
+
+  const inFlight = checkInFlight(
+    {
+      ...scene.video,
+      operationId: scene.video?.latestAttempt?.operationId,
+    },
+    "video"
+  );
   if (!inFlight.ok && inFlight.kind === "conflict") {
     return {
       ok: false,
@@ -97,11 +126,24 @@ export async function prepareSceneVideo(
   if (!inFlight.ok && inFlight.kind === "timed_out") {
     const now = new Date().toISOString();
     const recovered: SceneVideoState = {
-      ...scene.video,
-      ...priorSucceededAssetFields(scene.video),
       status: "failed",
+      ...carryLastSuccessfulAsset(scene.video),
+      promptUsed: scene.video?.promptUsed,
+      sourceImageUrl: scene.video?.sourceImageUrl,
+      sourceImageRef: scene.video?.sourceImageRef,
+      sourceRevision: scene.video?.sourceRevision,
+      attempt: scene.video?.attempt,
+      requestedAt: scene.video?.requestedAt,
+      startedAt: scene.video?.startedAt,
       updatedAt: now,
       completedAt: now,
+      latestAttempt: {
+        status: "failed",
+        startedAt: scene.video?.startedAt,
+        completedAt: now,
+        errorCode: inFlight.code,
+        retryable: true,
+      },
       error: {
         code: inFlight.code,
         message: inFlight.error,
@@ -130,10 +172,8 @@ export async function prepareSceneVideo(
   const veoPrompt = composeEffectiveVeoPrompt({
     motionPrompt,
     visualPrompt,
-    // Only scenes linked to the Short's profile carry character continuity.
-    characterContinuity: isSceneCharacterLinked(scene, shortPkg.primaryCharacter)
-      ? shortPkg.primaryCharacter?.continuityPrompt
-      : undefined,
+    narration: scene.narration,
+    voiceDirection: scene.voiceDirection,
   });
   // Same SoT as the post-Veo verifier — never hand-roll a parallel hash.
   const sourceRevision = currentVideoSourceRevision(scene, shortPkg);

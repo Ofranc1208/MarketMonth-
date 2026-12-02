@@ -1,4 +1,11 @@
-import type { ContentFormatPackage } from "@/brain/content-studio";
+import {
+  hasOperatorImportedStill,
+  lastSuccessfulMatchesScene,
+  operatorAcceptedMatchesScene,
+  resolveLastSuccessfulAsset,
+  type ContentFormatPackage,
+  type SceneCard,
+} from "@/brain/content-studio";
 
 import type { SceneEditFields } from "../../../hooks/use-atom-content-studio";
 import type { RenderBusyMap } from "../../../hooks/use-atom-content-studio/render-busy";
@@ -28,6 +35,7 @@ export type AssetActionState = {
   durableFailed: boolean;
   liveSucceeded: boolean;
   imageStale: boolean;
+  isOperatorImport: boolean;
   actionDisabledReason: string | null;
   actionDisabled: boolean;
   actionLabel: string;
@@ -58,6 +66,12 @@ export type AssetActionState = {
   hasVideoClip: boolean;
   videoStale: boolean;
   videoSucceeded: boolean;
+  /** Last-good clip matches the current still + motion prompt (or was accepted). */
+  motionCurrent: boolean;
+  /** Operator accepted this clip for exactly the current inputs. */
+  motionAccepted: boolean;
+  /** Clip exists but provenance drifted — offer the accept escape hatch. */
+  canAcceptMotion: boolean;
   videoDisabledReason: string | null;
   videoDisabled: boolean;
   videoLabel: string;
@@ -130,8 +144,15 @@ export function computeAssetActionState({
   const voiceBusy = Boolean(
     renderBusyMap.voice || fullSteps?.voice === "running"
   );
+  const selectedForBusy = pkg.scenes.find((s) => s.id === selectedSceneId);
+  const durableVideoRunning =
+    selectedForBusy && "video" in selectedForBusy
+      ? selectedForBusy.video?.status === "running"
+      : false;
   const videoBusy = Boolean(
-    renderBusyMap.video || fullSteps?.veo === "running"
+    renderBusyMap.video ||
+      fullSteps?.veo === "running" ||
+      durableVideoRunning
   );
   const composeBusy = Boolean(
     renderBusyMap.compose || fullSteps?.compose === "running"
@@ -160,8 +181,19 @@ export function computeAssetActionState({
   const durableDryRunOk =
     durableRender?.status === "dry_run_succeeded" && !hasDurableImage;
   const durableFailed = durableRender?.status === "failed";
-  const liveSucceeded = durableRender?.status === "succeeded" && hasDurableImage;
-  const imageStale = durableRender?.status === "stale" && hasDurableImage;
+  const isOperatorImport = Boolean(
+    selectedScene &&
+      "visualPrompt" in selectedScene &&
+      hasOperatorImportedStill(selectedScene as SceneCard)
+  );
+  const liveSucceeded =
+    hasDurableImage &&
+    (durableRender?.status === "succeeded" ||
+      (isOperatorImport && durableRender?.status === "stale"));
+  const imageStale =
+    durableRender?.status === "stale" && hasDurableImage && !isOperatorImport;
+  const hasPlateSource =
+    Boolean(sceneEdits.visualPrompt.trim()) || isOperatorImport;
 
   const actionDisabledReason = !sceneEdits.visualPrompt.trim()
     ? "Add a visual prompt first"
@@ -211,21 +243,42 @@ export function computeAssetActionState({
     selectedScene && "video" in selectedScene
       ? selectedScene.video
       : undefined;
-  const hasVideoClip = Boolean(durableVideo?.assetUrl);
-  const videoStale = durableVideo?.status === "stale" && hasVideoClip;
-  const videoSucceeded =
-    durableVideo?.status === "succeeded" && hasVideoClip;
-  const videoDisabledReason = !motionPrompt.trim()
-    ? "Add and save Motion Prompt instructions before generating video."
-    : !hasDurableImage || imageStale
-      ? imageStale
-        ? "Still is outdated — regenerate image before video."
-        : "Generate a scene image first — video needs a saved still"
-      : dirty
-        ? "Save this scene before generating video."
-        : videoBusy
-          ? "Generating video…"
-          : null;
+  const lastGoodClip = resolveLastSuccessfulAsset(durableVideo);
+  const hasVideoClip = Boolean(durableVideo?.assetUrl || lastGoodClip?.assetUrl);
+  // Provenance, not the raw status flag: a clip whose still or motion prompt
+  // moved on is outdated even when the last run succeeded, and an operator-
+  // accepted clip is current even when the status still reads stale.
+  const motionScene = {
+    motionPrompt,
+    render: durableRender,
+    video: durableVideo,
+  };
+  const motionAccepted = operatorAcceptedMatchesScene(
+    durableVideo?.operatorAcceptedAsset,
+    motionScene
+  );
+  const motionCurrent = lastSuccessfulMatchesScene(lastGoodClip, motionScene);
+  const videoStale = hasVideoClip && !motionCurrent;
+  const videoSucceeded = hasVideoClip && motionCurrent;
+  const canAcceptMotion = hasVideoClip && !motionCurrent && !dirty && !anyBusy;
+  const isOperatorImportedVideo =
+    durableVideo?.provider === "operator_import" &&
+    hasVideoClip &&
+    durableVideo.status !== "failed" &&
+    durableVideo.status !== "running";
+  const videoDisabledReason = isOperatorImportedVideo
+    ? "Imported clip — clear it before generating motion."
+    : !motionPrompt.trim()
+      ? "Add and save Motion Prompt instructions before generating video."
+      : !hasDurableImage || imageStale
+        ? imageStale
+          ? "Still is outdated — regenerate image before video."
+          : "Generate or upload a scene image first — video needs a saved still"
+        : dirty
+          ? "Save this scene before generating video."
+          : videoBusy
+            ? "Generating video…"
+            : null;
   const videoDisabled =
     Boolean(videoDisabledReason) || !onGenerateSceneVideo;
   const videoLabel = videoBusy
@@ -247,12 +300,12 @@ export function computeAssetActionState({
   const composeDisabledReason =
     sceneEdits.assetType === "video" && (!hasVideoClip || videoStale)
       ? videoStale
-        ? "Motion is outdated — regenerate video before composing."
+        ? "Motion is outdated — regenerate the video, or keep this clip with Use this clip anyway."
         : "Generate scene video first — Final Scene Video needs approved motion"
       : !hasDurableImage || imageStale
         ? imageStale
           ? "Still is outdated — regenerate image before composing."
-          : "Generate a scene image first"
+          : "Generate or upload a scene image first"
         : !hasVoiceAudio || voiceStale
           ? voiceStale
             ? "Voice is outdated — regenerate voice before composing."
@@ -272,11 +325,13 @@ export function computeAssetActionState({
         ? "Regenerate Scene MP4"
         : "Create Scene MP4";
 
-  const completeDisabledReason = !sceneEdits.visualPrompt.trim()
-    ? "Add a visual prompt first"
+  const completeDisabledReason = !hasPlateSource
+    ? "Add a visual prompt or upload an image first"
     : !sceneEdits.narration.trim()
       ? "Add narration first"
-      : sceneEdits.assetType === "video" && !motionPrompt.trim()
+      : sceneEdits.assetType === "video" &&
+          !motionPrompt.trim() &&
+          !isOperatorImportedVideo
         ? "Add Motion Prompt instructions before generating the complete scene."
         : anyBusy
           ? "Busy…"
@@ -397,16 +452,14 @@ export function computeAssetActionState({
       return { tone: "warning" as const, label: "Outdated" };
     }
     if (videoSucceeded) {
-      if (
-        durableVideo?.durationSeconds != null &&
-        durableVideo.durationSeconds > 0
-      ) {
-        return {
-          tone: "success" as const,
-          label: `Ready • ${durableVideo.durationSeconds.toFixed(1)}s`,
-        };
-      }
-      return { tone: "success" as const, label: "Ready" };
+      const seconds =
+        durableVideo?.durationSeconds ?? lastGoodClip?.durationSeconds;
+      const duration =
+        seconds != null && seconds > 0 ? ` • ${seconds.toFixed(1)}s` : "";
+      return {
+        tone: "success" as const,
+        label: `${motionAccepted ? "Accepted" : "Ready"}${duration}`,
+      };
     }
     if (durableVideo?.status === "stubbed") {
       return { tone: "neutral" as const, label: "Stubbed" };
@@ -431,6 +484,7 @@ export function computeAssetActionState({
     durableFailed,
     liveSucceeded,
     imageStale,
+    isOperatorImport,
     actionDisabledReason,
     actionDisabled,
     actionLabel,
@@ -449,6 +503,9 @@ export function computeAssetActionState({
     hasVideoClip,
     videoStale,
     videoSucceeded,
+    motionCurrent,
+    motionAccepted,
+    canAcceptMotion,
     videoDisabledReason,
     videoDisabled,
     videoLabel,

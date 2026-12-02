@@ -26,10 +26,18 @@ export type SceneAssetPanelProps = {
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onValidateImageRender?: () => void | Promise<boolean>;
+  onImportSceneStill?: (file: File) => void | Promise<boolean>;
+  projectNarrator?: string;
+  onProjectNarratorChange?: (voiceId: string) => void;
+  onSceneNarratorChange?: (voiceId: string) => void;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
   onClearSceneVoice?: () => void | Promise<boolean>;
-  onGenerateSceneVideo?: () => void | Promise<boolean>;
+  onGenerateSceneVideo?: (
+    provider?: "veo" | "runpod-comfy"
+  ) => void | Promise<boolean>;
   onClearSceneVideo?: () => void | Promise<boolean>;
+  onStopGpu?: () => void | Promise<boolean>;
+  onAcceptSceneMotion?: (accepted: boolean) => void | Promise<boolean>;
   onComposeSceneMp4?: () => void | Promise<boolean>;
   onGenerateCompleteScene?: () => void | Promise<boolean>;
   fullGenerateProgress?: FullGenerateProgress | null;

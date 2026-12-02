@@ -39,6 +39,11 @@ export function VisionContentStudioShell({
   onSceneNarrationChange,
   onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
+  onSceneOstAppearAfterChange,
+  onSceneOstHideAtChange,
+  onSceneOstTitleColorChange,
+  onSceneOstTitleColorHexChange,
+  onSceneOstHeadlinesChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
@@ -55,10 +60,16 @@ export function VisionContentStudioShell({
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
+  onImportSceneStill,
+  projectNarrator,
+  onProjectNarratorChange,
+  onSceneNarratorChange,
   onGenerateSceneVoice,
   onClearSceneVoice,
   onGenerateSceneVideo,
   onClearSceneVideo,
+  onStopGpu,
+  onAcceptSceneMotion,
   onComposeSceneMp4,
   onGenerateCompleteScene,
   fullGenerateProgress,
@@ -82,6 +93,9 @@ export function VisionContentStudioShell({
   productionLocked,
   onAssembleFinalShort,
   assembleBusy = false,
+  onGenerateAllScenes,
+  generateAllBusy = false,
+  generateAllProgress = null,
 }: VisionShellProps) {
   const [strategyOpen, setStrategyOpen] = useState(false);
   const { promptCopied, copyChatGptPrompt } = useCopyChatGptPrompt({
@@ -127,6 +141,7 @@ export function VisionContentStudioShell({
         </div>
 
         <StudioHeaderActions
+          atomId={atom.atom_id}
           strategyOpen={strategyOpen}
           onOpenStrategy={() => setStrategyOpen(true)}
           onRegenerate={onRegenerate}
@@ -137,6 +152,9 @@ export function VisionContentStudioShell({
           activePackage={activePackage}
           assembleBusy={assembleBusy}
           onAssembleFinalShort={onAssembleFinalShort}
+          generateAllBusy={generateAllBusy}
+          generateAllProgress={generateAllProgress}
+          onGenerateAllScenes={onGenerateAllScenes}
         />
 
         <div className="studio-header__platforms">
@@ -187,6 +205,11 @@ export function VisionContentStudioShell({
           onSceneNarrationChange={onSceneNarrationChange}
           onSceneVoiceDirectionChange={onSceneVoiceDirectionChange}
           onSceneOnScreenTextChange={onSceneOnScreenTextChange}
+          onSceneOstAppearAfterChange={onSceneOstAppearAfterChange}
+          onSceneOstHideAtChange={onSceneOstHideAtChange}
+          onSceneOstTitleColorChange={onSceneOstTitleColorChange}
+          onSceneOstTitleColorHexChange={onSceneOstTitleColorHexChange}
+          onSceneOstHeadlinesChange={onSceneOstHeadlinesChange}
           onSceneAssetTypeChange={onSceneAssetTypeChange}
           onSceneMotionPromptChange={onSceneMotionPromptChange}
           onResetScene={onResetScene}
@@ -203,10 +226,16 @@ export function VisionContentStudioShell({
           onPastePromptFill={onPastePromptFill}
           onStartFromGenerated={onStartFromGenerated}
           onValidateImageRender={onValidateImageRender}
+          onImportSceneStill={onImportSceneStill}
+          projectNarrator={projectNarrator}
+          onProjectNarratorChange={onProjectNarratorChange}
+          onSceneNarratorChange={onSceneNarratorChange}
           onGenerateSceneVoice={onGenerateSceneVoice}
           onClearSceneVoice={onClearSceneVoice}
           onGenerateSceneVideo={onGenerateSceneVideo}
           onClearSceneVideo={onClearSceneVideo}
+          onStopGpu={onStopGpu}
+          onAcceptSceneMotion={onAcceptSceneMotion}
           onComposeSceneMp4={onComposeSceneMp4}
           onGenerateCompleteScene={onGenerateCompleteScene}
           fullGenerateProgress={fullGenerateProgress}

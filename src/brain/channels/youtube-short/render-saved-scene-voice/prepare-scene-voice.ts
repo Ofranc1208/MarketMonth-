@@ -1,3 +1,5 @@
+import { resolveNarratorId } from "@/brain/render/voice-library";
+
 import {
   checkInFlight,
   nextAttempt,
@@ -18,6 +20,8 @@ export type PreparedSceneVoice = ResolvedLockedShortScene & {
   narration: string;
   /** TTS delivery notes — not spoken. */
   voiceDirection: string;
+  /** Gemini prebuilt voice for this generation. */
+  narratorVoice: string;
   /** Content revision for stale-result protection. */
   sourceRevision: string;
   attempt: number;
@@ -47,6 +51,10 @@ export async function prepareSceneVoice(
   const { scene } = resolved.resolved;
   const narration = scene.narration.trim();
   const voiceDirection = (scene.voiceDirection ?? "").trim();
+  const narratorVoice = resolveNarratorId({
+    scene: scene.narratorVoice,
+    project: shortPkg.durableEdits?.narratorVoice,
+  });
   if (!narration) {
     return {
       ok: false,
@@ -121,6 +129,7 @@ export async function prepareSceneVoice(
       scene,
       narration,
       voiceDirection,
+      narratorVoice,
       sourceRevision,
       attempt: nextAttempt(scene.voice),
       priorVoice: scene.voice,

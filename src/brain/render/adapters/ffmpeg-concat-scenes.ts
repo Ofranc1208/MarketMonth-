@@ -1,10 +1,5 @@
 import { spawn } from "node:child_process";
-import {
-  mkdtempSync,
-  writeFileSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -14,7 +9,7 @@ import {
 } from "./download-media-url";
 import { resolveFfmpegPath } from "./resolve-ffmpeg-path";
 
-const FFMPEG_TIMEOUT_MS = 240_000;
+const FFMPEG_TIMEOUT_MS = 600_000;
 
 function runFfmpeg(
   ffmpegPath: string,
@@ -66,11 +61,11 @@ export type FfmpegConcatResult = {
 };
 
 /**
- * Concatenate ordered scene MP4s with the FFmpeg concat demuxer.
+ * Concatenate ordered scene MP4s.
  *
- * Always re-encodes (never stream-copy) into a canonical Short delivery format:
- * 1080×1920, H.264, yuv420p, 30 fps, AAC stereo @ 44.1 kHz.
- * This tolerates mixed provider frame rates / audio layouts.
+ * Each clip is scaled to 1080×1920 and its audio is converted to stereo
+ * 44.1 kHz before the join, so a 720p upload can follow a 1080p scene.
+ * Output is H.264, yuv420p, 30 fps, AAC stereo.
  */
 export async function ffmpegConcatSceneClips(
   clips: ConcatSceneClip[]
@@ -86,7 +81,9 @@ export async function ffmpegConcatSceneClips(
 
   const tempDir = mkdtempSync(path.join(tmpdir(), "mm-concat-"));
   try {
-    const listLines: string[] = [];
+    const inputArgs: string[] = [];
+    const filters: string[] = [];
+    const joined: string[] = [];
     for (let i = 0; i < clips.length; i++) {
       const clip = clips[i]!;
       const managed = resolveManagedMediaPath(clip.url);
@@ -96,29 +93,34 @@ export async function ffmpegConcatSceneClips(
         localPath = path.join(tempDir, localName);
         await downloadMediaUrlToFile(clip.url, localPath, "clip");
       }
-      // concat demuxer wants forward slashes / escaped paths
-      const escaped = localPath.replace(/\\/g, "/").replace(/'/g, "'\\''");
-      listLines.push(`file '${escaped}'`);
+      inputArgs.push("-i", localPath);
+      filters.push(
+        `[${i}:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${i}]`
+      );
+      filters.push(
+        `[${i}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[a${i}]`
+      );
+      joined.push(`[v${i}][a${i}]`);
     }
+    filters.push(`${joined.join("")}concat=n=${clips.length}:v=1:a=1[v][a]`);
 
-    const listPath = path.join(tempDir, "list.txt");
-    writeFileSync(listPath, listLines.join("\n"), "utf8");
     const outPath = path.join(tempDir, "final-short.mp4");
 
     await runFfmpeg(
       ffmpeg.path,
       [
         "-y",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        listPath,
-        "-vf",
-        "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30",
+        ...inputArgs,
+        "-filter_complex",
+        filters.join(";"),
+        "-map",
+        "[v]",
+        "-map",
+        "[a]",
         "-c:v",
         "libx264",
+        "-preset",
+        "veryfast",
         "-pix_fmt",
         "yuv420p",
         "-r",

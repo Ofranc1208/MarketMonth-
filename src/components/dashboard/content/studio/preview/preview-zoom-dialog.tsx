@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import type { OstHeadline } from "@/brain/content-studio";
+
 import { SceneOnScreenOverlay } from "../preview-onscreen-overlay";
 
 import type { PreviewZoomMedia } from "./resolve-preview-media";
@@ -16,6 +18,13 @@ type PreviewZoomDialogProps = {
   overlayText: string;
   sceneOrder: number;
   durationSeconds: number;
+  ostAppearAfterSeconds?: number | null;
+  ostHideAtSeconds?: number | null;
+  ostTitleColor?: string | null;
+  ostTitleColorHex?: string | null;
+  ostHeadlines?: readonly OstHeadline[] | null;
+  hold?: boolean;
+  muted?: boolean;
   onClose: () => void;
 };
 
@@ -26,6 +35,13 @@ export function PreviewZoomDialog({
   overlayText,
   sceneOrder,
   durationSeconds,
+  ostAppearAfterSeconds,
+  ostHideAtSeconds,
+  ostTitleColor,
+  ostTitleColorHex,
+  ostHeadlines,
+  hold,
+  muted = false,
   onClose,
 }: PreviewZoomDialogProps) {
   const overlayTextTrimmed = overlayText.trim();
@@ -65,7 +81,7 @@ export function PreviewZoomDialog({
             controls
             playsInline
             autoPlay
-            muted
+            muted={muted}
             data-testid="studio-preview-zoom-video"
           />
         ) : (
@@ -83,6 +99,12 @@ export function PreviewZoomDialog({
                 sceneOrder={sceneOrder}
                 showBadges={false}
                 durationSeconds={durationSeconds}
+                ostAppearAfterSeconds={ostAppearAfterSeconds}
+                ostHideAtSeconds={ostHideAtSeconds}
+                ostTitleColor={ostTitleColor}
+                ostTitleColorHex={ostTitleColorHex}
+                ostHeadlines={ostHeadlines}
+                hold={hold}
               />
             ) : null}
           </>

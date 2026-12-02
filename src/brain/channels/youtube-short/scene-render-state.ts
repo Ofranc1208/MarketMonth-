@@ -10,7 +10,12 @@ export const sceneRenderErrorSchema = z.object({
   code: z.string().min(1).max(80),
   message: z.string().min(1).max(500),
   retryable: z.boolean(),
+  /** Upstream provider reason when distinct from operator copy. */
+  providerReason: z.string().max(400).optional(),
 });
+
+/** Durable still that came from operator file upload, not Gemini. */
+export const OPERATOR_STILL_PROVIDER = "operator_import" as const;
 
 export const sceneRenderStatusSchema = z.enum([
   "idle",

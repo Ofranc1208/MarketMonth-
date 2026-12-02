@@ -52,7 +52,7 @@ npm run mcp:test     # protocol + security smoke
 | `mm_analyze_website` | Full analyze pipeline |
 | `mm_seo_status` | Read-only product site SEO intelligence status / Change Brief summary |
 
-Document ids: see `mcp/src/security/docs-registry.ts` (includes `contentBrain`, `domainGlossary`, Idea Lab docs, `siteSeo`, `discoveryEngine`, `qualityRubric`, `agentToolchain`, `brandChangeMap`).
+Document ids: see `mcp/src/security/docs-registry.ts` (includes `contentBrain`, `domainGlossary`, Idea Lab docs, `siteSeo`, `discoveryEngine`, `qualityRubric`, `agentToolchain`, `brandChangeMap`, `adr0007`, `veoSceneIsolationPlaybook`).
 
 Full tool matrix: [`mcp-capability-matrix.md`](./mcp-capability-matrix.md). Allowlist drift is enforced in `npm run mcp:test`.
 

@@ -4,7 +4,7 @@
   flex-grow: 1.15;
   flex-shrink: 1;
   flex-basis: var(--studio-preview-band);
-  min-height: 11rem;
+  min-height: 0;
   max-height: 56%;
   flex-direction: column;
   overflow: hidden;
@@ -51,5 +51,33 @@
 
 .studio-preview-frame--video {
   aspect-ratio: 16 / 9;
+}
+
+.studio-preview-import-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.45rem;
+  pointer-events: none;
+}
+
+.studio-preview-import-overlay[data-active="true"] {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.studio-preview-import-overlay__hint {
+  pointer-events: none;
+  max-width: 92%;
+  border-radius: calc(var(--radius) * 0.6);
+  background: rgb(0 0 0 / 0.45);
+  padding: 0.2rem 0.4rem;
+  font-size: 0.5625rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.85);
 }
 

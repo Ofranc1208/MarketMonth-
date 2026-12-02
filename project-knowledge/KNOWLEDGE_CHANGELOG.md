@@ -10,6 +10,11 @@ last_verified: 2026-07-30
 
 Meaningful **knowledge** events only (not ordinary code/style commits).
 
+## 2026-08-19
+
+- ADR **0007** extended: operator acceptance of a mismatched motion clip (`scene.video.operatorAcceptedAsset`, pinned to still ref + motion prompt, expires on the next edit) and package-level `Build Full Video`. New route `accept-scene-motion`; provenance verdicts re-exported through `@/brain/content-studio` so Studio UI keeps the UI↛channels boundary. Glossary entry `operatorAcceptedAsset`.
+- ADR **0007** scene motion last-good vs latest Veo attempt accepted. Playbook: `docs/ai/veo-scene-isolation-playbook.md`. MCP ids `adr0007`, `veoSceneIsolationPlaybook`. Closed incident note `docs/ai/short-video-retry-drops-prior-clip-2026-08-18.md`. FEATURES/content-brain, CONTENT_BRAIN, DOMAIN_GLOSSARY pointers. Portable pattern also listed in `docs/ai/INNOVATIONS_TRANSFER_GUIDE.md` (last-good vs latest; not Content Brain product copy).
+
 ## 2026-07-30
 
 - ADR **0006** Content Studio / channel ownership + Short draft contract accepted; MCP allowlist `adr0006`.

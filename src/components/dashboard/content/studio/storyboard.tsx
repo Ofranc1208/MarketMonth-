@@ -87,7 +87,9 @@ export function StudioStoryboard({
               disabled={!canAdd}
               title={
                 canAdd
-                  ? "Add one empty scene"
+                  ? selectedSceneId
+                    ? "Add one empty scene after the selected scene"
+                    : "Add one empty scene at the end"
                   : `Maximum ${YOUTUBE_SHORT_SCENE_COUNT_MAX} scenes`
               }
               onClick={() => {
@@ -299,7 +301,7 @@ export function StudioStoryboard({
                       src={s.render.assetUrl}
                       alt=""
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full object-contain"
                       data-testid={`storyboard-scene-image-${s.id}`}
                     />
                   </>

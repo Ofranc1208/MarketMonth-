@@ -68,6 +68,12 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
     assert.match(previewSrc, /showDomOverlay/);
     assert.match(previewSrc, /!showingComposed/);
     assert.match(previewSrc, /ostPlayKey/);
+    assert.match(previewSrc, /ostHoldTitles/);
+    assert.match(previewSrc, /hold=\{ostHoldTitles\}/);
+    assert.doesNotMatch(
+      previewSrc,
+      /key=\{`ost-\$\{ostPlayKey\}[\s\S]*normalizeOstHeadlinesStamp/
+    );
     assert.match(overlaySrc, /studio-preview-onscreen-overlay/);
     assert.match(overlaySrc, /buildOnScreenTextRenderSpec/);
     assert.match(overlaySrc, /title-line--accent/);
@@ -77,6 +83,15 @@ describe("studio preview on-screen overlay (Checkpoint B)", () => {
     assert.match(previewSrc, /isComposedVideoVisuallyCurrent/);
     assert.match(previewSrc, /composedIsOutdatedByContent/);
     assert.match(previewSrc, /durationSeconds=\{overlayDurationSeconds\}/);
+    assert.match(previewSrc, /ostAppearAfterSeconds=\{targetOstAppearAfter\}/);
+    assert.match(previewSrc, /ostHideAtSeconds=\{targetOstHideAt\}/);
+    assert.match(overlaySrc, /ostAppearAfterSeconds/);
+    assert.match(overlaySrc, /ostHideAtSeconds/);
+    assert.match(overlaySrc, /hold = false/);
+    assert.match(overlaySrc, /timing\.animate && !hold/);
+    assert.match(previewSrc, /setOstHoldTitles\(true\)/);
+    assert.match(previewSrc, /\[overlayText\]/);
+    assert.match(previewSrc, /holdTitles=\{ostHoldTitles\}/);
   });
 
   it("youtube workspace passes Manual sceneEdits + promptMode into preview", () => {

@@ -206,6 +206,7 @@ Product Studio entry is **atomId-only**. Legacy handoff Studio + `produce-conten
 - Specialists / Studio production require approve/lock (specialist-ready) — not a human claims checklist
 - **Dual registries:** `channelRegistry` (Short enabled; Long not_connected) vs content-studio format registry (Short + Video Live). Studio reads format registry only (ADR 0006).
 - **Short duration policy:** `duration-policy.ts` — default 60s (product default), max 180s; shared by channel + Studio Short schemas
+- **Scene motion isolation (ADR 0007):** one still + one motion prompt + one Veo start per scene; last-good clip nested (`lastSuccessfulAsset`) vs latest attempt; compose per scene; FFmpeg concat once. Do not rewrite assembly to fix a generate fail. Operator/debug: [`docs/ai/veo-scene-isolation-playbook.md`](../docs/ai/veo-scene-isolation-playbook.md).
 - **Durable edits SoT:** same production bundle package fields (not a parallel store); sessionStorage until Phase 2 PATCH
 - Idea Lab surfaces Craft used + Craft tab (Test Inspector); approve must forward `limitationsAcknowledgement`
 - Acceptance gate: `npm run verify:select-to-atom` (P0–P2); inspect: `npm run inspect:content-atom`; eng walkthrough: `npm run walkthrough:company-to-atom`

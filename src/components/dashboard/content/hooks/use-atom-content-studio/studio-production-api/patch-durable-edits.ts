@@ -29,6 +29,7 @@ export type ShortPatchBody = {
   sceneStructure?: {
     setCount?: number;
     addScene?: true;
+    insertAfterSceneId?: string;
     removeSceneId?: string;
     clearSceneId?: string;
   };

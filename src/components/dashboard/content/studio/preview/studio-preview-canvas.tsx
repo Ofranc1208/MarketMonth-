@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useState } from "react";
 
-import type { ContentFormatPackage } from "@/brain/content-studio";
+import {
+  effectiveOnScreenText,
+  type ContentFormatPackage,
+  type OstHeadline,
+} from "@/brain/content-studio";
 import { cn } from "@/lib/utils";
 
 import type {
@@ -30,6 +34,7 @@ export type PreviewCanvasProps = {
   /** Manual draft for selected Short scene — live overlay only; Save persists. */
   sceneEdits?: SceneEditFields;
   promptMode?: StudioPromptMode;
+  onImportSceneStill?: (file: File) => void | Promise<boolean>;
 };
 
 /**
@@ -41,6 +46,7 @@ export function StudioPreviewCanvas({
   selectedSceneId,
   sceneEdits,
   promptMode,
+  onImportSceneStill,
 }: PreviewCanvasProps) {
   const scene =
     pkg?.scenes.find((s) => s.id === selectedSceneId) ?? pkg?.scenes[0];
@@ -57,19 +63,76 @@ export function StudioPreviewCanvas({
       : scene && "narration" in scene
         ? scene.narration
         : undefined;
+  const targetOstAppearAfter =
+    promptMode === "manual"
+      ? (sceneEdits?.ostAppearAfterSeconds ??
+        (scene && "ostAppearAfterSeconds" in scene
+          ? scene.ostAppearAfterSeconds
+          : undefined) ??
+        null)
+      : scene && "ostAppearAfterSeconds" in scene
+        ? (scene.ostAppearAfterSeconds ?? null)
+        : null;
+  const targetOstHideAt =
+    promptMode === "manual"
+      ? (sceneEdits?.ostHideAtSeconds ??
+        (scene && "ostHideAtSeconds" in scene
+          ? scene.ostHideAtSeconds
+          : undefined) ??
+        null)
+      : scene && "ostHideAtSeconds" in scene
+        ? (scene.ostHideAtSeconds ?? null)
+        : null;
+  const targetOstTitleColor =
+    promptMode === "manual"
+      ? (sceneEdits?.ostTitleColor ??
+        (scene && "ostTitleColor" in scene
+          ? scene.ostTitleColor
+          : undefined) ??
+        "sage")
+      : scene && "ostTitleColor" in scene
+        ? (scene.ostTitleColor ?? "sage")
+        : "sage";
+  const targetOstTitleColorHex =
+    promptMode === "manual"
+      ? (sceneEdits?.ostTitleColorHex ??
+        (scene && "ostTitleColorHex" in scene
+          ? scene.ostTitleColorHex
+          : undefined) ??
+        null)
+      : scene && "ostTitleColorHex" in scene
+        ? (scene.ostTitleColorHex ?? null)
+        : null;
+  const targetOstHeadlines =
+    promptMode === "manual"
+      ? (sceneEdits?.ostHeadlines ??
+        (scene && "ostHeadlines" in scene
+          ? scene.ostHeadlines
+          : undefined) ??
+        null)
+      : scene && "ostHeadlines" in scene
+        ? (scene.ostHeadlines ?? null)
+        : null;
   const media = resolvePreviewMedia(
-    scene
-      ? {
-          render: "render" in scene ? scene.render : undefined,
-          video: "video" in scene ? scene.video : undefined,
-          voice: "voice" in scene ? scene.voice : undefined,
-          composedVideo:
-            "composedVideo" in scene ? scene.composedVideo : undefined,
-        }
-      : null,
+        scene
+          ? {
+              render: "render" in scene ? scene.render : undefined,
+              motionPrompt:
+                "motionPrompt" in scene ? scene.motionPrompt : undefined,
+              video: "video" in scene ? scene.video : undefined,
+              voice: "voice" in scene ? scene.voice : undefined,
+              composedVideo:
+                "composedVideo" in scene ? scene.composedVideo : undefined,
+            }
+          : null,
     {
       onScreenText: targetOnScreenText,
       narration: targetNarration,
+      ostAppearAfterSeconds: targetOstAppearAfter,
+      ostHideAtSeconds: targetOstHideAt,
+      ostTitleColor: targetOstTitleColor,
+      ostTitleColorHex: targetOstTitleColorHex,
+      ostHeadlines: targetOstHeadlines,
     }
   );
   const {
@@ -89,7 +152,10 @@ export function StudioPreviewCanvas({
   const { videoRef, audioRef, playBothFrom, pauseBoth } =
     useSyncedDraftAv(draftAvSynced);
 
-  const overlayText = targetOnScreenText;
+  const overlayText = effectiveOnScreenText({
+    ostHeadlines: targetOstHeadlines,
+    onScreenText: targetOnScreenText,
+  });
   const overlayTextTrimmed = overlayText.trim();
   const showDomOverlay = Boolean(overlayTextTrimmed) && !showingComposed;
   const overlayDurationSeconds = resolveOverlayDurationSeconds(
@@ -116,6 +182,8 @@ export function StudioPreviewCanvas({
   const [zoomMedia, setZoomMedia] = useState<PreviewZoomMedia | null>(null);
   /** Remount OST when Play from start — CSS animations are wall-clock from mount. */
   const [ostPlayKey, setOstPlayKey] = useState(0);
+  /** Preview-only: keep titles visible while editing. Play from start turns this off. */
+  const [ostHoldTitles, setOstHoldTitles] = useState(true);
   const activePreviewUrl = resolveActivePreviewUrl(media);
   const zoomed = Boolean(
     zoomMedia &&
@@ -125,6 +193,13 @@ export function StudioPreviewCanvas({
         (zoomMedia.kind === "video" && (showingVeo || showingComposed)))
   );
   const titleId = useId();
+  const [importDropActive, setImportDropActive] = useState(false);
+  const canImportStill =
+    Boolean(isShort) && promptMode === "manual" && Boolean(onImportSceneStill);
+
+  useEffect(() => {
+    setOstHoldTitles(true);
+  }, [overlayText]);
 
   useEffect(() => {
     if (!zoomed) return;
@@ -185,16 +260,52 @@ export function StudioPreviewCanvas({
                   ? "still"
                   : "empty"
           }
+          onDragEnter={(event) => {
+            if (!canImportStill) return;
+            event.preventDefault();
+            setImportDropActive(true);
+          }}
+          onDragOver={(event) => {
+            if (!canImportStill) return;
+            event.preventDefault();
+            setImportDropActive(true);
+          }}
+          onDragLeave={(event) => {
+            if (event.currentTarget.contains(event.relatedTarget as Node)) {
+              return;
+            }
+            setImportDropActive(false);
+          }}
+          onDrop={(event) => {
+            if (!canImportStill) return;
+            event.preventDefault();
+            setImportDropActive(false);
+            const file = event.dataTransfer.files[0];
+            if (
+              file &&
+              (file.type === "image/png" ||
+                file.type === "image/jpeg" ||
+                file.type === "video/mp4")
+            ) {
+              void onImportSceneStill?.(file);
+            }
+          }}
         >
           <PreviewFrameMedia media={media} videoRef={videoRef} />
 
           {showDomOverlay ? (
             <SceneOnScreenOverlay
-              key={`ost-${ostPlayKey}-${overlayDurationSeconds}`}
+              key={`ost-${ostPlayKey}-${ostHoldTitles ? "hold" : "play"}`}
               onScreenText={overlayText}
               sceneOrder={scene?.order ?? 0}
               showBadges={false}
               durationSeconds={overlayDurationSeconds}
+              ostAppearAfterSeconds={targetOstAppearAfter}
+              ostHideAtSeconds={targetOstHideAt}
+              ostTitleColor={targetOstTitleColor}
+              ostTitleColorHex={targetOstTitleColorHex}
+              ostHeadlines={targetOstHeadlines as OstHeadline[] | null}
+              hold={ostHoldTitles}
             />
           ) : null}
 
@@ -210,43 +321,64 @@ export function StudioPreviewCanvas({
                   ? scene.assetType
                   : null
               }
+              canImportStill={canImportStill}
             />
+          ) : null}
+
+          {canImportStill ? (
+            <div
+              className="studio-preview-import-overlay"
+              data-active={importDropActive ? "true" : "false"}
+              data-testid="studio-preview-import-drop"
+            >
+              {importDropActive || !hasFrameMedia ? (
+                <p className="studio-preview-import-overlay__hint">
+                  Drop PNG or JPEG to use my image
+                </p>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>
 
-      {isShort && voiceUrl && !showingComposed ? (
+      {isShort && !showingComposed && (showDomOverlay || voiceUrl) ? (
         <div
           className="border-t border-border/50 px-2.5 py-2"
           data-testid="studio-preview-voice-player"
         >
-          {draftAvSynced ? (
-            <PreviewSyncControls
-              onPlayFromStart={() => {
-                setOstPlayKey((k) => k + 1);
-                void playBothFrom(0);
-              }}
-              onPause={() => {
-                void pauseBoth();
-              }}
-            />
-          ) : null}
-          <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted">
-            Scene voiceover
-            {voiceDurationSeconds == null
-              ? " · duration Unverified"
-              : ` · ${voiceDurationSeconds.toFixed(2)}s`}
-            {draftAvSynced
-              ? " · voice master clock · motion holds last frame"
-              : ""}
-          </p>
-          <audio
-            ref={draftAvSynced ? audioRef : undefined}
-            controls
-            src={voiceUrl}
-            className="w-full"
-            data-testid="studio-preview-voice-audio"
+          <PreviewSyncControls
+            holdTitles={ostHoldTitles}
+            onHoldTitlesChange={setOstHoldTitles}
+            onPlayFromStart={() => {
+              setOstHoldTitles(false);
+              setOstPlayKey((k) => k + 1);
+              void playBothFrom(0);
+            }}
+            onPause={() => {
+              setOstHoldTitles(true);
+              void pauseBoth();
+            }}
           />
+          {voiceUrl ? (
+            <>
+              <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                Scene voiceover
+                {voiceDurationSeconds == null
+                  ? " · duration Unverified"
+                  : ` · ${voiceDurationSeconds.toFixed(2)}s`}
+                {draftAvSynced
+                  ? " · voice master clock · motion holds last frame"
+                  : ""}
+              </p>
+              <audio
+                ref={draftAvSynced ? audioRef : undefined}
+                controls
+                src={voiceUrl}
+                className="w-full"
+                data-testid="studio-preview-voice-audio"
+              />
+            </>
+          ) : null}
         </div>
       ) : null}
 
@@ -258,6 +390,13 @@ export function StudioPreviewCanvas({
           overlayText={overlayText}
           sceneOrder={scene?.order ?? 0}
           durationSeconds={overlayDurationSeconds}
+          ostAppearAfterSeconds={targetOstAppearAfter}
+          ostHideAtSeconds={targetOstHideAt}
+          ostTitleColor={targetOstTitleColor}
+          ostTitleColorHex={targetOstTitleColorHex}
+          ostHeadlines={targetOstHeadlines}
+          hold={ostHoldTitles}
+          muted={showingVeo && draftAvSynced}
           onClose={() => setZoomMedia(null)}
         />
       ) : null}

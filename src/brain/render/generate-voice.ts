@@ -36,6 +36,8 @@ export type VoiceGenerateDeps = {
 export type VoiceGenerateOptions = {
   /** Scene TTS delivery notes — used by Gemini; never spoken / never scriptUsed. */
   voiceDirection?: string;
+  /** Prebuilt Gemini voice name. Wins over MM_VOICE_ID for this call. */
+  voiceName?: string;
 };
 
 function resolveVoiceMode(): "live" | "stub" {
@@ -123,6 +125,7 @@ export async function generateVoice(
       process.env.MM_VOICE_MODEL?.trim() ||
       GEMINI_VOICE_MODEL_DEFAULT;
     const voiceName =
+      options.voiceName?.trim() ||
       providerConfig.voice_id?.trim() ||
       process.env.MM_VOICE_ID?.trim() ||
       GEMINI_VOICE_ID_DEFAULT;

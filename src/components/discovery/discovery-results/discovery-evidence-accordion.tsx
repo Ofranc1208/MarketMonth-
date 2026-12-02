@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 import type { DiscoveryEvidenceItem as EvidenceItem } from "@/components/discovery/activation";
@@ -22,9 +20,6 @@ export function DiscoveryEvidenceAccordion({ items }: Props) {
 
   return (
     <div className="space-y-1.5" role="list" aria-label="Evidence on your website">
-      <p className="text-[10px] font-semibold tracking-[0.08em] text-text-muted uppercase">
-        Evidence on your website
-      </p>
       {items.map((item, index) => (
         <div key={item.id} role="listitem">
           <DiscoveryEvidenceItem
@@ -42,3 +37,4 @@ export function DiscoveryEvidenceAccordion({ items }: Props) {
     </div>
   );
 }
+

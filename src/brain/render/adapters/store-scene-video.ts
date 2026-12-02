@@ -36,3 +36,25 @@ export async function uploadSceneVideo(input: {
     input.deps
   );
 }
+
+/** Untrimmed provider MP4 beside the duration-limited preview file. */
+export async function uploadSceneVideoSource(input: {
+  processed: StoredVideoAsset;
+  bytes: Buffer;
+  mimeType: string;
+  deps?: LocalMediaStorageDeps;
+}): Promise<StoredVideoAsset> {
+  const parts = input.processed.storageFileId.split("/");
+  const processedName = parts.pop() || "video.mp4";
+  const folder = parts.join("/");
+  const stem = processedName.replace(/\.mp4$/i, "");
+  return uploadBytesToLocalMedia(
+    {
+      fileName: `${stem}-source.mp4`,
+      folder,
+      bytes: input.bytes,
+      mimeType: "video/mp4",
+    },
+    input.deps
+  );
+}

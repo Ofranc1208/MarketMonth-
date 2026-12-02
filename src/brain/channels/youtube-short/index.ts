@@ -61,6 +61,7 @@ export {
   mergeDurableEdits,
   addShortScene,
   applyShortSceneStructureAction,
+  insertShortSceneAfter,
   clearShortScene,
   composeEffectiveImagePrompt,
   composeShortSceneEffectiveImagePrompt,

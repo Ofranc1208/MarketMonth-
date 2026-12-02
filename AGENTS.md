@@ -19,6 +19,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 | Product / UX | [`project-knowledge/PRODUCT.md`](project-knowledge/PRODUCT.md) |
 | Structure / ownership | [`project-knowledge/ARCHITECTURE.md`](project-knowledge/ARCHITECTURE.md) |
 | Feature-specific | `project-knowledge/FEATURES/<feature>.md` |
+| Veo / scene motion 502s | [`docs/ai/veo-scene-isolation-playbook.md`](docs/ai/veo-scene-isolation-playbook.md) + [ADR 0007](project-knowledge/DECISIONS/0007-scene-video-last-good-and-veo-gating.md) |
 | Data | [`project-knowledge/DATA_MODEL.md`](project-knowledge/DATA_MODEL.md) |
 | Tool / MCP choice | APS workflow `use-agent-toolchain` + [`docs/ai/agent-toolchain.md`](docs/ai/agent-toolchain.md) |
 | Innovations transfer | [`docs/ai/INNOVATIONS_TRANSFER_GUIDE.md`](docs/ai/INNOVATIONS_TRANSFER_GUIDE.md) — portable Agent OS patterns for another product |

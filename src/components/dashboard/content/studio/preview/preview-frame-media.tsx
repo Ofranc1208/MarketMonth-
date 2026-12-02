@@ -44,7 +44,7 @@ export function PreviewFrameMedia({
           className="absolute inset-0 h-full w-full object-cover"
           autoPlay={!draftAvSynced}
           loop={!draftAvSynced}
-          muted
+          muted={draftAvSynced}
           playsInline
           /* Synced draft: no native chrome over OST — use voice-strip Play/Pause. */
           controls={!draftAvSynced}
@@ -58,12 +58,12 @@ export function PreviewFrameMedia({
       ) : null}
 
       {showingStill && stillUrl ? (
-        // Durable CDN URL from production bundle — not a local upload.
+        // Durable /api/media URL from the production bundle (generated or imported).
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={stillUrl}
           alt=""
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-contain"
           data-testid="studio-preview-scene-image"
         />
       ) : null}

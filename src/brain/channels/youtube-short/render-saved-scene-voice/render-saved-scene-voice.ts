@@ -119,6 +119,7 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
     sceneId,
     narration,
     voiceDirection,
+    narratorVoice,
     sourceRevision,
     attempt,
     priorVoice,
@@ -173,7 +174,10 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
       narration,
       defaultVoiceProviderConfig(),
       undefined,
-      voiceDirection ? { voiceDirection } : undefined
+      {
+        ...(voiceDirection ? { voiceDirection } : {}),
+        voiceName: narratorVoice,
+      }
     );
     const completedAt = new Date().toISOString();
 
@@ -221,6 +225,7 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
         scriptUsed: media.script_used,
         sourceRevision,
         ...(voiceDirection ? { voiceDirectionUsed: voiceDirection } : {}),
+        voiceNameUsed: narratorVoice,
         attempt,
         requestedAt,
         startedAt: requestedAt,
@@ -281,6 +286,7 @@ async function renderYouTubeShortSavedSceneVoiceLocked(
       scriptUsed: media.script_used,
       sourceRevision,
       ...(voiceDirection ? { voiceDirectionUsed: voiceDirection } : {}),
+      voiceNameUsed: narratorVoice,
       storageProvider: storedAudio.storageProvider,
       storageFileId: storedAudio.storageFileId,
       attempt,

@@ -38,6 +38,7 @@ export {
 export {
   deleteSceneVideo,
   uploadSceneVideo,
+  uploadSceneVideoSource,
 } from "./adapters/store-scene-video";
 export {
   deleteSceneComposedVideo,
@@ -83,6 +84,25 @@ export {
   type VeoVideoGenerateDeps,
   type VeoVideoGenerateInput,
 } from "./adapters/veo-video-generate";
+export {
+  resetVeoStartQueuesForTests,
+  resolveVeoMinStartGapMs,
+  veoStartQueueKey,
+  withVeoStartSlot,
+  VEO_MIN_START_GAP_MS_DEFAULT,
+} from "./adapters/veo-start-queue";
+export {
+  pacificDay,
+  peekVeoDailyBudget,
+  releaseVeoDailyReservation,
+  reserveVeoDailySubmission,
+  resetVeoSubmissionBudgetMemoryForTests,
+  resolveVeoDailySubmissionBudget,
+  setVeoSubmissionBudgetStoreForTests,
+  VeoDailyBudgetExceededError,
+  VEO_DAILY_SUBMISSION_BUDGET_DEFAULT,
+  type VeoBudgetSnapshot,
+} from "./veo-submission-budget";
 export {
   ImageConfigError,
   requireGeminiImageConfig,
@@ -151,6 +171,16 @@ export {
   type VoiceGenerateDeps,
   type VoiceGenerateOptions,
 } from "./generate-voice";
+export {
+  VIDEO_ENGINE_IDS,
+  getVideoEngine,
+  isVideoEngineId,
+  lookupVideoEngine,
+  parseVideoEngineId,
+  resolveDefaultVideoEngineId,
+  type VideoEngine,
+  type VideoEngineId,
+} from "./video-engines";
 export {
   VEO_SUPPORTED_DURATION_SECONDS,
   VEO_VIDEO_ASPECT_RATIO_DEFAULT,

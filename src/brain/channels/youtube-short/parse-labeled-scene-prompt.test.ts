@@ -607,6 +607,24 @@ image
     );
   });
 
+  it("accepts a video brief without VISUAL PROMPT when narration and motion are present", () => {
+    const text = `NARRATION
+Same mineral on the shelf. One costs seven cents a serving.
+
+ASSET TYPE
+video
+
+MOTION PROMPT
+Animate this locked still only. Hold framing and all on-plate text.
+`;
+    const v = validateLabeledScenePrompt(text);
+    assert.equal(v.ok, true);
+    if (!v.ok) return;
+    assert.equal(v.fields.visualPrompt, "");
+    assert.equal(v.fields.assetType, "video");
+    assert.match(v.fields.motionPrompt ?? "", /locked still/i);
+  });
+
   it("does not treat body words like narration as headings", () => {
     const parsed = parseLabeledScenePrompt(`VISUAL PROMPT
 

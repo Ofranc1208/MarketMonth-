@@ -76,8 +76,15 @@ export {
   isAccentTitleLine,
   isComposedVideoContentCurrent,
   isComposedVideoVisuallyCurrent,
+  normalizeOstTimingCues,
+  ostCueEq,
   ostProvenanceMatches,
   OST_COLORS,
+  OST_DEFAULT_TITLE_COLOR,
+  OST_TITLE_COLOR_PRESETS,
+  normalizeOstTitleColorHex,
+  resolveOstTitleColorHex,
+  resolveOstTitleColorPreset,
   OST_DEFAULT_ANIMATION_PRESET,
   OST_FONT_FAMILY,
   OST_LAYOUT,
@@ -87,11 +94,39 @@ export {
   type OnScreenTextMetrics,
   type OnScreenTextRenderSpec,
   type OnScreenTextTiming,
+  type OnScreenTextTimingCues,
+  type OstTitleColorPreset,
   type OstAnimationPreset,
+  type OstHeadline,
+  type OstHeadlinePair,
+  type OstHeadlineLookId,
+  type OstHeadlineSize,
+  type OstHeadlineWeight,
+  applyOstHeadlineLook,
+  deriveOnScreenTextFromHeadlines,
+  effectiveOnScreenText,
+  emptyOstHeadline,
+  EMPTY_OST_HEADLINES,
+  hasOstHeadlines,
+  headlinesFromIngestExtract,
+  headlinesFromScene,
+  normalizeOstHeadlinesStamp,
+  ostHeadlinesEq,
+  padOstHeadlines,
+  resolveOstHeadlineSize,
+  resolveOstHeadlineWeight,
+  OST_HEADLINE_LOOKS,
+  OST_HEADLINE_LOOK_IDS,
+  OST_HEADLINE_SIZE_RATIOS,
+  OST_HEADLINE_TEXT_MAX_H1,
+  OST_HEADLINE_TEXT_MAX_H2,
 } from "./on-screen-text-spec";
 
 /** Pure Veo prompt composer (soft-compare + prepare-scene-video). */
-export { composeEffectiveVeoPrompt } from "./compose-effective-veo-prompt";
+export {
+  composeEffectiveVeoPrompt,
+  VEO_I2V_CAMERA_LOCK,
+} from "./compose-effective-veo-prompt";
 
 /** Soft-compare planner for Generate Complete Scene orchestration. */
 export {
@@ -101,10 +136,15 @@ export {
   type SceneFullGenerateStep,
 } from "./plan-scene-full-generate";
 
+/** Untouched scaffold slots — skipped by Build Full Video and assembly. */
+export { filledScenesInOrder, isBlankScene } from "./blank-scene";
+
 /** AssetType-aware scene / package readiness for manual Short assembly. */
 export {
   computePackageAssemblyReadiness,
   computeSceneReadiness,
+  hasOperatorImportedStill,
+  hasOperatorImportedVideo,
   manualScenePromptComplete,
   narrationExceedsSingleClipBudget,
   narrationSingleClipBudgetHint,
@@ -134,6 +174,23 @@ export {
   primaryCharacterSchema,
   type PrimaryCharacter,
 } from "@/brain/channels/youtube-short/youtube-short-draft";
+
+/**
+ * Motion-clip provenance verdicts shared by the checklist, the compose gate,
+ * and the operator accept action. Client-safe (no hashing, no node builtins).
+ */
+export {
+  lastSuccessfulMatchesScene,
+  lastSuccessfulPreviewUrl,
+  operatorAcceptedMatchesScene,
+  resolveLastSuccessfulAsset,
+} from "@/brain/channels/youtube-short/scene-video-last-good";
+
+export type {
+  LastSuccessfulVideoAsset,
+  OperatorAcceptedMotion,
+  SceneVideoState,
+} from "@/brain/channels/youtube-short/scene-video-state";
 
 export type {
   ContentFormatAdapter,

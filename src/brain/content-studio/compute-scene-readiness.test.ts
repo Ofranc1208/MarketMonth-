@@ -227,6 +227,64 @@ describe("computeSceneReadiness", () => {
     assert.equal(r.promptSaved, "ready");
   });
 
+  it("marks motion Ready from last-good when latest attempt failed", () => {
+    const r = computeSceneReadiness({
+      promptSaved: true,
+      scene: scene({
+        assetType: "video",
+        motionPrompt: "Gentle pan",
+        ...readyAssets({
+          render: {
+            status: "succeeded",
+            assetUrl: "https://cdn.example.com/still.png",
+            assetRef: "still-ref",
+            visualPromptUsed: "A desk",
+            assetTypeUsed: "video",
+          },
+          video: {
+            status: "failed",
+            lastSuccessfulAsset: {
+              assetUrl: "https://cdn.example.com/motion.mp4",
+              sourceImageUrl: "https://cdn.example.com/still.png",
+              motionPromptUsed: "Gentle pan",
+            },
+            error: { code: "x", message: "empty", retryable: true },
+          },
+        }),
+      }),
+    });
+    assert.equal(r.motion, "ready");
+    assert.equal(r.motionLatestAttemptFailed, true);
+  });
+
+  it("marks motion outdated when last-good prompt no longer matches", () => {
+    const r = computeSceneReadiness({
+      promptSaved: true,
+      scene: scene({
+        assetType: "video",
+        motionPrompt: "New motion",
+        ...readyAssets({
+          render: {
+            status: "succeeded",
+            assetUrl: "https://cdn.example.com/still.png",
+            visualPromptUsed: "A desk",
+            assetTypeUsed: "video",
+          },
+          video: {
+            status: "failed",
+            lastSuccessfulAsset: {
+              assetUrl: "https://cdn.example.com/motion.mp4",
+              sourceImageUrl: "https://cdn.example.com/still.png",
+              motionPromptUsed: "Old motion",
+            },
+          },
+        }),
+      }),
+    });
+    assert.equal(r.motion, "outdated");
+    assert.equal(r.motionLatestAttemptFailed, false);
+  });
+
   it("marks motion not_applicable when assetType is image (draft overlay case)", () => {
     const r = computeSceneReadiness({
       promptSaved: true,
@@ -257,6 +315,102 @@ describe("computeSceneReadiness", () => {
       }).promptSaved,
       "missing"
     );
+  });
+
+  it("marks Path B prompt Ready with imported still and empty visual", () => {
+    const imported = scene({
+      visualPrompt: "",
+      narration: "Same mineral. Different price.",
+      onScreenText: "",
+      assetType: "video",
+      motionPrompt: "Slow push-in. Hold all on-plate text.",
+      render: {
+        status: "succeeded",
+        provider: "operator_import",
+        assetUrl: "https://cdn.example.com/import.png",
+      },
+    });
+    assert.equal(manualScenePromptComplete(imported), true);
+    const r = computeSceneReadiness({
+      promptSaved: true,
+      scene: imported,
+    });
+    assert.equal(r.promptSaved, "ready");
+    assert.equal(r.still, "ready");
+  });
+
+  it("marks Path C prompt Ready with imported clip and empty motion prompt", () => {
+    const imported = scene({
+      visualPrompt: "",
+      narration: "Same mineral. Different price.",
+      onScreenText: "",
+      assetType: "video",
+      motionPrompt: "",
+      render: {
+        status: "succeeded",
+        provider: "operator_import",
+        assetUrl: "https://cdn.example.com/import.png",
+      },
+      video: {
+        status: "succeeded",
+        provider: "operator_import",
+        assetUrl: "https://cdn.example.com/clip.mp4",
+        sourceImageUrl: "https://cdn.example.com/import.png",
+        lastSuccessfulAsset: {
+          assetUrl: "https://cdn.example.com/clip.mp4",
+          sourceImageUrl: "https://cdn.example.com/import.png",
+        },
+      },
+    });
+    assert.equal(manualScenePromptComplete(imported), true);
+    const r = computeSceneReadiness({
+      promptSaved: true,
+      scene: imported,
+    });
+    assert.equal(r.promptSaved, "ready");
+    assert.equal(r.still, "ready");
+    assert.equal(r.motion, "ready");
+  });
+
+  it("treats a stale operator import as a current plate after Motion video switch", () => {
+    const imported = scene({
+      visualPrompt: "",
+      narration: "Before you buy—check this.",
+      onScreenText: "",
+      assetType: "video",
+      motionPrompt: "Warm backlight pulses from frame one.",
+      render: {
+        status: "stale",
+        provider: "operator_import",
+        assetUrl: "https://cdn.example.com/import.png",
+        assetTypeUsed: "image",
+      },
+    });
+    assert.equal(manualScenePromptComplete(imported), true);
+    const r = computeSceneReadiness({
+      promptSaved: true,
+      scene: imported,
+    });
+    assert.equal(r.promptSaved, "ready");
+    assert.equal(r.still, "ready");
+  });
+
+  it("does not stale an operator import when Visual Prompt is empty", () => {
+    const r = computeSceneReadiness({
+      promptSaved: true,
+      scene: scene({
+        visualPrompt: "",
+        narration: "Spoken line",
+        render: {
+          status: "succeeded",
+          provider: "operator_import",
+          assetUrl: "https://cdn.example.com/import.png",
+          visualPromptUsed: "",
+          assetTypeUsed: "image",
+        },
+      }),
+    });
+    assert.equal(r.still, "ready");
   });
 
   it("marks prompt Ready when on-screen text is empty but visual and narration are set", () => {
@@ -400,5 +554,64 @@ describe("computePackageAssemblyReadiness", () => {
     ]);
     assert.equal(full.allReady, true);
     assert.equal(full.label, "Ready to assemble");
+  });
+
+  it("skips blank scaffold slots — one ready scene + one empty slot assembles", () => {
+    const ready = scene({
+      id: "a",
+      order: 0,
+      ...readyAssets({
+        render: {
+          status: "succeeded",
+          assetUrl: "https://cdn.example.com/a.png",
+          visualPromptUsed: "A desk",
+          assetTypeUsed: "image",
+        },
+        voice: {
+          status: "succeeded",
+          assetUrl: "https://cdn.example.com/a.mp3",
+          durationSeconds: 1,
+          scriptUsed: "Hello",
+        },
+        composedVideo: {
+          status: "succeeded",
+          assetUrl: "https://cdn.example.com/a.mp4",
+          onScreenTextUsed: "HI",
+          voiceScriptUsed: "Hello",
+          ostLayoutVersion: OST_LAYOUT_VERSION,
+          ostAnimationPreset: resolveOstAnimationPreset(),
+        },
+      }),
+    });
+    const blank = scene({
+      id: "b",
+      order: 1,
+      narration: "",
+      visualPrompt: "",
+      onScreenText: "",
+    });
+    const r = computePackageAssemblyReadiness([ready, blank]);
+    assert.equal(r.allReady, true);
+    assert.equal(r.totalScenes, 1);
+    assert.equal(r.blankScenes, 1);
+    assert.deepEqual(r.sceneIds, ["a"]);
+    assert.match(r.label, /Ready to assemble · 1 empty slot skipped/);
+
+    // A slot with any text is filled, not blank — it must still block.
+    const halfFilled = computePackageAssemblyReadiness([
+      ready,
+      { ...blank, narration: "Only narration so far" },
+    ]);
+    assert.equal(halfFilled.allReady, false);
+    assert.equal(halfFilled.blankScenes, 0);
+    assert.match(halfFilled.label, /1 of 2/);
+
+    // All blank → still not ready (nothing to assemble).
+    const allBlank = computePackageAssemblyReadiness([
+      blank,
+      { ...blank, id: "c", order: 2 },
+    ]);
+    assert.equal(allBlank.allReady, false);
+    assert.equal(allBlank.label, "Not ready");
   });
 });

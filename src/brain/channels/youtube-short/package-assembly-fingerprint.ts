@@ -1,8 +1,11 @@
 import type { YouTubeShortFormatPackage } from "@/brain/content-studio/schemas/format-package";
+import { filledScenesInOrder } from "@/brain/content-studio/blank-scene";
 import {
   OST_LAYOUT_VERSION,
   resolveOstAnimationPreset,
 } from "@/brain/content-studio/on-screen-text-layout-metrics";
+
+import { assemblyClipForScene } from "./assembly-clip";
 
 /** Bump when concat pipeline / canonical output format changes. */
 export const FINAL_SHORT_ASSEMBLY_VERSION = "manual-short-concat-v1";
@@ -38,23 +41,19 @@ function fingerprintHash(input: string): string {
 export function computePackageAssemblyFingerprint(
   pkg: YouTubeShortFormatPackage
 ): PackageAssemblyFingerprint {
-  const ordered = [...pkg.scenes].sort((a, b) => a.order - b.order);
+  // Blank scaffold slots are not part of the Short; filling one changes the
+  // ordered id list and therefore the hash, so the final goes stale correctly.
+  const ordered = filledScenesInOrder(pkg.scenes);
   const orderedSceneIds = ordered.map((s) => s.id);
-  const orderedComposedAssetIds = ordered.map((s) => {
-    const c = s.composedVideo;
-    return (
-      c?.assetRef?.trim() ||
-      c?.storageFileId?.trim() ||
-      c?.assetUrl?.trim() ||
-      ""
-    );
-  });
+  const orderedComposedAssetIds = ordered.map(
+    (s) => assemblyClipForScene(s)?.assetId ?? ""
+  );
 
   const payload = JSON.stringify({
     assemblyVersion: FINAL_SHORT_ASSEMBLY_VERSION,
     orderedSceneIds,
     orderedComposedAssetIds,
-    statuses: ordered.map((s) => s.composedVideo?.status ?? "missing"),
+    statuses: ordered.map((s) => assemblyClipForScene(s)?.status ?? "missing"),
     // OST layout version: bump forces reassemble (composed scenes go stale).
     ostLayoutVersions: ordered.map(
       (s) => s.composedVideo?.ostLayoutVersion ?? 0

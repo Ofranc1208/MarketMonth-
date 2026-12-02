@@ -86,8 +86,16 @@
       "sourceFile": "src/app/api/brain/content-directions/route.ts"
     },
     {
+      "path": "/api/brain/content/production/accept-scene-motion",
+      "sourceFile": "src/app/api/brain/content/production/accept-scene-motion/route.ts"
+    },
+    {
       "path": "/api/brain/content/production/assemble-final-short",
       "sourceFile": "src/app/api/brain/content/production/assemble-final-short/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/import-scene-still",
+      "sourceFile": "src/app/api/brain/content/production/import-scene-still/route.ts"
     },
     {
       "path": "/api/brain/content/production/ingest-scene-prompt",
@@ -112,6 +120,18 @@
     {
       "path": "/api/brain/content/production",
       "sourceFile": "src/app/api/brain/content/production/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/scratch-studio",
+      "sourceFile": "src/app/api/brain/content/production/scratch-studio/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/stop-gpu",
+      "sourceFile": "src/app/api/brain/content/production/stop-gpu/route.ts"
+    },
+    {
+      "path": "/api/brain/content/production/video-engine",
+      "sourceFile": "src/app/api/brain/content/production/video-engine/route.ts"
     },
     {
       "path": "/api/brain/session",
@@ -282,6 +302,24 @@
       "classification": "server-only"
     },
     {
+      "variable": "MM_COMFY_MAX_POLLS",
+      "inEnvExample": true,
+      "referencedInSrc": false,
+      "classification": "documented-unused"
+    },
+    {
+      "variable": "MM_COMFY_POLL_MS",
+      "inEnvExample": true,
+      "referencedInSrc": false,
+      "classification": "documented-unused"
+    },
+    {
+      "variable": "MM_COMFY_WORKFLOW",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
       "variable": "MM_COMPOSE_FONT_FAMILY",
       "inEnvExample": false,
       "referencedInSrc": true,
@@ -370,6 +408,18 @@
       "inEnvExample": true,
       "referencedInSrc": true,
       "classification": "server-only"
+    },
+    {
+      "variable": "MM_VEO_DAILY_SUBMISSION_BUDGET",
+      "inEnvExample": false,
+      "referencedInSrc": true,
+      "classification": "undocumented"
+    },
+    {
+      "variable": "MM_VEO_MIN_START_GAP_MS",
+      "inEnvExample": false,
+      "referencedInSrc": true,
+      "classification": "undocumented"
     },
     {
       "variable": "MM_VIDEO_DURATION_SECONDS",
@@ -522,6 +572,24 @@
       "classification": "server-only"
     },
     {
+      "variable": "RUNPOD_API_KEY",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "RUNPOD_COMFY_URL",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
+      "variable": "RUNPOD_POD_ID",
+      "inEnvExample": true,
+      "referencedInSrc": true,
+      "classification": "server-only"
+    },
+    {
       "variable": "SITE_ORIGIN",
       "inEnvExample": true,
       "referencedInSrc": true,
@@ -549,7 +617,7 @@
   },
   "contentFingerprints": {
     "routes": "cfd0f9170564bd51",
-    "apis": "5cb82afbab652cc3",
-    "env": "0cfd8861a36d0105"
+    "apis": "a8b7b8585c5169f2",
+    "env": "206849632e1d2f84"
   }
 }

@@ -1,7 +1,10 @@
 import { buildOnScreenTextLayout } from "@/brain/content-studio/on-screen-text-layout";
 import {
   OST_LAYOUT_VERSION,
+  effectiveOnScreenText,
+  hasOstHeadlines,
   resolveOstAnimationPreset,
+  type OstHeadline,
 } from "@/brain/content-studio/on-screen-text-layout-metrics";
 import {
   defaultComposeOutputSpec,
@@ -9,6 +12,11 @@ import {
 } from "@/brain/render";
 
 import { isAssetCurrent, isAssetStale } from "../asset-stale-rules";
+import {
+  lastSuccessfulMatchesScene,
+  lastSuccessfulPreviewUrl,
+  resolveLastSuccessfulAsset,
+} from "../scene-video-last-good";
 import {
   checkInFlight,
   nextAttempt,
@@ -35,6 +43,11 @@ export type PreparedComposedVideo = ResolvedLockedShortScene & {
   voiceDuration: number;
   scriptUsed: string;
   onScreenText: string;
+  ostAppearAfterSeconds: number | null;
+  ostHideAtSeconds: number | null;
+  ostTitleColor: string;
+  ostTitleColorHex: string | null;
+  ostHeadlines: OstHeadline[] | null;
   /** Content revision for stale-result protection. */
   sourceRevision: string;
   composeRequest: ComposeSceneVideoRequest;
@@ -206,8 +219,10 @@ export async function prepareComposedVideo(
   };
 
   if (assetType === "video") {
-    const motionUrl = scene.video?.assetUrl?.trim() || "";
-    if (isAssetStale(scene.video?.status)) {
+    const last = resolveLastSuccessfulAsset(scene.video);
+    const motionUrl = lastSuccessfulPreviewUrl(scene.video) ?? "";
+    const motionCurrent = lastSuccessfulMatchesScene(last, scene);
+    if (last && !motionCurrent) {
       return {
         ok: false,
         result: {
@@ -220,7 +235,20 @@ export async function prepareComposedVideo(
         },
       };
     }
-    if (!isAssetCurrent(scene.video?.status) || !motionUrl) {
+    if (isAssetStale(scene.video?.status) && !motionCurrent) {
+      return {
+        ok: false,
+        result: {
+          ok: false,
+          status: 422,
+          error:
+            "Scene motion is outdated — regenerate video before composing",
+          code: "short_compose.stale_motion",
+          bundle,
+        },
+      };
+    }
+    if (!motionCurrent || !motionUrl) {
       return {
         ok: false,
         result: {
@@ -236,10 +264,18 @@ export async function prepareComposedVideo(
     visual = { kind: "motion", url: motionUrl };
   }
 
-  const onScreenText = scene.onScreenText ?? "";
+  const onScreenText = effectiveOnScreenText(scene);
+  const ostAppearAfterSeconds = scene.ostAppearAfterSeconds ?? null;
+  const ostHideAtSeconds = scene.ostHideAtSeconds ?? null;
+  const ostTitleColor = scene.ostTitleColor ?? "sage";
+  const ostTitleColorHex = scene.ostTitleColorHex ?? null;
+  const ostHeadlines = hasOstHeadlines(scene.ostHeadlines)
+    ? [scene.ostHeadlines[0]!, scene.ostHeadlines[1] ?? scene.ostHeadlines[0]!]
+    : null;
   const layout = buildOnScreenTextLayout({
     onScreenText,
     sceneOrder: scene.order,
+    ostHeadlines,
   });
   const composeRequest: ComposeSceneVideoRequest = {
     visual,
@@ -256,6 +292,11 @@ export async function prepareComposedVideo(
       showSceneBadge: layout.showSceneBadge,
       accentLine: layout.accentLine,
       accentWord: layout.accentWord,
+      appearAfterSeconds: ostAppearAfterSeconds,
+      hideAtSeconds: ostHideAtSeconds,
+      titleColorPreset: ostTitleColor,
+      titleColorHex: ostTitleColorHex,
+      headlines: ostHeadlines,
     },
   };
   const sourceRevision = hashSceneComposeSource({
@@ -266,6 +307,11 @@ export async function prepareComposedVideo(
     sourceVisualUrl: visual.url,
     ostLayoutVersion: OST_LAYOUT_VERSION,
     ostAnimationPreset: resolveOstAnimationPreset(),
+    ostAppearAfterSeconds,
+    ostHideAtSeconds,
+    ostTitleColor,
+    ostTitleColorHex,
+    ostHeadlines,
   });
 
   return {
@@ -281,6 +327,11 @@ export async function prepareComposedVideo(
       voiceDuration,
       scriptUsed,
       onScreenText,
+      ostAppearAfterSeconds,
+      ostHideAtSeconds,
+      ostTitleColor,
+      ostTitleColorHex,
+      ostHeadlines,
       sourceRevision,
       composeRequest,
       attempt: nextAttempt(scene.composedVideo),

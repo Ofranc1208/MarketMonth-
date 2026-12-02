@@ -25,6 +25,9 @@ Names only from `.env.example` + static `process.env.*` in `src/`. Never reads `
 | INDUSTRY_RESEARCH_ENABLED | Yes | Yes | server-only |
 | INDUSTRY_RESEARCH_LIVE | Yes | Yes | server-only |
 | JSON2VIDEO_API_KEY | Yes | Yes | server-only |
+| MM_COMFY_MAX_POLLS | Yes | No | documented-unused |
+| MM_COMFY_POLL_MS | Yes | No | documented-unused |
+| MM_COMFY_WORKFLOW | Yes | Yes | server-only |
 | MM_COMPOSE_FONT_FAMILY | No | Yes | undocumented |
 | MM_COMPOSE_FONT_FILE | No | Yes | undocumented |
 | MM_FFMPEG_PATH | Yes | Yes | server-only |
@@ -40,6 +43,8 @@ Names only from `.env.example` + static `process.env.*` in `src/`. Never reads `
 | MM_PROVENANCE | Yes | Yes | server-only |
 | MM_SCENE_COMPOSE_RENDER | Yes | Yes | server-only |
 | MM_SCENE_COMPOSITOR | Yes | Yes | server-only |
+| MM_VEO_DAILY_SUBMISSION_BUDGET | No | Yes | undocumented |
+| MM_VEO_MIN_START_GAP_MS | No | Yes | undocumented |
 | MM_VIDEO_DURATION_SECONDS | Yes | Yes | server-only |
 | MM_VIDEO_MAX_POLLS | Yes | Yes | server-only |
 | MM_VIDEO_MODEL | Yes | Yes | server-only |
@@ -65,5 +70,8 @@ Names only from `.env.example` + static `process.env.*` in `src/`. Never reads `
 | PERPLEXITY_SEO_TIMEOUT_MS | Yes | Yes | server-only |
 | Path | No | Yes | undocumented |
 | RATE_LIMIT_STORE | Yes | Yes | server-only |
+| RUNPOD_API_KEY | Yes | Yes | server-only |
+| RUNPOD_COMFY_URL | Yes | Yes | server-only |
+| RUNPOD_POD_ID | Yes | Yes | server-only |
 | SITE_ORIGIN | Yes | Yes | server-only |
 | TOPIC_TITLE_HOOK_PROVIDER | Yes | Yes | server-only |

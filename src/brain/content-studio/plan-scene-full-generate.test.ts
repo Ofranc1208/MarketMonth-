@@ -49,6 +49,99 @@ describe("planSceneFullGenerate", () => {
     assert.equal(plan.compose, "generate");
   });
 
+  it("keeps approved audio that has no recorded voice name", () => {
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        voice: {
+          status: "succeeded",
+          assetUrl: "https://cdn.example.com/voice.wav",
+          scriptUsed: baseTarget.narration,
+          voiceDirectionUsed: baseTarget.voiceDirection,
+        },
+      }),
+      target: { ...baseTarget, narratorVoice: "Achird" },
+      needsSave: false,
+    });
+    assert.equal(plan.voice, "reuse");
+  });
+
+  it("regenerates voice when the recorded narrator differs", () => {
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        voice: {
+          status: "succeeded",
+          assetUrl: "https://cdn.example.com/voice.wav",
+          scriptUsed: baseTarget.narration,
+          voiceDirectionUsed: baseTarget.voiceDirection,
+          voiceNameUsed: "Achird",
+        },
+      }),
+      target: { ...baseTarget, narratorVoice: "Puck" },
+      needsSave: false,
+    });
+    assert.equal(plan.voice, "generate");
+  });
+
+  it("reuses an operator-accepted clip after the still was replaced", () => {
+    const replacedStill = "https://cdn.example.com/still-2.png";
+    const motion = "https://cdn.example.com/motion.mp4";
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        render: {
+          status: "succeeded",
+          assetUrl: replacedStill,
+          visualPromptUsed: baseTarget.visualPrompt,
+          assetTypeUsed: "video",
+        },
+        video: {
+          status: "stale",
+          assetUrl: motion,
+          sourceImageUrl: "https://cdn.example.com/still.png",
+          operatorAcceptedAsset: {
+            stillUrl: replacedStill,
+            motionPrompt: baseTarget.motionPrompt,
+            acceptedAt: "2026-08-19T16:00:00.000Z",
+          },
+        },
+      }),
+      target: baseTarget,
+      needsSave: false,
+    });
+    assert.equal(plan.image, "reuse");
+    assert.equal(plan.veo, "reuse");
+  });
+
+  it("regenerates when the acceptance predates a newer still", () => {
+    const motion = "https://cdn.example.com/motion.mp4";
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        render: {
+          status: "succeeded",
+          assetUrl: "https://cdn.example.com/still-3.png",
+          visualPromptUsed: baseTarget.visualPrompt,
+          assetTypeUsed: "video",
+        },
+        video: {
+          status: "stale",
+          assetUrl: motion,
+          sourceImageUrl: "https://cdn.example.com/still.png",
+          operatorAcceptedAsset: {
+            stillUrl: "https://cdn.example.com/still-2.png",
+            motionPrompt: baseTarget.motionPrompt,
+            acceptedAt: "2026-08-19T16:00:00.000Z",
+          },
+        },
+      }),
+      target: baseTarget,
+      needsSave: false,
+    });
+    assert.equal(plan.veo, "generate");
+  });
+
   it("reuses all when provenance matches", () => {
     const still = "https://cdn.example.com/still.png";
     const motion = "https://cdn.example.com/motion.mp4";
@@ -56,6 +149,8 @@ describe("planSceneFullGenerate", () => {
     const veoPrompt = composeEffectiveVeoPrompt({
       motionPrompt: baseTarget.motionPrompt,
       visualPrompt: baseTarget.visualPrompt,
+      narration: baseTarget.narration,
+      voiceDirection: baseTarget.voiceDirection,
     });
     const plan = planSceneFullGenerate({
       scene: scene({
@@ -109,6 +204,8 @@ describe("planSceneFullGenerate", () => {
     const veoPrompt = composeEffectiveVeoPrompt({
       motionPrompt: baseTarget.motionPrompt,
       visualPrompt: baseTarget.visualPrompt,
+      narration: baseTarget.narration,
+      voiceDirection: baseTarget.voiceDirection,
     });
     const plan = planSceneFullGenerate({
       scene: scene({
@@ -157,6 +254,8 @@ describe("planSceneFullGenerate", () => {
     const oldVeo = composeEffectiveVeoPrompt({
       motionPrompt: baseTarget.motionPrompt,
       visualPrompt: baseTarget.visualPrompt,
+      narration: baseTarget.narration,
+      voiceDirection: baseTarget.voiceDirection,
     });
     const plan = planSceneFullGenerate({
       scene: scene({
@@ -232,6 +331,111 @@ describe("planSceneFullGenerate", () => {
     });
     assert.equal(plan.veo, "skip");
     assert.equal(plan.image, "generate");
+    assert.equal(plan.compose, "generate");
+  });
+
+  it("reuses an operator-imported motion clip without Veo provenance", () => {
+    const still = "https://cdn.example.com/import.png";
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        visualPrompt: "",
+        motionPrompt: "",
+        render: {
+          status: "succeeded",
+          provider: "operator_import",
+          assetUrl: still,
+        },
+        video: {
+          status: "succeeded",
+          provider: "operator_import",
+          assetUrl: "https://cdn.example.com/clip.mp4",
+          sourceImageUrl: still,
+        },
+      }),
+      target: { ...baseTarget, visualPrompt: "", motionPrompt: "" },
+      needsSave: false,
+    });
+    assert.equal(plan.image, "reuse");
+    assert.equal(plan.veo, "reuse");
+  });
+
+  it("skips voice and compose for an uploaded MP4 with no narration", () => {
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        narration: "",
+        onScreenText: "",
+        visualPrompt: "",
+        motionPrompt: "",
+        render: {
+          status: "succeeded",
+          provider: "operator_import",
+          assetUrl: "https://cdn.example.com/import.png",
+        },
+        video: {
+          status: "succeeded",
+          provider: "operator_import",
+          assetUrl: "https://cdn.example.com/clip.mp4",
+        },
+      }),
+      target: {
+        ...baseTarget,
+        narration: "",
+        onScreenText: "",
+        visualPrompt: "",
+        motionPrompt: "",
+      },
+      needsSave: false,
+    });
+    assert.equal(plan.voice, "skip");
+    assert.equal(plan.veo, "reuse");
+    assert.equal(plan.compose, "skip");
+  });
+
+  it("reuses a stale operator_import still (empty visual, motion video)", () => {
+    const still = "https://cdn.example.com/import.png";
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        visualPrompt: "",
+        render: {
+          status: "stale",
+          provider: "operator_import",
+          assetUrl: still,
+          visualPromptUsed: "",
+          assetTypeUsed: "image",
+        },
+      }),
+      target: { ...baseTarget, visualPrompt: "" },
+      needsSave: false,
+    });
+    assert.equal(plan.image, "reuse");
+    assert.equal(plan.veo, "generate");
+  });
+
+  it("reuses operator_import still even when styleChanged", () => {
+    const still = "https://cdn.example.com/import.png";
+    const plan = planSceneFullGenerate({
+      scene: scene({
+        id: "s1",
+        visualPrompt: "",
+        render: {
+          status: "succeeded",
+          provider: "operator_import",
+          assetUrl: still,
+          visualPromptUsed: "",
+          assetTypeUsed: "video",
+        },
+      }),
+      target: { ...baseTarget, visualPrompt: "" },
+      needsSave: false,
+      styleChanged: true,
+      characterChanged: true,
+    });
+    assert.equal(plan.image, "reuse");
+    assert.equal(plan.voice, "generate");
+    assert.equal(plan.veo, "generate");
     assert.equal(plan.compose, "generate");
   });
 

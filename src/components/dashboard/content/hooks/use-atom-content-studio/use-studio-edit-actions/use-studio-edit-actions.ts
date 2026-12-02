@@ -1,13 +1,16 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useDerivedEditState } from "./use-derived-edit-state";
 import { useSaveResetActions } from "./use-save-reset-actions";
 import { useSceneImageRender } from "./use-scene-image-render";
+import { useSceneStillImport } from "./use-scene-still-import";
 import { useSceneIngestActions } from "./use-scene-ingest-actions";
 import { useSceneStructureActions } from "./use-scene-structure-actions";
 import { useAssembleFinalShort } from "./use-assemble-final-short";
 import { useSceneComposedVideoRender } from "./use-scene-composed-video-render";
 import { useSceneFullGenerate } from "./use-scene-full-generate";
+import { useGenerateAllScenes } from "./use-generate-all-scenes";
+import { useSceneMotionAccept } from "./use-scene-motion-accept";
 import { useSceneVideoRender } from "./use-scene-video-render";
 import { useSceneVoiceRender } from "./use-scene-voice-render";
 import type { StudioEditActionsDeps } from "./types";
@@ -109,6 +112,19 @@ export function useStudioEditActions({
     applyReadyBundle,
   });
 
+  const { importSceneStill } = useSceneStillImport({
+    atomState,
+    formatId,
+    promptMode,
+    selectedSceneId,
+    dirty,
+    setPromptModeState,
+    setRenderBusy,
+    setRenderMessage,
+    setRenderError,
+    applyReadyBundle,
+  });
+
   const { generateSceneVoice, clearSceneVoice } = useSceneVoiceRender({
     atomState,
     formatId,
@@ -141,7 +157,12 @@ export function useStudioEditActions({
     );
   }, [activePackage, selectedSceneId]);
 
-  const { generateSceneVideo, clearSceneVideo } = useSceneVideoRender({
+  const durableVideo = (() => {
+    const scene = activePackage?.scenes.find((s) => s.id === selectedSceneId);
+    return scene && "video" in scene ? scene.video : undefined;
+  })();
+
+  const { generateSceneVideo, clearSceneVideo, stopGpu } = useSceneVideoRender({
     atomState,
     formatId,
     promptMode,
@@ -149,6 +170,7 @@ export function useStudioEditActions({
     dirty,
     selectedSceneEdits,
     hasDurableStill,
+    durableVideo,
     setPromptModeState,
     setRenderBusy,
     setRenderMessage,
@@ -195,6 +217,36 @@ export function useStudioEditActions({
     applyReadyBundle,
   });
 
+  const { setSceneMotionAccepted } = useSceneMotionAccept({
+    atomState,
+    formatId,
+    promptMode,
+    selectedSceneId,
+    setPromptModeState,
+    setRenderBusy,
+    setRenderMessage,
+    setRenderError,
+    applyReadyBundle,
+  });
+
+  const {
+    generateAllScenes,
+    generateAllProgress,
+    clearGenerateAllProgress,
+  } = useGenerateAllScenes({
+    atomState,
+    formatId,
+    promptMode,
+    dirty,
+    activePackage,
+    setPromptModeState,
+    setRenderBusy,
+    renderBusyMap,
+    setRenderMessage,
+    setRenderError,
+    applyReadyBundle,
+  });
+
   const { assembleFinalShort } = useAssembleFinalShort({
     atomState,
     formatId,
@@ -205,6 +257,11 @@ export function useStudioEditActions({
     setRenderError,
     applyReadyBundle,
   });
+
+  const clearGenerateProgress = useCallback(() => {
+    clearFullGenerateProgress();
+    clearGenerateAllProgress();
+  }, [clearFullGenerateProgress, clearGenerateAllProgress]);
 
   const {
     resetSelectedScene,
@@ -224,7 +281,7 @@ export function useStudioEditActions({
     clearRenderBusy,
     setRenderMessage,
     setRenderError,
-    clearFullGenerateProgress,
+    clearFullGenerateProgress: clearGenerateProgress,
     formatId,
   });
 
@@ -250,13 +307,18 @@ export function useStudioEditActions({
     ingestScenePrompt,
     startFromGeneratedScene,
     validateImageRender,
+    importSceneStill,
     generateSceneVoice,
     clearSceneVoice,
     generateSceneVideo,
     clearSceneVideo,
+    stopGpu,
     composeSceneMp4,
     generateCompleteScene,
     fullGenerateProgress,
+    generateAllScenes,
+    generateAllProgress,
+    setSceneMotionAccepted,
     assembleFinalShort,
   };
 }

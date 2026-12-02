@@ -118,8 +118,12 @@ const TITLE_RULES: Array<{
     title: () => "Clear offer positioning",
   },
   {
-    re: /\bingredients?\b|\bdietary\b|\bbudget\b|\bmatching\b|\bcatalog\b|\bproducts?\b|\bofferings?\b/i,
+    re: /\bingredients?\b|\bdietary\b|\bbudget\b|\bmatching\b|\bcatalog\b|\bproducts?\b|\bofferings?\b|\btools and\b/i,
     title: () => "Preference and product matching",
+  },
+  {
+    re: /\brepeatedly answer\b|\banswer the questions\b/i,
+    title: () => "Repeatable customer answers",
   },
   {
     re: /\bcustomers? face\b|\bpressure\b|\buncertainty\b|\bquestions?\b/i,
@@ -179,8 +183,16 @@ function optionalTag(
   kind: DiscoveryClassification,
   text: string
 ): string | undefined {
-  if (/offer|value proposition|positioning/i.test(text)) return "Offer clarity";
-  if (/product|ingredient|catalog|matching/i.test(text)) return "Product relevance";
+  if (/\bclear offer\b|\bvalue proposition\b|\bpositioning\b/i.test(text)) {
+    return "Offer clarity";
+  }
+  if (
+    /\bproducts?\b|\bingredients?\b|\bcatalog\b|\bmatching\b|\bofferings?\b|\btools\b/i.test(
+      text
+    )
+  ) {
+    return "Product relevance";
+  }
   if (/trust|independence|transparenc/i.test(text)) return "Trust";
   if (kind === "recommended") return "Recommendation";
   if (kind === "inferred") return "Interpretation";

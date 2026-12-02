@@ -50,8 +50,20 @@ export function buildContentUniverse(input: {
     input.ownedIdea
   );
 
-  const platforms = input.platforms.slice(0, 4);
+  const detectedPlatforms = input.platforms.filter(
+    (p) => p.status === "link-detected"
+  );
+  const platforms = (
+    detectedPlatforms.length > 0 ? detectedPlatforms : input.platforms
+  ).slice(0, 4);
   const fallbackPlatform = platforms[0]?.platform ?? "facebook";
+  const pickPlatform = (preferred: string[]): string => {
+    for (const candidate of preferred) {
+      const match = platforms.find((p) => p.platform === candidate);
+      if (match) return match.platform;
+    }
+    return fallbackPlatform;
+  };
 
   const plan: Array<{
     dayOffset: number;
@@ -63,7 +75,7 @@ export function buildContentUniverse(input: {
   }> = [
     {
       dayOffset: 1,
-      platform: platforms.find((p) => p.platform === "tiktok" || p.platform === "instagram")?.platform ?? fallbackPlatform,
+      platform: pickPlatform(["tiktok", "instagram", "youtube"]),
       format: "Short video hook",
       hook: `Start with the confusion around ${input.ownedIdea.toLowerCase()}.`,
       angle: "One sharp problem statement, one clear promise of clarity.",
@@ -71,9 +83,7 @@ export function buildContentUniverse(input: {
     },
     {
       dayOffset: 3,
-      platform:
-        platforms.find((p) => p.platform === "instagram" || p.platform === "facebook")
-          ?.platform ?? fallbackPlatform,
+      platform: pickPlatform(["instagram", "facebook"]),
       format: "Carousel",
       hook: "Break the decision into a few visible steps.",
       angle: "Side-by-side comparison points customers can save.",
@@ -81,8 +91,7 @@ export function buildContentUniverse(input: {
     },
     {
       dayOffset: 5,
-      platform:
-        platforms.find((p) => p.platform === "facebook")?.platform ?? fallbackPlatform,
+      platform: pickPlatform(["linkedin", "facebook"]),
       format: "Question / comparison post",
       hook: "Ask the question your audience is already asking.",
       angle: "Invite comments that reveal real buyer constraints.",

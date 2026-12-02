@@ -1,6 +1,9 @@
 import {
   isComposedVideoContentCurrent,
   isComposedVideoVisuallyCurrent,
+  lastSuccessfulMatchesScene,
+  resolveLastSuccessfulAsset,
+  type SceneVideoState,
 } from "@/brain/content-studio";
 
 export type PreviewZoomMedia = {
@@ -11,6 +14,9 @@ export type PreviewZoomMedia = {
 export type ResolvedPreviewMedia = {
   stillUrl: string | null;
   veoUrl: string | null;
+  /** Last-good clip exists but still/prompt no longer match. */
+  veoIsPrevious: boolean;
+  veoIsCurrent: boolean;
   voiceUrl: string | null;
   voiceDurationSeconds: number | undefined;
   composedUrl: string | null;
@@ -27,10 +33,23 @@ export type ResolvedPreviewMedia = {
 };
 
 type SceneLike = {
-  render?: { assetUrl?: string | null } | null;
+  render?: { assetUrl?: string | null; assetRef?: string | null } | null;
+  motionPrompt?: string | null;
   video?: {
     assetUrl?: string | null;
     durationSeconds?: number | null;
+    status?: string | null;
+    lastSuccessfulAsset?: {
+      assetUrl?: string | null;
+      assetRef?: string | null;
+      sourceImageUrl?: string | null;
+      sourceImageRef?: string | null;
+      motionPromptUsed?: string | null;
+    } | null;
+    sourceImageUrl?: string | null;
+    sourceImageRef?: string | null;
+    promptUsed?: string | null;
+    sourceRevision?: string | null;
   } | null;
   voice?: {
     assetUrl?: string | null;
@@ -44,12 +63,22 @@ type SceneLike = {
     ostAnimationPreset?: string | null;
     onScreenTextUsed?: string | null;
     voiceScriptUsed?: string | null;
+    ostAppearAfterUsed?: number | null;
+    ostHideAtUsed?: number | null;
+    ostTitleColorUsed?: string | null;
+    ostTitleColorHexUsed?: string | null;
+    ostHeadlinesUsed?: string | null;
   } | null;
 } | null | undefined;
 
 export type PreviewMediaTarget = {
   onScreenText?: string;
   narration?: string;
+  ostAppearAfterSeconds?: number | null;
+  ostHideAtSeconds?: number | null;
+  ostTitleColor?: string | null;
+  ostTitleColorHex?: string | null;
+  ostHeadlines?: import("@/brain/content-studio").OstHeadline[] | null;
 };
 
 /** Media priority: current composed → Veo → still. Stale composed is never final. */
@@ -58,7 +87,15 @@ export function resolvePreviewMedia(
   target?: PreviewMediaTarget
 ): ResolvedPreviewMedia {
   const stillUrl = scene?.render?.assetUrl?.trim() || null;
-  const veoUrl = scene?.video?.assetUrl?.trim() || null;
+  const last = resolveLastSuccessfulAsset(
+    scene?.video as SceneVideoState | undefined
+  );
+  const veoUrl = last?.assetUrl?.trim() || null;
+  const veoIsCurrent = lastSuccessfulMatchesScene(last, {
+    motionPrompt: scene?.motionPrompt ?? "",
+    render: scene?.render ?? undefined,
+  });
+  const veoIsPrevious = Boolean(veoUrl) && !veoIsCurrent;
   const voiceUrl = scene?.voice?.assetUrl?.trim() || null;
   const voiceDurationSeconds = scene?.voice?.durationSeconds ?? undefined;
   const composed = scene?.composedVideo ?? undefined;
@@ -70,6 +107,11 @@ export function resolvePreviewMedia(
     composed,
     onScreenText: target?.onScreenText,
     narration: target?.narration,
+    ostAppearAfterSeconds: target?.ostAppearAfterSeconds,
+    ostHideAtSeconds: target?.ostHideAtSeconds,
+    ostTitleColor: target?.ostTitleColor,
+    ostTitleColorHex: target?.ostTitleColorHex,
+    ostHeadlines: target?.ostHeadlines,
   });
   const layoutCurrent =
     Boolean(composedUrl) && isComposedVideoVisuallyCurrent(composed);
@@ -82,6 +124,8 @@ export function resolvePreviewMedia(
   return {
     stillUrl,
     veoUrl,
+    veoIsPrevious,
+    veoIsCurrent,
     voiceUrl,
     voiceDurationSeconds:
       voiceDurationSeconds != null && voiceDurationSeconds > 0

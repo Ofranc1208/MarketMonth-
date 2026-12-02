@@ -112,6 +112,8 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(shell, /studio-strategy-overlay/);
     assert.match(shell, /studio-copy-chatgpt-prompt/);
     assert.match(shell, /studio-regenerate/);
+    assert.match(shell, /studio-start-new-project/);
+    assert.match(shell, /Open blank Studio/);
     assert.match(shell, /studio-export-controls|studio-export-disabled|Assemble Final Short/);
     assert.match(shell, /data-studio-shell/);
     assert.match(shell, /AtomReviewPanel/);
@@ -336,10 +338,23 @@ describe("Content Studio atomId-only entry", () => {
       ),
       "utf8"
     );
+    const studio = readFileSync(
+      path.join(root, "src/components/dashboard/content/content-studio.tsx"),
+      "utf8"
+    );
+    const accordion = readFileSync(
+      path.join(
+        root,
+        "src/components/dashboard/content/studio/prompt-rail/prompt-field-accordion.tsx"
+      ),
+      "utf8"
+    );
 
     assert.match(api, /resetSceneId/);
     assert.match(hook, /setSceneEditField/);
     assert.match(helpers, /buildScenePatches/);
+    assert.match(helpers, /ostAppearAfterSeconds/);
+    assert.match(helpers, /ostHideAtSeconds/);
     assert.match(rail, /SceneEditor/);
     assert.match(sceneEditor, /studio-scene-editor/);
     assert.match(sceneEditor, /studio-reset-scene/);
@@ -347,7 +362,28 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(sceneEditor, /visualPrompt/);
     assert.match(sceneEditor, /narration/);
     assert.match(sceneEditor, /onScreenText/);
+    assert.match(sceneEditor, /ostAppearAfterSeconds/);
+    assert.match(sceneEditor, /ostHideAtSeconds/);
     assert.match(storyboard, /onScreenText/);
+    assert.match(accordion, /studio-ost-appear-after/);
+    assert.match(accordion, /studio-ost-hide-at/);
+    assert.match(accordion, /studio-ost-title-color/);
+    assert.match(accordion, /studio-ost-title-color-\$\{preset\.id\}/);
+    assert.match(accordion, /studio-ost-title-color-custom/);
+    assert.match(accordion, /studio-ost-title-color-hex/);
+    assert.match(accordion, /Appear after/);
+    assert.match(accordion, /Hide at/);
+    assert.match(accordion, /Title color/);
+    assert.match(accordion, /Headline 1/);
+    assert.match(accordion, /holds the titles/);
+    assert.match(accordion, /Headline 2/);
+    assert.match(accordion, /studio-ost-look-\$\{id\}/);
+    assert.match(accordion, /OST_HEADLINE_LOOK_IDS/);
+    assert.match(studio, /setSceneEditField\("ostAppearAfterSeconds"/);
+    assert.match(studio, /setSceneEditField\("ostHideAtSeconds"/);
+    assert.match(studio, /setSceneEditField\("ostTitleColor"/);
+    assert.match(studio, /setSceneEditField\("ostTitleColorHex"/);
+    assert.match(studio, /setSceneEditField\("ostHeadlines"/);
   });
 
   it("Phase 3C: Manual mode is a one-scene workspace with paste-prompt ingest", () => {
@@ -443,6 +479,9 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(sceneAssetPanel, /studio-generate-image-shell/);
     assert.match(sceneAssetPanel, /Generate Image/);
     assert.match(sceneAssetPanel, /Regenerate Image/);
+    assert.match(sceneAssetPanel, /studio-import-still/);
+    assert.match(sceneAssetPanel, /Upload image or clip/);
+    assert.match(sceneAssetPanel, /onImportSceneStill/);
     // Motion Prompt lives in the scene prompt accordion (not asset panel).
     assert.match(
       sceneAssetPanel,
@@ -557,6 +596,7 @@ describe("Content Studio atomId-only entry", () => {
 
     assert.match(hook, /applySceneCount/);
     assert.match(hook, /addScene/);
+    assert.match(hook, /insertAfterSceneId/);
     assert.match(hook, /removeSelectedScene/);
     assert.match(hook, /clearSelectedScene/);
     assert.match(hook, /globalVisualStyle/);
@@ -576,6 +616,7 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(patch, /applyShortSceneStructureAction/);
     assert.match(sceneStructure, /increaseShortSceneCount/);
     assert.match(sceneStructure, /setCount/);
+    assert.match(sceneStructure, /insertShortSceneAfter/);
 
     assert.match(rail, /GlobalVisualStyleField/);
     assert.match(globalStyle, /studio-global-visual-style-input/);
@@ -880,6 +921,53 @@ describe("Content Studio atomId-only entry", () => {
     assert.match(css, /flex: 0 0 auto/);
   });
 
+  it("locks studio in AppShell and contains stage/storyboard min-content", () => {
+    const appShell = readFileSync(
+      path.join(root, "src/components/layout/app-shell.tsx"),
+      "utf8"
+    );
+    const shellCss = readFileSync(
+      path.join(root, "src/styles/content-studio/shell.css"),
+      "utf8"
+    );
+    const storyboardCss = readFileSync(
+      path.join(root, "src/styles/content-studio/storyboard.css"),
+      "utf8"
+    );
+    const globals = readFileSync(path.join(root, "src/app/globals.css"), "utf8");
+
+    assert.match(appShell, /has-\[\[data-studio-shell\]\]:overflow-hidden/);
+    assert.doesNotMatch(
+      appShell,
+      /lg:has-\[\[data-studio-shell\]\]:overflow-hidden/
+    );
+    assert.match(appShell, /has-\[\[data-studio-shell\]\]:max-w-none/);
+    assert.doesNotMatch(
+      appShell,
+      /lg:has-\[\[data-studio-shell\]\]:max-w-none/
+    );
+    assert.match(appShell, /max-h-dvh/);
+    assert.match(appShell, /app-shell-lock/);
+    assert.match(appShell, /flex-1 flex-col/);
+    assert.match(globals, /html\.app-shell-lock/);
+    assert.match(shellCss, /flex:\s*1 1 0/);
+
+    assert.match(shellCss, /grid-template-rows:\s*minmax\(0,\s*1fr\)/);
+    assert.match(
+      shellCss,
+      /\.studio-workspace__stage\s*\{[^}]*min-width:\s*0/
+    );
+    assert.match(storyboardCss, /\.studio-storyboard\s*\{[^}]*min-width:\s*0/);
+    assert.match(
+      storyboardCss,
+      /\.studio-storyboard__track\s*\{[^}]*min-width:\s*0/
+    );
+
+    assert.match(globals, /--studio-gap:/);
+    assert.doesNotMatch(globals, /\[data-studio-shell\]\s*\{/);
+    assert.doesNotMatch(globals, /\.studio-workspace\s*\{/);
+  });
+
   it("Phase 3C: UI does not import OpenAI client or renderer", () => {
     const uiRoot = path.join(root, "src/components/dashboard/content");
     function walk(dir: string, out: string[] = []): string[] {
@@ -937,11 +1025,15 @@ describe("Content Studio atomId-only entry", () => {
 
     assert.match(hook, /validateImageRender/);
     assert.match(hook, /generateCompleteScene/);
+    assert.match(hook, /importSceneStill/);
     assert.match(api, /render-scene-image/);
+    assert.match(api, /import-scene-still/);
     assert.match(api, /renderSavedSceneImageRequest/);
+    assert.match(api, /importSavedSceneStillRequest/);
     assert.match(sceneEditor, /SceneAssetPanel/);
     assert.match(sceneAssetPanel, /Generate Image/);
     assert.match(sceneAssetPanel, /Regenerate Image/);
+    assert.match(sceneAssetPanel, /Upload image or clip/);
     assert.match(sceneAssetPanel, /Generate Complete Scene/);
     assert.match(sceneAssetPanel, /studio-generate-complete-scene/);
     assert.match(sceneAssetPanel, /studio-full-generate-stepper/);

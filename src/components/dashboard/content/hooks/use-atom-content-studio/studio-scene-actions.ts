@@ -74,6 +74,7 @@ export async function applySceneCountAction(
 export async function addSceneAction(deps: SceneActionDeps): Promise<void> {
   const {
     atomState,
+    selectedSceneId,
     applyReadyBundle,
     setSaveLabel,
     setPromptModeState,
@@ -83,7 +84,9 @@ export async function addSceneAction(deps: SceneActionDeps): Promise<void> {
   try {
     const result = await patchShortDurableEdits({
       atomId: atomState.atom.atom_id,
-      sceneStructure: { addScene: true },
+      sceneStructure: selectedSceneId
+        ? { insertAfterSceneId: selectedSceneId }
+        : { addScene: true },
     });
     if (!result.ok) {
       setSaveLabel(result.error);

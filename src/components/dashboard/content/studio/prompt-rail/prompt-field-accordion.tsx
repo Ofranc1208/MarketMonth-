@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronDown,
@@ -13,11 +13,29 @@ import {
 } from "lucide-react";
 
 import {
+  applyOstHeadlineLook,
+  deriveOnScreenTextFromHeadlines,
+  OST_HEADLINE_LOOK_IDS,
+  OST_HEADLINE_LOOKS,
+  OST_HEADLINE_TEXT_MAX_H1,
+  OST_HEADLINE_TEXT_MAX_H2,
+  OST_TITLE_COLOR_PRESETS,
   SCENE_MOTION_PROMPT_MAX_CHARS,
   SCENE_NARRATION_MAX_CHARS,
   SCENE_ON_SCREEN_TEXT_MAX_CHARS,
   SCENE_VISUAL_PROMPT_MAX_CHARS,
   SCENE_VOICE_DIRECTION_MAX_CHARS,
+  normalizeOstTitleColorHex,
+  ostHeadlinesEq,
+  padOstHeadlines,
+  resolveOstHeadlineSize,
+  resolveOstHeadlineWeight,
+  resolveOstTitleColorHex,
+  type OstHeadline,
+  type OstHeadlineLookId,
+  type OstHeadlinePair,
+  type OstHeadlineSize,
+  type OstTitleColorPreset,
 } from "@/brain/content-studio";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +56,18 @@ type PromptFieldAccordionProps = {
   onSceneNarrationChange: (v: string) => void;
   onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
+  onSceneOstAppearAfterChange: (v: number | null) => void;
+  onSceneOstHideAtChange: (v: number | null) => void;
+  onSceneOstTitleColorChange: (v: OstTitleColorPreset) => void;
+  onSceneOstTitleColorHexChange: (v: string | null) => void;
+  onSceneOstHeadlinesChange: (v: OstHeadlinePair) => void;
   onSceneMotionPromptChange: (v: string) => void;
   /** Baseline values for dirty indicator (optional). */
   savedSnapshot?: SceneEditFields | null;
+  /** Path B — uploaded still is the plate; Visual Prompt is optional. */
+  importedStill?: boolean;
+  /** Measured voice length — cue max. Falls back to scene duration. */
+  voiceDurationSeconds?: number;
 };
 
 function excerpt(value: string, max = 42): string {
@@ -51,6 +78,335 @@ function excerpt(value: string, max = 42): string {
 
 function formatCount(n: number): string {
   return n.toLocaleString();
+}
+
+function parseOstCueSeconds(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return n;
+}
+
+function OstCueInputs({
+  appearAfter,
+  hideAt,
+  voiceDurationSeconds,
+  readOnly,
+  onAppearAfterChange,
+  onHideAtChange,
+  testIdSuffix = "",
+}: {
+  appearAfter: number | null;
+  hideAt: number | null;
+  voiceDurationSeconds?: number;
+  readOnly: boolean;
+  onAppearAfterChange: (v: number | null) => void;
+  onHideAtChange: (v: number | null) => void;
+  testIdSuffix?: string;
+}) {
+  const max =
+    voiceDurationSeconds != null && voiceDurationSeconds > 0
+      ? voiceDurationSeconds
+      : undefined;
+
+  return (
+    <div
+      className="grid grid-cols-2 gap-2 pt-1"
+      data-testid={`studio-ost-cues${testIdSuffix}`}
+    >
+      <label className="space-y-0.5">
+        <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+          Appear after
+        </span>
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={max}
+          step={0.1}
+          value={appearAfter ?? ""}
+          placeholder="0"
+          disabled={readOnly}
+          onChange={(e) =>
+            onAppearAfterChange(parseOstCueSeconds(e.target.value))
+          }
+          data-testid={`studio-ost-appear-after${testIdSuffix}`}
+          className="w-full rounded-lg border border-border bg-background px-2 py-1 text-xs tabular-nums disabled:opacity-70"
+        />
+      </label>
+      <label className="space-y-0.5">
+        <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+          Hide at
+        </span>
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={max}
+          step={0.1}
+          value={hideAt ?? ""}
+          placeholder="end"
+          disabled={readOnly}
+          onChange={(e) => onHideAtChange(parseOstCueSeconds(e.target.value))}
+          data-testid={`studio-ost-hide-at${testIdSuffix}`}
+          className="w-full rounded-lg border border-border bg-background px-2 py-1 text-xs tabular-nums disabled:opacity-70"
+        />
+      </label>
+      <p className="col-span-2 text-[10px] leading-snug text-text-muted">
+        Clock from scene start — not “stay this many seconds.” Appear 1 and Hide
+        5 means on from 1s to 5s (clamped to the clip). 0 is immediate. Typing
+        holds the titles; Play from start runs this clock.
+      </p>
+    </div>
+  );
+}
+
+function OstColorPresets({
+  value,
+  customHex,
+  readOnly,
+  onChange,
+  onHexChange,
+  testIdSuffix = "",
+}: {
+  value: OstTitleColorPreset;
+  customHex: string | null;
+  readOnly: boolean;
+  onChange: (v: OstTitleColorPreset) => void;
+  onHexChange: (v: string | null) => void;
+  testIdSuffix?: string;
+}) {
+  const resolved = resolveOstTitleColorHex(value, customHex);
+  const customActive = normalizeOstTitleColorHex(customHex) != null;
+  const [hexDraft, setHexDraft] = useState(customHex ?? "");
+
+  useEffect(() => {
+    setHexDraft(customHex ?? "");
+  }, [customHex]);
+
+  return (
+    <div className="space-y-1.5 pt-1" data-testid={`studio-ost-title-color${testIdSuffix}`}>
+      <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+        Title color
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          Object.values(OST_TITLE_COLOR_PRESETS) as {
+            id: OstTitleColorPreset;
+            label: string;
+            hex: string;
+          }[]
+        ).map((preset) => {
+          const selected = !customActive && value === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              disabled={readOnly}
+              onClick={() => {
+                onChange(preset.id);
+              }}
+              data-testid={`studio-ost-title-color-${preset.id}${testIdSuffix}`}
+              data-selected={selected ? "true" : "false"}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] disabled:opacity-70",
+                selected
+                  ? "border-ring bg-background"
+                  : "border-border/60 bg-card/40"
+              )}
+            >
+              <span
+                className="h-3.5 w-3.5 rounded-full border border-border/80"
+                style={{ backgroundColor: preset.hex }}
+                aria-hidden
+              />
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <label className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+          Custom
+          <input
+            type="color"
+            value={resolved}
+            disabled={readOnly}
+            onChange={(e) => {
+              const hex = e.target.value.toUpperCase();
+              setHexDraft(hex);
+              onHexChange(hex);
+            }}
+            data-testid={`studio-ost-title-color-custom${testIdSuffix}`}
+            className="h-6 w-7 cursor-pointer rounded border border-border bg-background p-0 disabled:opacity-70"
+          />
+        </label>
+        <input
+          type="text"
+          value={hexDraft}
+          placeholder="#RRGGBB"
+          spellCheck={false}
+          disabled={readOnly}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setHexDraft(raw);
+            const trimmed = raw.trim();
+            if (trimmed === "") {
+              onHexChange(null);
+              return;
+            }
+            const withHash = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+            const normalized = normalizeOstTitleColorHex(withHash);
+            if (normalized) onHexChange(normalized);
+          }}
+          data-testid={`studio-ost-title-color-hex${testIdSuffix}`}
+          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2 py-1 font-mono text-[11px] uppercase tabular-nums disabled:opacity-70"
+        />
+      </div>
+    </div>
+  );
+}
+
+function OstLookChips({
+  pair,
+  readOnly,
+  onChange,
+}: {
+  pair: OstHeadlinePair;
+  readOnly: boolean;
+  onChange: (next: OstHeadlinePair) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-0.5" data-testid="studio-ost-looks">
+      {OST_HEADLINE_LOOK_IDS.map((id: OstHeadlineLookId) => (
+        <button
+          key={id}
+          type="button"
+          disabled={readOnly}
+          onClick={() => onChange(applyOstHeadlineLook(id, pair))}
+          data-testid={`studio-ost-look-${id}`}
+          className="rounded-lg border border-border/60 bg-card/40 px-1.5 py-1 text-[10px] disabled:opacity-70"
+        >
+          {OST_HEADLINE_LOOKS[id].label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function OstHeadlineEditor({
+  index,
+  headline,
+  pair,
+  readOnly,
+  voiceDurationSeconds,
+  onChange,
+}: {
+  index: 0 | 1;
+  headline: OstHeadline;
+  pair: OstHeadlinePair;
+  readOnly: boolean;
+  voiceDurationSeconds?: number;
+  onChange: (next: OstHeadlinePair) => void;
+}) {
+  const suffix = index === 0 ? "-h1" : "-h2";
+  const max =
+    index === 0 ? OST_HEADLINE_TEXT_MAX_H1 : OST_HEADLINE_TEXT_MAX_H2;
+  const size = resolveOstHeadlineSize(headline.size);
+  const weight = resolveOstHeadlineWeight(headline.weight);
+  const pairRef = useRef(pair);
+  pairRef.current = pair;
+
+  function patch(partial: Partial<OstHeadline>) {
+    const current = pairRef.current;
+    const next: OstHeadlinePair =
+      index === 0
+        ? [{ ...current[0], ...partial }, current[1]]
+        : [current[0], { ...current[1], ...partial }];
+    pairRef.current = next;
+    onChange(next);
+  }
+
+  return (
+    <div className="space-y-1.5 border-t border-border/40 pt-2" data-testid={`studio-ost-headline-${index + 1}`}>
+      <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+        {index === 0 ? "Headline 1" : "Headline 2"}
+      </span>
+      <textarea
+        className="min-h-[3.5rem] w-full resize-y rounded-lg border border-border bg-background px-2 py-1.5 text-xs leading-relaxed disabled:opacity-70"
+        value={headline.text}
+        rows={3}
+        readOnly={readOnly}
+        disabled={readOnly}
+        maxLength={max}
+        onChange={(e) => patch({ text: e.target.value.slice(0, max) })}
+        data-testid={`studio-ost-headline-${index + 1}-field`}
+        style={{ whiteSpace: "pre-wrap" }}
+      />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+          Weight
+        </span>
+        {(["regular", "bold"] as const).map((w) => (
+          <button
+            key={w}
+            type="button"
+            disabled={readOnly}
+            onClick={() => patch({ weight: w })}
+            data-testid={`studio-ost-weight-${w}${suffix}`}
+            data-selected={weight === w ? "true" : "false"}
+            className={cn(
+              "rounded-lg border px-1.5 py-0.5 text-[10px] disabled:opacity-70",
+              weight === w
+                ? "border-ring bg-background"
+                : "border-border/60 bg-card/40"
+            )}
+          >
+            {w === "bold" ? "Bold" : "Regular"}
+          </button>
+        ))}
+        <span className="ml-1 text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted">
+          Size
+        </span>
+        {(["s", "m", "l"] as OstHeadlineSize[]).map((s) => (
+          <button
+            key={s}
+            type="button"
+            disabled={readOnly}
+            onClick={() => patch({ size: s })}
+            data-testid={`studio-ost-size-${s}${suffix}`}
+            data-selected={size === s ? "true" : "false"}
+            className={cn(
+              "rounded-lg border px-1.5 py-0.5 text-[10px] uppercase disabled:opacity-70",
+              size === s
+                ? "border-ring bg-background"
+                : "border-border/60 bg-card/40"
+            )}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      <OstCueInputs
+        appearAfter={headline.appearAfterSeconds ?? null}
+        hideAt={headline.hideAtSeconds ?? null}
+        voiceDurationSeconds={voiceDurationSeconds}
+        readOnly={readOnly}
+        testIdSuffix={suffix}
+        onAppearAfterChange={(v) => patch({ appearAfterSeconds: v })}
+        onHideAtChange={(v) => patch({ hideAtSeconds: v })}
+      />
+      <OstColorPresets
+        value={headline.color ?? "sage"}
+        customHex={headline.colorHex ?? null}
+        readOnly={readOnly}
+        testIdSuffix={suffix}
+        onChange={(color) => patch({ color, colorHex: null })}
+        onHexChange={(colorHex) => patch({ colorHex })}
+      />
+    </div>
+  );
 }
 
 type RowProps = {
@@ -67,6 +423,9 @@ type RowProps = {
   onExpand: () => void;
   copyTestId: string;
   preserveWhitespace?: boolean;
+  emptyExcerpt?: string;
+  afterField?: ReactNode;
+  hideField?: boolean;
 };
 
 function AccordionRow({
@@ -83,6 +442,9 @@ function AccordionRow({
   onExpand,
   copyTestId,
   preserveWhitespace,
+  emptyExcerpt,
+  afterField,
+  hideField,
 }: RowProps) {
   const [copied, setCopied] = useState(false);
 
@@ -128,7 +490,7 @@ function AccordionRow({
           </span>
           {!open ? (
             <span className="block truncate text-[10px] text-text-muted">
-              {excerpt(value)}
+              {value.trim() ? excerpt(value) : (emptyExcerpt ?? excerpt(value))}
             </span>
           ) : null}
         </span>
@@ -165,6 +527,7 @@ function AccordionRow({
       </button>
       {open ? (
         <div className="space-y-1.5 border-t border-border/50 px-2.5 py-2">
+          {hideField ? null : (
           <textarea
             className="min-h-[5.5rem] w-full resize-y rounded-lg border border-border bg-background px-2 py-1.5 text-xs leading-relaxed disabled:opacity-70"
             value={value}
@@ -178,6 +541,7 @@ function AccordionRow({
               preserveWhitespace ? { whiteSpace: "pre-wrap" } : undefined
             }
           />
+          )}
           <button
             type="button"
             className="inline-flex items-center gap-1 text-[10px] text-text-muted underline-offset-2 hover:underline"
@@ -187,6 +551,7 @@ function AccordionRow({
             <Expand className="h-3 w-3" aria-hidden />
             Expand
           </button>
+          {afterField}
         </div>
       ) : null}
     </div>
@@ -200,8 +565,15 @@ export function PromptFieldAccordion({
   onSceneNarrationChange,
   onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
+  onSceneOstAppearAfterChange: _onSceneOstAppearAfterChange,
+  onSceneOstHideAtChange: _onSceneOstHideAtChange,
+  onSceneOstTitleColorChange: _onSceneOstTitleColorChange,
+  onSceneOstTitleColorHexChange: _onSceneOstTitleColorHexChange,
+  onSceneOstHeadlinesChange,
   onSceneMotionPromptChange,
   savedSnapshot = null,
+  importedStill = false,
+  voiceDurationSeconds,
 }: PromptFieldAccordionProps) {
   const [openId, setOpenId] = useState<PromptSectionId | null>("visualPrompt");
   const [sheetId, setSheetId] = useState<PromptSectionId | null>(null);
@@ -214,6 +586,17 @@ export function PromptFieldAccordion({
 
   function isDirty(id: PromptSectionId): boolean {
     if (!savedSnapshot) return false;
+    if (id === "onScreenText") {
+      return (
+        sceneEdits.onScreenText !== savedSnapshot.onScreenText ||
+        sceneEdits.ostAppearAfterSeconds !==
+          savedSnapshot.ostAppearAfterSeconds ||
+        sceneEdits.ostHideAtSeconds !== savedSnapshot.ostHideAtSeconds ||
+        sceneEdits.ostTitleColor !== savedSnapshot.ostTitleColor ||
+        sceneEdits.ostTitleColorHex !== savedSnapshot.ostTitleColorHex ||
+        !ostHeadlinesEq(sceneEdits.ostHeadlines, savedSnapshot.ostHeadlines)
+      );
+    }
     return sceneEdits[id] !== savedSnapshot[id];
   }
 
@@ -280,6 +663,11 @@ export function PromptFieldAccordion({
         onChange={onSceneVisualPromptChange}
         onExpand={() => setSheetId("visualPrompt")}
         copyTestId="studio-copy-scene-visual"
+        emptyExcerpt={
+          importedStill
+            ? "Optional — you uploaded the still"
+            : "Required to generate an image"
+        }
       />
       <AccordionRow
         id="narration"
@@ -315,7 +703,10 @@ export function PromptFieldAccordion({
         onToggle={() => toggle("onScreenText")}
         icon={<Type className="h-3 w-3" aria-hidden />}
         label="On-Screen Text"
-        value={sceneEdits.onScreenText}
+        value={
+          deriveOnScreenTextFromHeadlines(sceneEdits.ostHeadlines) ||
+          sceneEdits.onScreenText
+        }
         maxChars={SCENE_ON_SCREEN_TEXT_MAX_CHARS}
         dirty={isDirty("onScreenText")}
         readOnly={fieldsReadOnly}
@@ -323,6 +714,47 @@ export function PromptFieldAccordion({
         onExpand={() => setSheetId("onScreenText")}
         copyTestId="studio-copy-scene-onscreen"
         preserveWhitespace
+        hideField
+        afterField={
+          <>
+            <OstLookChips
+              pair={padOstHeadlines(sceneEdits.ostHeadlines)}
+              readOnly={fieldsReadOnly}
+              onChange={(next) => {
+                onSceneOstHeadlinesChange(next);
+                onSceneOnScreenTextChange(
+                  deriveOnScreenTextFromHeadlines(next)
+                );
+              }}
+            />
+            <OstHeadlineEditor
+              index={0}
+              headline={padOstHeadlines(sceneEdits.ostHeadlines)[0]}
+              pair={padOstHeadlines(sceneEdits.ostHeadlines)}
+              readOnly={fieldsReadOnly}
+              voiceDurationSeconds={voiceDurationSeconds}
+              onChange={(next) => {
+                onSceneOstHeadlinesChange(next);
+                onSceneOnScreenTextChange(
+                  deriveOnScreenTextFromHeadlines(next)
+                );
+              }}
+            />
+            <OstHeadlineEditor
+              index={1}
+              headline={padOstHeadlines(sceneEdits.ostHeadlines)[1]}
+              pair={padOstHeadlines(sceneEdits.ostHeadlines)}
+              readOnly={fieldsReadOnly}
+              voiceDurationSeconds={voiceDurationSeconds}
+              onChange={(next) => {
+                onSceneOstHeadlinesChange(next);
+                onSceneOnScreenTextChange(
+                  deriveOnScreenTextFromHeadlines(next)
+                );
+              }}
+            />
+          </>
+        }
       />
       {showMotion ? (
         <AccordionRow

@@ -4,6 +4,7 @@ import type {
   StoredVideoAsset,
   VideoProviderConfig,
 } from "@/brain/render";
+import type { VideoEngine } from "@/brain/render/video-engines";
 
 import type { SceneVideoState } from "../scene-video-state";
 
@@ -12,6 +13,8 @@ export type RenderSavedSceneVideoInput = {
   sceneId: string;
   companyIdHint?: string;
   formatId?: string;
+  /** Per-click engine override. Absent → MM_VIDEO_PROVIDER. */
+  videoProvider?: string;
 };
 
 /** Test injection — production callers omit this. */
@@ -37,6 +40,8 @@ export type RenderSavedSceneVideoDeps = {
     bytes: Buffer;
     mimeType: string;
   }>;
+  /** Test injection — bypasses the registry. */
+  engine?: VideoEngine;
 };
 
 export type RenderSavedSceneVideoResult =

@@ -160,6 +160,44 @@ export function addShortScene(
 }
 
 /**
+ * Insert one empty scene after `afterSceneId` (visual order). Existing ids stay.
+ */
+export function insertShortSceneAfter(
+  pkg: YouTubeShortFormatPackage,
+  afterSceneId: string
+):
+  | { ok: true; package: YouTubeShortFormatPackage; addedSceneId: string }
+  | { ok: false; error: string } {
+  if (pkg.scenes.length >= YOUTUBE_SHORT_SCENE_COUNT_MAX) {
+    return {
+      ok: false,
+      error: `Cannot exceed ${YOUTUBE_SHORT_SCENE_COUNT_MAX} scenes`,
+    };
+  }
+  const ordered = [...pkg.scenes].sort((a, b) => a.order - b.order);
+  const index = ordered.findIndex((s) => s.id === afterSceneId);
+  if (index < 0) {
+    return { ok: false, error: `Unknown scene id: ${afterSceneId}` };
+  }
+  const blank = createEmptySceneCard(index + 1);
+  const scenes = [
+    ...ordered.slice(0, index + 1),
+    blank,
+    ...ordered.slice(index + 1),
+  ];
+  const baseline = ensureBaseline(pkg);
+  baseline.scenes[blank.id] = emptyBaseline();
+  return {
+    ok: true,
+    package: {
+      ...withUpdatedDuration(pkg, renumberScenes(scenes)),
+      generatedBaseline: baseline,
+    },
+    addedSceneId: blank.id,
+  };
+}
+
+/**
  * Replace one scene with a blank shell at the same index (new id, no assets).
  * Scene count is unchanged — use for "redo this slot". Works at MIN.
  */
@@ -285,6 +323,15 @@ export function applyShortSceneStructureAction(
   }
   if (action.addScene) {
     const result = addShortScene(pkg);
+    if (!result.ok) return result;
+    return {
+      ok: true,
+      package: result.package,
+      selectedSceneIdHint: result.addedSceneId,
+    };
+  }
+  if (action.insertAfterSceneId) {
+    const result = insertShortSceneAfter(pkg, action.insertAfterSceneId);
     if (!result.ok) return result;
     return {
       ok: true,

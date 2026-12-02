@@ -71,6 +71,8 @@ export function useSaveResetActions({
       edits.primaryCharacter,
       activePackage
     );
+    const savedNarrator = activePackage.durableEdits?.narratorVoice ?? "";
+    const narratorChanged = edits.narratorVoice.trim() !== savedNarrator;
     const hasScenes = Object.keys(scenePatches).length > 0;
     const selectedLocal = activePackage.scenes[0]
       ? sceneEditsById[activePackage.scenes[0].id]
@@ -107,7 +109,7 @@ export function useSaveResetActions({
       }
     );
     // #endregion
-    if (!hasScenes && !styleChanged && !characterDirty) {
+    if (!hasScenes && !styleChanged && !characterDirty && !narratorChanged) {
       setSaveLabel("Save draft");
       return;
     }
@@ -168,6 +170,9 @@ export function useSaveResetActions({
             ? { globalVisualStyle: edits.globalVisualStyle }
             : {}),
           ...(primaryCharacter ? { primaryCharacter } : {}),
+          ...(narratorChanged
+            ? { narratorVoice: edits.narratorVoice.trim() }
+            : {}),
         },
         ...(typeof activePackage.studioGeneration === "number"
           ? { expectedStudioGeneration: activePackage.studioGeneration }
@@ -211,6 +216,7 @@ export function useSaveResetActions({
     applyReadyBundle,
     atomState,
     edits.globalVisualStyle,
+    edits.narratorVoice,
     edits.primaryCharacter,
     formatId,
     promptMode,

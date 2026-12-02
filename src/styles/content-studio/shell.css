@@ -2,6 +2,7 @@
 
 [data-studio-shell] {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--studio-gap);
   /* Fill AppShell main — do not recalc 100dvh (chrome already subtracted). */
@@ -117,6 +118,7 @@
 .studio-workspace {
   display: grid;
   grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--studio-gap);
   min-height: 0;
   flex: 1;
@@ -133,6 +135,7 @@
 
 .studio-workspace__stage {
   display: flex;
+  min-width: 0;
   min-height: 0;
   flex-direction: column;
   gap: var(--studio-gap);

@@ -17,7 +17,7 @@ import { requireProductionAuthContext } from "./auth-context";
  *   edits?,              // sparse merge into existing durableEdits
  *   resetToGenerated?,   // clear all package + scene overrides
  *   resetSceneId?,       // clear one scene's sparse override only
- *   sceneStructure?,     // setCount | addScene | removeSceneId | clearSceneId
+ *   sceneStructure?,     // setCount | addScene | insertAfterSceneId | removeSceneId | clearSceneId
  *   resetCleanSlate?,    // blank Manual testing slate
  * }
  */

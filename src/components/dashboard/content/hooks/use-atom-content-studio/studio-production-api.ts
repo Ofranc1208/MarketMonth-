@@ -1,11 +1,15 @@
 export type {
+  AcceptSceneMotionResult,
   AssembleFinalShortClientResult,
   ClearSceneVideoResult,
   ClearSceneVoiceResult,
   FetchAtomResult,
   FetchBundleResult,
   IngestScenePromptResult,
+  ImportSceneStillResult,
+  OpenScratchStudioClientResult,
   PatchBundleResult,
+  PollSceneVideoResult,
   RenderSceneComposedVideoResult,
   RenderSceneImageResult,
   RenderSceneVideoResult,
@@ -14,16 +18,22 @@ export type {
 } from "./studio-production-api/index";
 
 export {
+  acceptSavedSceneMotionRequest,
   assembleFinalShortRequest,
   clearSavedSceneVideoRequest,
   clearSavedSceneVoiceRequest,
   fetchContentAtom,
+  fetchDefaultVideoEngine,
   fetchExistingProductionBundle,
+  importSavedSceneStillRequest,
   ingestScenePromptRequest,
+  openScratchStudioRequest,
   patchShortDurableEdits,
+  pollSavedSceneVideoRequest,
   produceProductionBundle,
   renderSavedSceneComposedVideoRequest,
   renderSavedSceneImageRequest,
   renderSavedSceneVideoRequest,
   renderSavedSceneVoiceRequest,
+  stopGpuRequest,
 } from "./studio-production-api/index";

@@ -33,7 +33,7 @@
   font-weight: 750;
   line-height: var(--ost-title-line-height, 1.08);
   letter-spacing: -0.03em;
-  color: rgb(250 248 244 / 0.97);
+  color: var(--ost-title-color, #faf8f4);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
 }
 
@@ -53,6 +53,9 @@
 
 .studio-preview-onscreen-overlay__title-line {
   display: block;
+  font-size: calc(var(--ost-line-font-ratio, var(--ost-title-font-ratio, 0.068)) * 100cqh);
+  font-weight: var(--ost-line-weight, 750);
+  color: var(--ost-line-color, var(--ost-title-color, #faf8f4));
 }
 
 .studio-preview-onscreen-overlay__title-line--accent {

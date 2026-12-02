@@ -5,6 +5,7 @@ import type {
 import {
   OST_LAYOUT_VERSION,
   resolveOstAnimationPreset,
+  type OstHeadline,
 } from "@/brain/content-studio/on-screen-text-layout-metrics";
 import {
   composeSceneVideo,
@@ -18,7 +19,10 @@ import {
   renderStepLockKey,
   withRenderStepLock,
 } from "../render-step-lock";
-import type { SceneComposedVideoState } from "../scene-composed-video-state";
+import {
+  ostCuePersistFields,
+  type SceneComposedVideoState,
+} from "../scene-composed-video-state";
 import {
   currentComposeSourceRevision,
   verifySceneContentRevision,
@@ -62,6 +66,11 @@ async function failStaleCompose(args: {
   voiceUrl: string;
   scriptUsed: string;
   onScreenText: string;
+  ostAppearAfterSeconds: number | null;
+  ostHideAtSeconds: number | null;
+  ostTitleColor: string;
+  ostTitleColorHex: string | null;
+  ostHeadlines?: OstHeadline[] | null;
   attempt: number;
   requestedAt: string;
   priorComposed: SceneComposedVideoState | undefined;
@@ -79,6 +88,13 @@ async function failStaleCompose(args: {
       sourceVoiceUrl: args.voiceUrl,
       voiceScriptUsed: args.scriptUsed,
       onScreenTextUsed: args.onScreenText,
+      ...ostCuePersistFields({
+        ostAppearAfterSeconds: args.ostAppearAfterSeconds,
+        ostHideAtSeconds: args.ostHideAtSeconds,
+        ostTitleColor: args.ostTitleColor,
+        ostTitleColorHex: args.ostTitleColorHex,
+        ostHeadlines: args.ostHeadlines,
+      }),
       sourceRevision: args.sourceRevision,
       attempt: args.attempt,
       requestedAt: args.requestedAt,
@@ -135,6 +151,11 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
     voiceUrl,
     scriptUsed,
     onScreenText,
+    ostAppearAfterSeconds,
+    ostHideAtSeconds,
+    ostTitleColor,
+    ostTitleColorHex,
+    ostHeadlines,
     sourceRevision,
     composeRequest,
     attempt,
@@ -164,6 +185,13 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
     sourceVoiceUrl: voiceUrl,
     voiceScriptUsed: scriptUsed,
     onScreenTextUsed: onScreenText,
+    ...ostCuePersistFields({
+      ostAppearAfterSeconds,
+      ostHideAtSeconds,
+      ostTitleColor,
+      ostTitleColorHex,
+      ostHeadlines,
+    }),
     ostLayoutVersion: OST_LAYOUT_VERSION,
     ostAnimationPreset: resolveOstAnimationPreset(),
     sourceRevision,
@@ -226,6 +254,10 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
         voiceUrl,
         scriptUsed,
         onScreenText,
+        ostAppearAfterSeconds,
+        ostHideAtSeconds,
+        ostTitleColor,
+        ostTitleColorHex,
         attempt,
         requestedAt,
         priorComposed,
@@ -250,6 +282,13 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
         sourceVoiceUrl: voiceUrl,
         voiceScriptUsed: scriptUsed,
         onScreenTextUsed: onScreenText,
+        ...ostCuePersistFields({
+          ostAppearAfterSeconds,
+          ostHideAtSeconds,
+          ostTitleColor,
+          ostTitleColorHex,
+          ostHeadlines,
+        }),
         ostLayoutVersion: OST_LAYOUT_VERSION,
         ostAnimationPreset: resolveOstAnimationPreset(),
         sourceRevision,
@@ -314,6 +353,13 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       sourceVoiceUrl: voiceUrl,
       voiceScriptUsed: scriptUsed,
       onScreenTextUsed: onScreenText,
+      ...ostCuePersistFields({
+        ostAppearAfterSeconds,
+        ostHideAtSeconds,
+        ostTitleColor,
+        ostTitleColorHex,
+        ostHeadlines,
+      }),
       ostLayoutVersion: OST_LAYOUT_VERSION,
       ostAnimationPreset: resolveOstAnimationPreset(),
       sourceRevision,
@@ -383,6 +429,13 @@ async function renderYouTubeShortSavedSceneComposedVideoLocked(
       sourceVoiceUrl: voiceUrl,
       voiceScriptUsed: scriptUsed,
       onScreenTextUsed: onScreenText,
+      ...ostCuePersistFields({
+        ostAppearAfterSeconds,
+        ostHideAtSeconds,
+        ostTitleColor,
+        ostTitleColorHex,
+        ostHeadlines,
+      }),
       sourceRevision,
       attempt,
       requestedAt,

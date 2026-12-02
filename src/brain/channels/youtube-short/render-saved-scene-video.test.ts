@@ -12,12 +12,18 @@ import {
 import type { ContentProductionBundle } from "@/brain/content-studio/schemas/format-package";
 import { runCoreContentBrain } from "@/brain/pipeline";
 import { VEO_VIDEO_MODEL_DEFAULT } from "@/brain/render";
+import { VeoEmptyResultError } from "@/brain/render/adapters/veo-generate-response";
 import { createAtomRepository } from "@/brain/store";
 import { runtimeRoot } from "@/brain/store/paths";
 
+import { setVideoEngineForTests } from "@/brain/render/video-engines";
+import type { VideoEngine } from "@/brain/render/video-engines";
+
+import { stopRunpodGpuForAtom } from "./stop-runpod-gpu";
 import {
   clearYouTubeShortSavedSceneVideo,
   patchYouTubeShortDurableEdits,
+  pollYouTubeShortSavedSceneVideo,
   produceYouTubeShortFormatPackage,
   renderYouTubeShortSavedSceneVideo,
 } from "./youtube-short-service";
@@ -342,6 +348,63 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
     }
   });
 
+  it("refuses to generate over an operator-imported clip", async () => {
+    const seeded = await seed("Camera orbit around the product");
+    const { atomId, companyId, revision, sceneId } = seeded;
+    try {
+      const bundle = loadProductionBundle(atomId, revision);
+      assert.ok(bundle);
+      const short = bundle!.packages.find(
+        (p) => p.formatId === "youtube_short"
+      );
+      assert.ok(short && short.formatId === "youtube_short");
+      const withImport: ContentProductionBundle = {
+        ...bundle!,
+        packages: bundle!.packages.map((p) =>
+          p.formatId === "youtube_short"
+            ? {
+                ...short!,
+                scenes: short!.scenes.map((s) =>
+                  s.id === sceneId
+                    ? {
+                        ...s,
+                        video: {
+                          status: "succeeded" as const,
+                          provider: "operator_import",
+                          assetUrl: "http://localhost:3500/api/media/test/import.mp4",
+                        },
+                      }
+                    : s
+                ),
+              }
+            : p
+        ),
+      };
+      await saveProductionBundle(withImport);
+
+      let generateCalls = 0;
+      const outcome = await renderYouTubeShortSavedSceneVideo(
+        {
+          atomId,
+          sceneId,
+          companyIdHint: companyId,
+        },
+        {
+          generateVideo: async () => {
+            generateCalls += 1;
+            throw new Error("should not run");
+          },
+        }
+      );
+      assert.equal(outcome.ok, false);
+      if (outcome.ok) throw new Error("expected failure");
+      assert.equal(outcome.code, "short_video.imported_clip_current");
+      assert.equal(generateCalls, 0);
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
   it("rejects missing still without calling Veo", async () => {
     const seeded = await seed("Camera orbit around the product");
     const { atomId, companyId, revision, sceneId } = seeded;
@@ -596,6 +659,172 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
     }
   });
 
+  it("maps Veo RESOURCE_EXHAUSTED quota to 429 instead of 502", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Quota reject still"
+    );
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "veo";
+
+      const outcome = await renderYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          fetchStill: async () => ({
+            bytes: Buffer.from("still"),
+            mimeType: "image/png",
+          }),
+          generateVideo: async () => {
+            throw new Error(
+              '{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details.","status":"RESOURCE_EXHAUSTED"}}'
+            );
+          },
+        }
+      );
+      assert.equal(outcome.ok, false);
+      if (outcome.ok) throw new Error("expected quota failure");
+      assert.equal(outcome.status, 429);
+      assert.equal(outcome.code, "short_video.provider_quota_exceeded");
+      assert.equal(
+        outcome.error,
+        "Veo quota exceeded on GEMINI_API_KEY — check plan/billing"
+      );
+      assert.doesNotMatch(outcome.error, /RESOURCE_EXHAUSTED/);
+      assert.equal(outcome.video?.error?.code, "short_video.provider_quota_exceeded");
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("maps structured audio RAI to audio_processing_failed with its own retry counter", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Audio processing still"
+    );
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "veo";
+      const audioReason =
+        "We encountered an issue with the audio for your prompt, which means we could not create your video.";
+
+      const failAudio = () =>
+        renderYouTubeShortSavedSceneVideo(
+          { atomId, sceneId, companyIdHint: companyId },
+          {
+            fetchStill: async () => ({
+              bytes: Buffer.from("still"),
+              mimeType: "image/png",
+            }),
+            generateVideo: async () => {
+              throw new VeoEmptyResultError({
+                kind: "audio_processing_failed",
+                providerReason: audioReason,
+                raiMediaFilteredCount: 1,
+                raiMediaFilteredReasons: [audioReason],
+              });
+            },
+          }
+        );
+
+      const first = await failAudio();
+      assert.equal(first.ok, false);
+      if (first.ok) throw new Error("expected first audio fail");
+      assert.equal(first.status, 422);
+      assert.equal(first.code, "short_video.audio_processing_failed");
+      assert.match(first.error, /audio-processing/i);
+      assert.doesNotMatch(first.error, /blocked this still or prompt/i);
+      assert.equal(first.video?.error?.retryable, true);
+      assert.equal(first.video?.latestAttempt?.audioProcessingAttempts, 1);
+      assert.equal(first.video?.latestAttempt?.emptyGenerationAttempts, undefined);
+      assert.match(first.video?.error?.providerReason ?? "", /audio for your prompt/);
+
+      const second = await failAudio();
+      assert.equal(second.ok, false);
+      if (second.ok) throw new Error("expected second audio fail");
+      assert.equal(second.code, "short_video.audio_processing_failed");
+      assert.equal(second.video?.error?.retryable, false);
+      assert.equal(second.video?.latestAttempt?.audioProcessingAttempts, 2);
+      assert.equal(
+        second.video?.latestAttempt?.emptyGenerationAttempts,
+        undefined
+      );
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("keeps lastSuccessfulAsset after two consecutive Veo failures", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "Keep last good clip still"
+    );
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "veo";
+      const goodUrl = "http://localhost:3500/api/media/test/keep-good.mp4";
+
+      const generated = await renderYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          fetchStill: async () => ({
+            bytes: Buffer.from("still"),
+            mimeType: "image/png",
+          }),
+          generateVideo: async (input, cfg) => ({
+            status: "generated",
+            provider: "veo",
+            model: cfg.video_model,
+            asset_ref: "m",
+            prompt_used: input.prompt,
+            resolution: cfg.resolution,
+            aspectRatio: cfg.aspectRatio,
+            bytes: Buffer.from("mp4"),
+            mimeType: "video/mp4",
+            durationSeconds: 4,
+          }),
+          uploadSceneVideo: async () => ({
+            assetRef: "localmedia://keep-good",
+            assetUrl: goodUrl,
+            storageProvider: "local",
+            storageFileId: "keep-good",
+            mimeType: "video/mp4",
+            bytes: 3,
+          }),
+        }
+      );
+      assert.equal(generated.ok, true);
+
+      const failOnce = async () =>
+        renderYouTubeShortSavedSceneVideo(
+          { atomId, sceneId, companyIdHint: companyId },
+          {
+            fetchStill: async () => ({
+              bytes: Buffer.from("still"),
+              mimeType: "image/png",
+            }),
+            generateVideo: async () => {
+              throw new Error("Veo returned no generated video");
+            },
+          }
+        );
+
+      const firstFail = await failOnce();
+      assert.equal(firstFail.ok, false);
+      if (firstFail.ok) throw new Error("expected first fail");
+      assert.equal(firstFail.status, 422);
+      assert.equal(firstFail.video?.status, "failed");
+      assert.equal(firstFail.video?.assetUrl, undefined);
+      assert.equal(firstFail.video?.lastSuccessfulAsset?.assetUrl, goodUrl);
+      assert.equal(firstFail.video?.error?.retryable, true);
+
+      const secondFail = await failOnce();
+      assert.equal(secondFail.ok, false);
+      if (secondFail.ok) throw new Error("expected second fail");
+      assert.equal(secondFail.video?.lastSuccessfulAsset?.assetUrl, goodUrl);
+      assert.equal(secondFail.video?.error?.retryable, false);
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
   it("clear omits scene.video and best-effort deletes storage", async () => {
     const { atomId, companyId, revision, sceneId } = await seed(
       "Gentle rack focus"
@@ -662,6 +891,164 @@ describe("renderYouTubeShortSavedSceneVideo (Checkpoint D)", () => {
       assert.ok(scene?.render?.assetUrl);
       assert.ok(scene?.voice?.assetUrl);
     } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("H3 async submit persists prompt_id and poll finalizes the clip", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "H3 async still plate"
+    );
+    const engine: VideoEngine = {
+      id: "runpod-comfy",
+      async healthCheck() {
+        return { ok: true, runtime: { engine: "runpod-comfy" } };
+      },
+      normalizeDuration(targetSeconds) {
+        return { requestedSeconds: targetSeconds || 8, frames: 141 };
+      },
+      async submit() {
+        return {
+          kind: "accepted",
+          jobId: "prompt-h3-async-1",
+          runtime: { engine: "runpod-comfy" },
+        };
+      },
+      async getStatus() {
+        return { state: "succeeded" };
+      },
+      async getResult() {
+        return {
+          status: "generated",
+          provider: "runpod-comfy",
+          model: "minimax-h3-i2v",
+          asset_ref: "memory://video/1",
+          prompt_used: "motion",
+          resolution: "9:16",
+          aspectRatio: "9:16",
+          bytes: Buffer.from("h3-mp4"),
+          mimeType: "video/mp4",
+          durationSeconds: 8,
+        };
+      },
+      classifyError(err) {
+        return {
+          status: 502,
+          code: "short_video.comfy_failed",
+          message: err instanceof Error ? err.message : "fail",
+          retryable: true,
+          providerReason: "fail",
+        };
+      },
+    };
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "runpod-comfy";
+      const submitted = await renderYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          engine,
+          fetchStill: async () => ({
+            bytes: Buffer.from("still"),
+            mimeType: "image/png",
+          }),
+        }
+      );
+      assert.equal(submitted.ok, true);
+      if (submitted.ok !== true) throw new Error("submit failed");
+      assert.equal(submitted.status, 202);
+      assert.equal(submitted.video.status, "running");
+      assert.equal(
+        submitted.video.latestAttempt?.operationId,
+        "prompt-h3-async-1"
+      );
+
+      const stopWhileRunning = await stopRunpodGpuForAtom(atomId);
+      assert.equal(stopWhileRunning.ok, false);
+      if (stopWhileRunning.ok) throw new Error("expected gpu busy");
+      assert.equal(stopWhileRunning.code, "short_video.gpu_busy");
+
+      const finalized = await pollYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          engine,
+          uploadSceneVideo: async (input) => ({
+            assetRef: "localmedia://h3",
+            assetUrl: "http://localhost:3500/api/media/test/h3.mp4",
+            storageProvider: "local",
+            storageFileId: "h3",
+            mimeType: input.mimeType,
+            bytes: input.bytes.length,
+          }),
+        }
+      );
+      assert.equal(finalized.ok, true);
+      if (finalized.ok !== true) throw new Error("poll failed");
+      assert.equal(finalized.video.status, "succeeded");
+      assert.equal(finalized.video.provider, "runpod-comfy");
+      assert.equal(
+        finalized.video.latestAttempt?.operationId,
+        "prompt-h3-async-1"
+      );
+    } finally {
+      cleanup(atomId, revision);
+    }
+  });
+
+  it("a failing H3 engine never calls generateVideo", async () => {
+    const { atomId, companyId, revision, sceneId } = await seed(
+      "No silent Veo fallback"
+    );
+    let veoCalled = false;
+    const restore = setVideoEngineForTests("runpod-comfy", {
+      id: "runpod-comfy",
+      async healthCheck() {
+        return { ok: true, runtime: { engine: "runpod-comfy" } };
+      },
+      normalizeDuration(targetSeconds) {
+        return { requestedSeconds: targetSeconds || 8 };
+      },
+      async submit() {
+        throw new Error("H3 failed on purpose");
+      },
+      async getStatus() {
+        return { state: "unknown" };
+      },
+      async getResult() {
+        throw new Error("not used");
+      },
+      classifyError(err) {
+        return {
+          status: 502,
+          code: "short_video.comfy_failed",
+          message: err instanceof Error ? err.message : "fail",
+          retryable: true,
+          providerReason: "fail",
+        };
+      },
+    });
+    try {
+      process.env.MM_VIDEO_RENDER = "live";
+      process.env.MM_VIDEO_PROVIDER = "runpod-comfy";
+      const outcome = await renderYouTubeShortSavedSceneVideo(
+        { atomId, sceneId, companyIdHint: companyId },
+        {
+          fetchStill: async () => ({
+            bytes: Buffer.from("still"),
+            mimeType: "image/png",
+          }),
+          generateVideo: async () => {
+            veoCalled = true;
+            throw new Error("Veo must not run");
+          },
+        }
+      );
+      assert.equal(outcome.ok, false);
+      if (outcome.ok) throw new Error("expected H3 failure");
+      assert.equal(outcome.code, "short_video.comfy_failed");
+      assert.equal(veoCalled, false);
+    } finally {
+      restore();
       cleanup(atomId, revision);
     }
   });

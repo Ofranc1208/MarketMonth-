@@ -1,10 +1,16 @@
 import type { ComposeSceneTitleOverlay } from "../compose-scene-video.types";
 import {
   buildOnScreenTextRenderSpec,
+  hasOstHeadlines,
   isAccentTitleLine,
   OST_COLORS,
   OST_FONT_FAMILY,
+  OST_HEADLINE_SIZE_RATIOS,
   OST_TIMING,
+  padOstHeadlines,
+  resolveOstHeadlineSize,
+  resolveOstHeadlineWeight,
+  resolveOstTitleColorHex,
   type OstAnimationPreset,
 } from "@/brain/content-studio/on-screen-text-spec";
 import type { OnScreenTextLayout } from "@/brain/content-studio/on-screen-text-layout";
@@ -64,9 +70,17 @@ function overlayLayoutFromRequest(
     titleLines.find((l) => isAccentTitleLine(l)) ??
     (overlay.accentLine?.trim() || null);
 
+  const h1Count = overlay.headlines?.[0]?.text
+    ?.split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean).length;
   return {
     title: titleLines.join("\n"),
     titleLines,
+    titleLineHeadlineIndex:
+      overlay.headlines && h1Count != null
+        ? titleLines.map((_, i) => (i < h1Count ? 0 : 1))
+        : undefined,
     support: overlay.supportingText,
     supportLines,
     disclaimer: overlay.disclaimer,
@@ -99,6 +113,11 @@ export function buildTitleAssOverlay(input: {
     durationSeconds,
     width,
     height,
+    ostAppearAfterSeconds: overlay.appearAfterSeconds,
+    ostHideAtSeconds: overlay.hideAtSeconds,
+    ostTitleColor: overlay.titleColorPreset,
+    ostTitleColorHex: overlay.titleColorHex,
+    ostHeadlines: overlay.headlines,
   });
   if (!spec) return "";
 
@@ -107,7 +126,9 @@ export function buildTitleAssOverlay(input: {
   const supportLines = layout.supportLines;
   const animate = preset !== "static" && timing.animate;
 
-  const primary = assColor(OST_COLORS.primary);
+  const primary = assColor(
+    resolveOstTitleColorHex(overlay.titleColorPreset, overlay.titleColorHex)
+  );
   const accent = assColor(OST_COLORS.accent);
   const dim = assColor(OST_COLORS.disclaimer);
   const roleBadgeColor = assColor("#FFFFFF");
@@ -166,22 +187,63 @@ export function buildTitleAssOverlay(input: {
     );
   }
 
+  const pair = hasOstHeadlines(overlay.headlines)
+    ? padOstHeadlines(overlay.headlines)
+    : null;
+
   titleLines.forEach((line, i) => {
-    const y = titleTop + i * linePitch;
-    const body = titleLineBody(line, primary, accent);
+    const y = metrics.lineTops?.[i] ?? titleTop + i * linePitch;
+    const headlineIndex = layout.titleLineHeadlineIndex?.[i] ?? 0;
+    const headline = pair?.[headlineIndex === 1 ? 1 : 0];
+    const lineHex = headline
+      ? resolveOstTitleColorHex(
+          headline.color ?? overlay.titleColorPreset,
+          headline.colorHex ?? overlay.titleColorHex
+        )
+      : resolveOstTitleColorHex(
+          overlay.titleColorPreset,
+          overlay.titleColorHex
+        );
+    const linePrimary = assColor(lineHex);
+    const lineFont =
+      metrics.lineFonts?.[i] ??
+      (headline
+        ? Math.round(
+            height *
+              OST_HEADLINE_SIZE_RATIOS[resolveOstHeadlineSize(headline.size)]
+          )
+        : titleFont);
+    const lineBold =
+      headline && resolveOstHeadlineWeight(headline.weight) === "regular"
+        ? 0
+        : 1;
+    const styleTags = pair
+      ? `\\c${linePrimary}&\\fs${lineFont}\\b${lineBold}`
+      : "";
+    const body = pair
+      ? escapeAss(line)
+      : titleLineBody(line, primary, accent);
     if (!body) return;
+    const lineEnd = animate
+      ? formatAssTime(
+          msToSeconds(
+            timing.lineEventEndMs[i] ?? timing.eventEndMs
+          )
+        )
+      : fullEnd;
     if (animate) {
       const startMs =
         timing.lineStartMs[i] ??
         timing.lineStartMs[timing.lineStartMs.length - 1]!;
       const start = formatAssTime(msToSeconds(startMs));
-      const tags = `{\\fad(${timing.entranceFadeMs},${timing.exitFadeMs})\\move(${marginL},${y + slide},${marginL},${y},0,${timing.entranceDurationMs})}`;
+      const tags = `{\\fad(${timing.entranceFadeMs},${timing.exitFadeMs})\\move(${marginL},${y + slide},${marginL},${y},0,${timing.entranceDurationMs})${styleTags}}`;
       dialogue.push(
-        `Dialogue: 0,${start},${titleEnd},Title,,${marginL},${marginR},0,,${tags}${body}`
+        `Dialogue: 0,${start},${lineEnd},Title,,${marginL},${marginR},0,,${tags}${body}`
       );
     } else {
+      const staticTags = styleTags ? `{${styleTags}}` : "";
       dialogue.push(
-        `Dialogue: 0,0:00:00.00,${titleEnd},Title,,${marginL},${marginR},${y},,${body}`
+        `Dialogue: 0,0:00:00.00,${lineEnd},Title,,${marginL},${marginR},${y},,${staticTags}${body}`
       );
     }
   });

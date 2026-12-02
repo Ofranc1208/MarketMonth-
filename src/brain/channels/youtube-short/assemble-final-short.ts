@@ -17,7 +17,7 @@ export type {
 } from "./assemble-final-short/types";
 
 /**
- * Assemble all ready scene composed MP4s into one final Short for manual download.
+ * Assemble every filled scene's current MP4 into one final Short for manual download.
  * Re-encodes to canonical 1080×1920 H.264/AAC (see ffmpeg-concat-scenes).
  */
 export async function assembleYouTubeShortFinal(

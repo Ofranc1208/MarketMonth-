@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "scoreType": "Internal Engineering Quality Score",
   "rubricVersion": "2.1.0",
-  "evaluatedAt": "2026-08-01T15:00:38.713Z",
+  "evaluatedAt": "2026-10-31T17:32:14.165Z",
   "withProbes": true,
   "probeStatus": {
     "typecheck": {
@@ -11,13 +11,13 @@
       "error": null
     },
     "lint": {
-      "status": "pass",
-      "exitCode": 0,
+      "status": "fail",
+      "exitCode": 1,
       "error": null
     },
     "test": {
-      "status": "pass",
-      "exitCode": 0,
+      "status": "fail",
+      "exitCode": 1,
       "error": null
     }
   },
@@ -27,8 +27,8 @@
     "rubricVersion": "2.1.0",
     "rubricFile": "project-knowledge/quality-rules.json",
     "rubricFileHash": "16cf6a0540c1e5f9",
-    "commitSha": "76ea62febc335ebecbb6763c848e2898f58d27d0",
-    "commitShort": "76ea62f",
+    "commitSha": "0da62173e1bba103c5f58ba7f2f2d3064910d379",
+    "commitShort": "0da6217",
     "workingTreeStatus": "dirty",
     "gitScope": "project-root",
     "gitNote": null,
@@ -46,23 +46,24 @@
         "error": null
       },
       "lint": {
-        "status": "pass",
-        "exitCode": 0,
+        "status": "fail",
+        "exitCode": 1,
         "error": null
       },
       "test": {
-        "status": "pass",
-        "exitCode": 0,
+        "status": "fail",
+        "exitCode": 1,
         "error": null
       }
     },
     "generatedFromRealExecution": true,
     "skippedProbes": [],
-    "failedProbes": [],
-    "passedProbes": [
-      "typecheck",
+    "failedProbes": [
       "lint",
       "test"
+    ],
+    "passedProbes": [
+      "typecheck"
     ],
     "notEvaluatedProbes": [],
     "visibleIgnorePatterns": [
@@ -77,19 +78,19 @@
   },
   "officialScore": {
     "label": "Internal Engineering Quality Score",
-    "totalPoints": 100,
+    "totalPoints": 66,
     "maxScore": 100,
-    "scoreOutOf10": 10,
-    "formula": "100/100 = 10/10",
+    "scoreOutOf10": 6.6,
+    "formula": "66/100 = 6.6/10",
     "evaluationsComplete": true,
-    "perfectEligible": true,
+    "perfectEligible": false,
     "notEvaluatedRules": [],
     "disclaimer": "MarketMonth Internal Engineering Quality Score against the project rubric only. Not industry-certified, independently certified, or externally validated."
   },
   "externalBaseline": {
     "schemaVersion": 1,
     "label": "External Baseline Coverage",
-    "coveragePercent": 57,
+    "coveragePercent": 48,
     "externalValidationStatus": "Limited",
     "externalCertification": "None",
     "areas": [
@@ -103,15 +104,15 @@
       {
         "id": "eslint_static",
         "label": "ESLint / static analysis",
-        "status": "covered",
-        "evidence": "eslint.config present; lint exit=0",
+        "status": "partial",
+        "evidence": "eslint.config present; lint exit=1",
         "recommended": "now"
       },
       {
         "id": "automated_tests",
         "label": "Automated testing with meaningful assertions",
-        "status": "covered",
-        "evidence": "npm test + 112 feature test files under src/",
+        "status": "partial",
+        "evidence": "npm test + 166 feature test files under src/",
         "recommended": "now"
       },
       {
@@ -166,7 +167,7 @@
       {
         "id": "env_handling",
         "label": "Secure environment-variable handling",
-        "status": "covered",
+        "status": "partial",
         "evidence": ".env.example + undocumented/NEXT_PUBLIC secret-name checks in rubric",
         "recommended": "now"
       },
@@ -229,7 +230,7 @@
       {
         "id": "docs_ownership",
         "label": "Documentation and ownership",
-        "status": "covered",
+        "status": "partial",
         "evidence": "ownership-rules.json + CURRENT_STATE freshness + FEATURES docs checks",
         "recommended": "now"
       },
@@ -264,10 +265,45 @@
     {
       "id": "organization",
       "label": "File and folder organization",
-      "points": 15,
+      "points": 5,
       "maxPoints": 15,
-      "scoreOutOf10": 10,
-      "deductions": [],
+      "scoreOutOf10": 3.3,
+      "deductions": [
+        {
+          "ruleId": "PK-QUALITY-060",
+          "category": "organization",
+          "description": "Source files should stay under the agreed line threshold",
+          "reason": "Oversized files hide mixed responsibilities.",
+          "deducted": 6,
+          "findingCount": 6,
+          "evidence": [
+            "src/brain/channels/youtube-short/import-saved-scene-still.ts (582 lines > 500)",
+            "src/brain/channels/youtube-short/render-saved-scene-video/render-saved-scene-video.ts (617 lines > 500)",
+            "src/brain/content-studio/on-screen-text-spec.ts (979 lines > 500)",
+            "src/brain/render/adapters/veo-video-generate.ts (533 lines > 500)",
+            "src/components/dashboard/content/studio/prompt-rail/prompt-field-accordion.tsx (793 lines > 500)",
+            "src/components/dashboard/content/studio/prompt-rail/scene-asset-panel/asset-action-state.ts (529 lines > 500)"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        },
+        {
+          "ruleId": "PK-QUALITY-062",
+          "category": "organization",
+          "description": "Modules should not expose an excessive public surface",
+          "reason": "Too many exports usually means mixed jobs.",
+          "deducted": 4,
+          "findingCount": 4,
+          "evidence": [
+            "src/brain/channels/youtube-short/youtube-short-draft.ts (38 export decls > 25)",
+            "src/brain/content-studio/on-screen-text-spec.ts (60 export decls > 25)",
+            "src/brain/render/index.ts (31 export decls > 25)",
+            "src/components/dashboard/content/hooks/use-atom-content-studio/studio-production-api/index.ts (29 export decls > 25)"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        }
+      ],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-060",
@@ -278,10 +314,31 @@
     {
       "id": "ownership",
       "label": "Ownership clarity",
-      "points": 15,
+      "points": 7,
       "maxPoints": 15,
-      "scoreOutOf10": 10,
-      "deductions": [],
+      "scoreOutOf10": 4.7,
+      "deductions": [
+        {
+          "ruleId": "PK-QUALITY-004",
+          "category": "ownership",
+          "description": "Structural src paths must have an owner",
+          "reason": "Unowned paths drift without a responsible surface.",
+          "deducted": 8,
+          "findingCount": 8,
+          "evidence": [
+            "src/app/api/media/[...path]/route.ts",
+            "src/styles/content-studio/asset-panel.css",
+            "src/styles/content-studio/onscreen-overlay.css",
+            "src/styles/content-studio/preview-frame.css",
+            "src/styles/content-studio/prompt-rail.css",
+            "src/styles/content-studio/responsive.css",
+            "src/styles/content-studio/shell.css",
+            "src/styles/content-studio/storyboard.css"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        }
+      ],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-004",
@@ -291,10 +348,24 @@
     {
       "id": "documentation",
       "label": "Documentation freshness",
-      "points": 15,
+      "points": 11,
       "maxPoints": 15,
-      "scoreOutOf10": 10,
-      "deductions": [],
+      "scoreOutOf10": 7.3,
+      "deductions": [
+        {
+          "ruleId": "PK-QUALITY-021",
+          "category": "documentation",
+          "description": "CURRENT_STATE last_verified must be within the freshness window",
+          "reason": "Agents must know what is live vs mocked.",
+          "deducted": 4,
+          "findingCount": 1,
+          "evidence": [
+            "CURRENT_STATE.md missing last_verified"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        }
+      ],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-020",
@@ -305,10 +376,24 @@
     {
       "id": "code_quality",
       "label": "Type safety and code quality",
-      "points": 15,
+      "points": 12,
       "maxPoints": 15,
-      "scoreOutOf10": 10,
-      "deductions": [],
+      "scoreOutOf10": 8,
+      "deductions": [
+        {
+          "ruleId": "PK-QUALITY-034",
+          "category": "code_quality",
+          "description": "Lint must pass",
+          "reason": "Lint failures block a perfect code-quality score.",
+          "deducted": 3,
+          "findingCount": 1,
+          "evidence": [
+            "lint failed (exit 1)"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        }
+      ],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-030",
@@ -321,10 +406,24 @@
     {
       "id": "testing",
       "label": "Testing and verification",
-      "points": 10,
+      "points": 5,
       "maxPoints": 10,
-      "scoreOutOf10": 10,
-      "deductions": [],
+      "scoreOutOf10": 5,
+      "deductions": [
+        {
+          "ruleId": "PK-QUALITY-043",
+          "category": "testing",
+          "description": "npm test suite must pass",
+          "reason": "Failing tests block a perfect testing score.",
+          "deducted": 5,
+          "findingCount": 1,
+          "evidence": [
+            "test failed (exit 1)"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        }
+      ],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-040",
@@ -336,10 +435,32 @@
     {
       "id": "security",
       "label": "Security and configuration",
-      "points": 10,
+      "points": 6,
       "maxPoints": 10,
-      "scoreOutOf10": 10,
-      "deductions": [],
+      "scoreOutOf10": 6,
+      "deductions": [
+        {
+          "ruleId": "PK-QUALITY-051",
+          "category": "security",
+          "description": "Referenced process.env keys should appear in .env.example",
+          "reason": "Undocumented env vars hide required configuration.",
+          "deducted": 4,
+          "findingCount": 9,
+          "evidence": [
+            "MM_COMPOSE_FONT_FAMILY",
+            "MM_COMPOSE_FONT_FILE",
+            "MM_FFPROBE_PATH",
+            "MM_OST_ANIMATION",
+            "MM_VEO_DAILY_SUBMISSION_BUDGET",
+            "MM_VEO_MIN_START_GAP_MS",
+            "PATH",
+            "PATHEXT",
+            "Path"
+          ],
+          "evidenceTruncated": false,
+          "status": "deducted"
+        }
+      ],
       "notEvaluated": [],
       "checksContributing": [
         "PK-QUALITY-050",
@@ -349,15 +470,130 @@
       ]
     }
   ],
-  "deductions": [],
+  "deductions": [
+    {
+      "ruleId": "PK-QUALITY-060",
+      "category": "organization",
+      "description": "Source files should stay under the agreed line threshold",
+      "reason": "Oversized files hide mixed responsibilities.",
+      "deducted": 6,
+      "findingCount": 6,
+      "evidence": [
+        "src/brain/channels/youtube-short/import-saved-scene-still.ts (582 lines > 500)",
+        "src/brain/channels/youtube-short/render-saved-scene-video/render-saved-scene-video.ts (617 lines > 500)",
+        "src/brain/content-studio/on-screen-text-spec.ts (979 lines > 500)",
+        "src/brain/render/adapters/veo-video-generate.ts (533 lines > 500)",
+        "src/components/dashboard/content/studio/prompt-rail/prompt-field-accordion.tsx (793 lines > 500)",
+        "src/components/dashboard/content/studio/prompt-rail/scene-asset-panel/asset-action-state.ts (529 lines > 500)"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-062",
+      "category": "organization",
+      "description": "Modules should not expose an excessive public surface",
+      "reason": "Too many exports usually means mixed jobs.",
+      "deducted": 4,
+      "findingCount": 4,
+      "evidence": [
+        "src/brain/channels/youtube-short/youtube-short-draft.ts (38 export decls > 25)",
+        "src/brain/content-studio/on-screen-text-spec.ts (60 export decls > 25)",
+        "src/brain/render/index.ts (31 export decls > 25)",
+        "src/components/dashboard/content/hooks/use-atom-content-studio/studio-production-api/index.ts (29 export decls > 25)"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-004",
+      "category": "ownership",
+      "description": "Structural src paths must have an owner",
+      "reason": "Unowned paths drift without a responsible surface.",
+      "deducted": 8,
+      "findingCount": 8,
+      "evidence": [
+        "src/app/api/media/[...path]/route.ts",
+        "src/styles/content-studio/asset-panel.css",
+        "src/styles/content-studio/onscreen-overlay.css",
+        "src/styles/content-studio/preview-frame.css",
+        "src/styles/content-studio/prompt-rail.css",
+        "src/styles/content-studio/responsive.css",
+        "src/styles/content-studio/shell.css",
+        "src/styles/content-studio/storyboard.css"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-021",
+      "category": "documentation",
+      "description": "CURRENT_STATE last_verified must be within the freshness window",
+      "reason": "Agents must know what is live vs mocked.",
+      "deducted": 4,
+      "findingCount": 1,
+      "evidence": [
+        "CURRENT_STATE.md missing last_verified"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-034",
+      "category": "code_quality",
+      "description": "Lint must pass",
+      "reason": "Lint failures block a perfect code-quality score.",
+      "deducted": 3,
+      "findingCount": 1,
+      "evidence": [
+        "lint failed (exit 1)"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-043",
+      "category": "testing",
+      "description": "npm test suite must pass",
+      "reason": "Failing tests block a perfect testing score.",
+      "deducted": 5,
+      "findingCount": 1,
+      "evidence": [
+        "test failed (exit 1)"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-051",
+      "category": "security",
+      "description": "Referenced process.env keys should appear in .env.example",
+      "reason": "Undocumented env vars hide required configuration.",
+      "deducted": 4,
+      "findingCount": 9,
+      "evidence": [
+        "MM_COMPOSE_FONT_FAMILY",
+        "MM_COMPOSE_FONT_FILE",
+        "MM_FFPROBE_PATH",
+        "MM_OST_ANIMATION",
+        "MM_VEO_DAILY_SUBMISSION_BUDGET",
+        "MM_VEO_MIN_START_GAP_MS",
+        "PATH",
+        "PATHEXT",
+        "Path"
+      ],
+      "evidenceTruncated": false,
+      "status": "deducted"
+    }
+  ],
   "stats": {
-    "unownedCount": 0,
+    "unownedCount": 8,
     "duplicateRouteCount": 0,
-    "oversizedCount": 0,
-    "undocumentedEnvCount": 0,
+    "oversizedCount": 6,
+    "undocumentedEnvCount": 9,
     "guardianHard": 0,
-    "guardianSoft": 0,
-    "featureTestFiles": 112,
+    "guardianSoft": 3,
+    "featureTestFiles": 166,
     "knowledgeTestFiles": 5,
     "deepCrossFeatureCount": 0,
     "cycleCount": 0
@@ -368,7 +604,86 @@
     "excessiveExports": 25,
     "mixedLayerMin": 3
   },
-  "improvementPlan": [],
+  "improvementPlan": [
+    {
+      "ruleId": "PK-QUALITY-004",
+      "priority": "high",
+      "action": "Structural src paths must have an owner",
+      "evidenceSample": [
+        "src/app/api/media/[...path]/route.ts",
+        "src/styles/content-studio/asset-panel.css",
+        "src/styles/content-studio/onscreen-overlay.css",
+        "src/styles/content-studio/preview-frame.css",
+        "src/styles/content-studio/prompt-rail.css"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-060",
+      "priority": "high",
+      "action": "Source files should stay under the agreed line threshold",
+      "evidenceSample": [
+        "src/brain/channels/youtube-short/import-saved-scene-still.ts (582 lines > 500)",
+        "src/brain/channels/youtube-short/render-saved-scene-video/render-saved-scene-video.ts (617 lines > 500)",
+        "src/brain/content-studio/on-screen-text-spec.ts (979 lines > 500)",
+        "src/brain/render/adapters/veo-video-generate.ts (533 lines > 500)",
+        "src/components/dashboard/content/studio/prompt-rail/prompt-field-accordion.tsx (793 lines > 500)"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-043",
+      "priority": "high",
+      "action": "npm test suite must pass",
+      "evidenceSample": [
+        "test failed (exit 1)"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-062",
+      "priority": "high",
+      "action": "Modules should not expose an excessive public surface",
+      "evidenceSample": [
+        "src/brain/channels/youtube-short/youtube-short-draft.ts (38 export decls > 25)",
+        "src/brain/content-studio/on-screen-text-spec.ts (60 export decls > 25)",
+        "src/brain/render/index.ts (31 export decls > 25)",
+        "src/components/dashboard/content/hooks/use-atom-content-studio/studio-production-api/index.ts (29 export decls > 25)"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-021",
+      "priority": "high",
+      "action": "CURRENT_STATE last_verified must be within the freshness window",
+      "evidenceSample": [
+        "CURRENT_STATE.md missing last_verified"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-051",
+      "priority": "high",
+      "action": "Referenced process.env keys should appear in .env.example",
+      "evidenceSample": [
+        "MM_COMPOSE_FONT_FAMILY",
+        "MM_COMPOSE_FONT_FILE",
+        "MM_FFPROBE_PATH",
+        "MM_OST_ANIMATION",
+        "MM_VEO_DAILY_SUBMISSION_BUDGET"
+      ],
+      "status": "deducted"
+    },
+    {
+      "ruleId": "PK-QUALITY-034",
+      "priority": "medium",
+      "action": "Lint must pass",
+      "evidenceSample": [
+        "lint failed (exit 1)"
+      ],
+      "status": "deducted"
+    }
+  ],
   "aiReview": {
     "enabled": true,
     "note": "AI findings are advisory only and never alter officialScore.",
@@ -376,5 +691,5 @@
     "affectsOfficialScore": false
   },
   "hardFailures": 0,
-  "softWarnings": 0
+  "softWarnings": 3
 }

@@ -1,6 +1,20 @@
+import { statSync } from "node:fs";
+
+import { resolveManagedMediaPath } from "@/brain/render/adapters/download-media-url";
+
 export async function assertUploadedUrlRetrievable(
   url: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  const localPath = resolveManagedMediaPath(url);
+  if (localPath) {
+    try {
+      const stat = statSync(localPath);
+      if (stat.isFile() && stat.size > 0) return { ok: true };
+    } catch {
+      /* The public URL is checked below when the local file is missing. */
+    }
+  }
+
   try {
     const head = await fetch(url, { method: "HEAD" });
     if (head.ok) return { ok: true };

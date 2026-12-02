@@ -38,10 +38,16 @@ export function SceneAssetPanel({
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onValidateImageRender,
+  onImportSceneStill,
+  projectNarrator,
+  onProjectNarratorChange,
+  onSceneNarratorChange,
   onGenerateSceneVoice,
   onClearSceneVoice,
   onGenerateSceneVideo,
   onClearSceneVideo,
+  onStopGpu,
+  onAcceptSceneMotion,
   onComposeSceneMp4,
   onGenerateCompleteScene,
   fullGenerateProgress = null,
@@ -70,6 +76,8 @@ export function SceneAssetPanel({
           scene: {
             ...selectedScene,
             assetType: sceneEdits.assetType,
+            visualPrompt: sceneEdits.visualPrompt,
+            motionPrompt: sceneEdits.motionPrompt,
             // Draft narration drives the advisory 8s motion-clip budget hint.
             narration: sceneEdits.narration,
           },
@@ -143,12 +151,20 @@ export function SceneAssetPanel({
         onSceneAssetTypeChange={onSceneAssetTypeChange}
         onSceneMotionPromptChange={onSceneMotionPromptChange}
         onValidateImageRender={onValidateImageRender}
+        onImportSceneStill={onImportSceneStill}
         onGenerateSceneVideo={onGenerateSceneVideo}
         onClearSceneVideo={onClearSceneVideo}
+        onStopGpu={onStopGpu}
+        onAcceptSceneMotion={onAcceptSceneMotion}
       />
 
       <VoiceCard
         state={state}
+        fieldsReadOnly={fieldsReadOnly}
+        projectNarrator={projectNarrator}
+        sceneNarrator={sceneEdits.narratorVoice}
+        onProjectNarratorChange={onProjectNarratorChange}
+        onSceneNarratorChange={onSceneNarratorChange}
         onGenerateSceneVoice={onGenerateSceneVoice}
         onClearSceneVoice={onClearSceneVoice}
       />

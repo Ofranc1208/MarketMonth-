@@ -279,3 +279,16 @@ export const contentAtoms = pgTable(
     index("content_atoms_company_atom_idx").on(table.companyId, table.atomId),
   ]
 );
+
+/** Per API-key-hash + Pacific day Veo generateVideos submissions. */
+export const veoSubmissionsDaily = pgTable(
+  "veo_submissions_daily",
+  {
+    scope: text("scope").notNull(),
+    /** Pacific calendar day, e.g. "2026-08-19". */
+    day: text("day").notNull(),
+    submissionCount: integer("submission_count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.scope, table.day] })]
+);

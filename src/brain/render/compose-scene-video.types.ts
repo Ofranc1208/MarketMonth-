@@ -1,3 +1,5 @@
+import type { OstHeadline } from "@/brain/content-studio/on-screen-text-spec";
+
 /** Provider-neutral one-scene composition request (channel → renderer). */
 
 export type ComposeSceneVideoOutputSpec = {
@@ -23,6 +25,16 @@ export type ComposeSceneTitleOverlay = {
   accentLine?: string | null;
   /** @deprecated Use accentLine — word-level accent no longer rendered. */
   accentWord?: string | null;
+  /** Seconds from scene start before the first title line enters. Omit = default. */
+  appearAfterSeconds?: number | null;
+  /** Seconds from scene start when title fade-out starts. Omit = hold to end. */
+  hideAtSeconds?: number | null;
+  /** Shorts title color preset (sage / yellow / red / cream / cyan). */
+  titleColorPreset?: string | null;
+  /** Custom title overlay hex. Wins over titleColorPreset when set. */
+  titleColorHex?: string | null;
+  /** Two independently timed headlines. Present → title SoT for ASS. */
+  headlines?: readonly OstHeadline[] | null;
 };
 
 /** Channel-selected visual plate — still loop or Veo motion clip. */

@@ -231,12 +231,6 @@ export function validateLabeledScenePrompt(
     };
   }
 
-  if (!visualPrompt) {
-    return {
-      ok: false,
-      error: "VISUAL PROMPT is required and must be non-empty",
-    };
-  }
   if (!narration) {
     return { ok: false, error: "NARRATION is required and must be non-empty" };
   }

@@ -25,6 +25,8 @@ export type InFlightAsset = {
   startedAt?: string;
   requestedAt?: string;
   attempt?: number;
+  /** Durable engine job id. When set, timeout is not guessed — the engine is asked. */
+  operationId?: string;
 };
 
 export type InFlightCheckResult =
@@ -59,7 +61,12 @@ export function checkInFlight(
 
   const started = startedMs(asset);
   const windowMs = RENDER_TIMEOUT_MS[step];
-  if (started != null && nowMs - started > windowMs) {
+  const hasJobId = Boolean(asset.operationId?.trim());
+  if (
+    !hasJobId &&
+    started != null &&
+    nowMs - started > windowMs
+  ) {
     return {
       ok: false,
       kind: "timed_out",
@@ -141,5 +148,6 @@ export function isRunningTimedOut(
   }
   const started = startedMs(asset);
   if (started == null) return false;
+  if (asset.operationId?.trim()) return false;
   return nowMs - started > RENDER_TIMEOUT_MS[step];
 }

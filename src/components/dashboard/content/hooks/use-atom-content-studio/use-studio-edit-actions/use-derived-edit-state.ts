@@ -118,7 +118,9 @@ export function useDerivedEditState({
         edits.primaryCharacter,
         activePackage
       );
-      return sceneDirty || styleDirty || characterDirty;
+      const narratorDirty =
+        edits.narratorVoice !== (activePackage.durableEdits?.narratorVoice ?? "");
+      return sceneDirty || styleDirty || characterDirty || narratorDirty;
     }
     const base = editsFromPackage(activePackage);
     return (

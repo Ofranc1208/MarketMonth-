@@ -15,6 +15,9 @@ import {
   VIDEO_CHAPTER_VISUAL_PROMPT_MAX_CHARS,
   YOUTUBE_SHORT_SCENE_COUNT_MAX,
   YOUTUBE_SHORT_SCENE_COUNT_MIN,
+  ostHeadlinesSchema,
+  ostTitleColorHexSchema,
+  ostTitleColorPresetSchema,
   primaryCharacterSchema,
   youtubeShortDurableEditsSchema,
   youtubeShortGeneratedBaselineSchema,
@@ -53,6 +56,16 @@ export const sceneCardSchema = z.object({
    */
   voiceDirection: z.string().max(SCENE_VOICE_DIRECTION_MAX_CHARS).optional(),
   onScreenText: z.string().max(SCENE_ON_SCREEN_TEXT_MAX_CHARS).optional(),
+  /** Seconds from scene start before the title begins entering. Omit = default. */
+  ostAppearAfterSeconds: z.number().finite().nonnegative().optional(),
+  /** Seconds from scene start when the title starts fading out. Omit = hold to end. */
+  ostHideAtSeconds: z.number().finite().nonnegative().optional(),
+  /** Shorts title color preset. Omit = sage. */
+  ostTitleColor: ostTitleColorPresetSchema.optional(),
+  /** Custom title overlay hex. Wins over ostTitleColor when set. */
+  ostTitleColorHex: ostTitleColorHexSchema.optional(),
+  /** Two independently timed headlines. Present → title SoT. */
+  ostHeadlines: ostHeadlinesSchema.optional(),
   /** Empty allowed for Short Manual scaffolding (Phase 3D). */
   visualPrompt: z.string().max(SCENE_VISUAL_PROMPT_MAX_CHARS),
   /**
@@ -67,6 +80,8 @@ export const sceneCardSchema = z.object({
    * Multiple scenes may share the same characterId.
    */
   characterId: z.string().min(1).max(80).optional(),
+  /** Scene-only narrator override. Absent → project narrator. */
+  narratorVoice: z.string().max(40).optional(),
   transition: z.string().max(80).optional(),
   chapterId: z.string().optional(),
   /**

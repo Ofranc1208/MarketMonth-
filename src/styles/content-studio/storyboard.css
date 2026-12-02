@@ -3,6 +3,8 @@
   /* Hug content — do not stretch and leave empty gutter under cards */
   flex: 0 0 auto;
   flex-direction: column;
+  min-width: 0;
+  width: 100%;
   overflow: hidden;
   border-radius: calc(var(--radius) * 1.1);
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
@@ -65,6 +67,8 @@
   display: flex;
   /* Size to cards only — no flex-grow empty band under the row */
   flex: 0 0 auto;
+  min-width: 0;
+  width: 100%;
   align-items: flex-start;
   gap: 0.4rem;
   overflow-x: auto;

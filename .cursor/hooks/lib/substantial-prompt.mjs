@@ -10,10 +10,23 @@ export const SUBSTANTIAL_RE =
 export const MIN_SUBSTANTIAL_LENGTH = 40
 
 /**
+ * Stop-hook followups are re-submitted as the next prompt. They mention
+ * "knowledge", so the old heuristic marked them substantial and the stop
+ * hook emitted another followup forever.
+ * @param {unknown} prompt
+ * @returns {boolean}
+ */
+export function isHookFollowupPrompt(prompt) {
+  const p = String(prompt || '').trim()
+  return p.startsWith('APS stop:') || p.startsWith('Knowledge OS:')
+}
+
+/**
  * @param {unknown} prompt
  * @returns {boolean}
  */
 export function isSubstantialPrompt(prompt) {
+  if (isHookFollowupPrompt(prompt)) return false
   const p = String(prompt || '')
   return SUBSTANTIAL_RE.test(p) && p.length > MIN_SUBSTANTIAL_LENGTH
 }

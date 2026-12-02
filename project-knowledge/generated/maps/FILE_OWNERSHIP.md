@@ -31,9 +31,11 @@ From `ownership-rules.json` matched against `src/**`.
 - `src/app/api/brain/content-atom/review/route.ts` → **content-brain**
 - `src/app/api/brain/content-atom/route.ts` → **content-brain**
 - `src/app/api/brain/content-directions/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/accept-scene-motion/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/assemble-final-short/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/auth-context.ts` → **content-brain**
 - `src/app/api/brain/content/production/get.ts` → **content-brain**
+- `src/app/api/brain/content/production/import-scene-still/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/ingest-scene-prompt/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/patch.ts` → **content-brain**
 - `src/app/api/brain/content/production/post.ts` → **content-brain**
@@ -42,6 +44,9 @@ From `ownership-rules.json` matched against `src/**`.
 - `src/app/api/brain/content/production/render-scene-video/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/render-scene-voice/route.ts` → **content-brain**
 - `src/app/api/brain/content/production/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/scratch-studio/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/stop-gpu/route.ts` → **content-brain**
+- `src/app/api/brain/content/production/video-engine/route.ts` → **content-brain**
 - `src/app/api/brain/session/route.ts` → **content-brain**
 - `src/app/api/brain/topic-candidates/route.ts` → **content-brain**
 - `src/app/api/brain/topic-generation/route.ts` → **content-brain**
@@ -92,8 +97,3 @@ From `ownership-rules.json` matched against `src/**`.
 - `src/app/dev/brain/idea-lab/use-idea-lab-sandbox/use-idea-lab-sandbox.ts` → **idea-lab**
 - `src/app/favicon.ico` → **app-shell**
 - `src/app/globals.css` → **app-shell**
-- `src/app/layout.tsx` → **app-shell**
-- `src/app/llms.txt/route.ts` → **site-seo**
-- `src/app/opengraph-image.tsx` → **site-seo**
-- `src/app/page.tsx` → **landing**
-- `src/app/robots.ts` → **site-seo**

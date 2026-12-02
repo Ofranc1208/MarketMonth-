@@ -46,7 +46,9 @@ export function PreviewBandHeader({
             ? " · Final Scene · duration Unverified"
             : ` · Final Scene · ${composedDurationSeconds.toFixed(2)}s`
           : showingVeo
-            ? draftAvSynced
+            ? media.veoIsPrevious
+              ? " · Previous motion clip (still or prompt changed)"
+              : draftAvSynced
               ? " · Synced draft (motion + VO) — Retry Scene MP4 for final"
               : " · Previewing raw motion — final scene unavailable"
             : composedOutdated
@@ -67,7 +69,20 @@ export function PreviewBandHeader({
             Download scene MP4
           </a>
         ) : null}
-        {!showingComposed ? (
+        {showingVeo && media.veoUrl && !draftAvSynced ? (
+          <a
+            href={media.veoUrl}
+            target="_blank"
+            rel="noreferrer"
+            download
+            className="text-[10px] text-text-secondary underline-offset-2 hover:underline"
+            data-testid="studio-preview-native-audio-download"
+            title="Download the clip the preview is playing, including its soundtrack"
+          >
+            Download this clip
+          </a>
+        ) : null}
+        {!showingComposed && !(showingVeo && media.veoUrl && !draftAvSynced) ? (
           <p
             className="text-[10px] text-text-muted"
             data-testid="studio-preview-compose-download-hint"

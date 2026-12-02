@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { ClipboardPaste } from "lucide-react";
 
-import type { ContentFormatPackage } from "@/brain/content-studio";
+import {
+  hasOperatorImportedStill,
+  type ContentFormatPackage,
+  headlinesFromScene,
+  type OstHeadlinePair,
+  type OstTitleColorPreset,
+  type SceneCard,
+} from "@/brain/content-studio";
 import { Button } from "@/components/ui/button";
 
 import type {
@@ -41,10 +48,16 @@ type SceneEditorProps = {
   onPastePromptFill?: (prompt: string) => Promise<SceneIngestResult>;
   onStartFromGenerated?: () => void;
   onValidateImageRender?: () => void | Promise<boolean>;
+  onImportSceneStill?: (file: File) => void | Promise<boolean>;
+  projectNarrator?: string;
+  onProjectNarratorChange?: (voiceId: string) => void;
+  onSceneNarratorChange?: (voiceId: string) => void;
   onGenerateSceneVoice?: () => void | Promise<boolean>;
   onClearSceneVoice?: () => void | Promise<boolean>;
   onGenerateSceneVideo?: () => void | Promise<boolean>;
   onClearSceneVideo?: () => void | Promise<boolean>;
+  onStopGpu?: () => void | Promise<boolean>;
+  onAcceptSceneMotion?: (accepted: boolean) => void | Promise<boolean>;
   onComposeSceneMp4?: () => void | Promise<boolean>;
   onGenerateCompleteScene?: () => void | Promise<boolean>;
   fullGenerateProgress?: FullGenerateProgress | null;
@@ -52,6 +65,11 @@ type SceneEditorProps = {
   onSceneNarrationChange: (v: string) => void;
   onSceneVoiceDirectionChange: (v: string) => void;
   onSceneOnScreenTextChange: (v: string) => void;
+  onSceneOstAppearAfterChange: (v: number | null) => void;
+  onSceneOstHideAtChange: (v: number | null) => void;
+  onSceneOstTitleColorChange: (v: OstTitleColorPreset) => void;
+  onSceneOstTitleColorHexChange: (v: string | null) => void;
+  onSceneOstHeadlinesChange: (v: OstHeadlinePair) => void;
   onSceneAssetTypeChange: (v: SceneAssetType) => void;
   onSceneMotionPromptChange: (v: string) => void;
   onResetScene?: () => void | Promise<void>;
@@ -79,10 +97,16 @@ export function SceneEditor({
   onPastePromptFill,
   onStartFromGenerated,
   onValidateImageRender,
+  onImportSceneStill,
+  projectNarrator,
+  onProjectNarratorChange,
+  onSceneNarratorChange,
   onGenerateSceneVoice,
   onClearSceneVoice,
   onGenerateSceneVideo,
   onClearSceneVideo,
+  onStopGpu,
+  onAcceptSceneMotion,
   onComposeSceneMp4,
   onGenerateCompleteScene,
   fullGenerateProgress = null,
@@ -90,6 +114,11 @@ export function SceneEditor({
   onSceneNarrationChange,
   onSceneVoiceDirectionChange,
   onSceneOnScreenTextChange,
+  onSceneOstAppearAfterChange,
+  onSceneOstHideAtChange,
+  onSceneOstTitleColorChange,
+  onSceneOstTitleColorHexChange,
+  onSceneOstHeadlinesChange,
   onSceneAssetTypeChange,
   onSceneMotionPromptChange,
   onResetScene,
@@ -194,11 +223,29 @@ export function SceneEditor({
         <PromptFieldAccordion
           sceneEdits={sceneEdits}
           fieldsReadOnly={fieldsReadOnly}
+          importedStill={
+            Boolean(
+              selectedScene &&
+                "visualPrompt" in selectedScene &&
+                hasOperatorImportedStill(selectedScene as SceneCard)
+            )
+          }
           onSceneVisualPromptChange={onSceneVisualPromptChange}
           onSceneNarrationChange={onSceneNarrationChange}
           onSceneVoiceDirectionChange={onSceneVoiceDirectionChange}
           onSceneOnScreenTextChange={onSceneOnScreenTextChange}
+          onSceneOstAppearAfterChange={onSceneOstAppearAfterChange}
+          onSceneOstHideAtChange={onSceneOstHideAtChange}
+          onSceneOstTitleColorChange={onSceneOstTitleColorChange}
+          onSceneOstTitleColorHexChange={onSceneOstTitleColorHexChange}
+          onSceneOstHeadlinesChange={onSceneOstHeadlinesChange}
           onSceneMotionPromptChange={onSceneMotionPromptChange}
+          voiceDurationSeconds={
+            selectedScene && "voice" in selectedScene
+              ? selectedScene.voice?.durationSeconds ??
+                selectedScene.durationSeconds
+              : selectedScene?.durationSeconds
+          }
           savedSnapshot={
             selectedScene
               ? {
@@ -206,9 +253,16 @@ export function SceneEditor({
                   narration: selectedScene.narration,
                   voiceDirection: selectedScene.voiceDirection ?? "",
                   onScreenText: selectedScene.onScreenText ?? "",
+                  ostAppearAfterSeconds:
+                    selectedScene.ostAppearAfterSeconds ?? null,
+                  ostHideAtSeconds: selectedScene.ostHideAtSeconds ?? null,
+                  ostTitleColor: selectedScene.ostTitleColor ?? "sage",
+                  ostTitleColorHex: selectedScene.ostTitleColorHex ?? null,
+                  ostHeadlines: headlinesFromScene(selectedScene),
                   motionPrompt: selectedScene.motionPrompt ?? "",
                   assetType: selectedScene.assetType ?? "image",
                   characterId: selectedScene.characterId ?? "",
+                  narratorVoice: selectedScene.narratorVoice ?? "",
                 }
               : null
           }
@@ -240,10 +294,16 @@ export function SceneEditor({
             onSceneAssetTypeChange={onSceneAssetTypeChange}
             onSceneMotionPromptChange={onSceneMotionPromptChange}
             onValidateImageRender={onValidateImageRender}
+            onImportSceneStill={onImportSceneStill}
+            projectNarrator={projectNarrator}
+            onProjectNarratorChange={onProjectNarratorChange}
+            onSceneNarratorChange={onSceneNarratorChange}
             onGenerateSceneVoice={onGenerateSceneVoice}
             onClearSceneVoice={onClearSceneVoice}
             onGenerateSceneVideo={onGenerateSceneVideo}
             onClearSceneVideo={onClearSceneVideo}
+            onStopGpu={onStopGpu}
+            onAcceptSceneMotion={onAcceptSceneMotion}
             onComposeSceneMp4={onComposeSceneMp4}
             onGenerateCompleteScene={onGenerateCompleteScene}
             fullGenerateProgress={fullGenerateProgress}

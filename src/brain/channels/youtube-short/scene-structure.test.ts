@@ -16,6 +16,7 @@ import {
   applyShortSceneStructureAction,
   clearShortScene,
   increaseShortSceneCount,
+  insertShortSceneAfter,
   removeShortScene,
 } from "./scene-structure";
 import { validateShortFormatPackage } from "./validate-format-package";
@@ -137,6 +138,37 @@ describe("YouTube Short scene structure (Phase 3D)", () => {
     assert.equal(result.ok, false);
     if (result.ok) return;
     assert.match(result.error, /archive|Remove one scene/i);
+  });
+
+  it("insertAfterSceneId puts an empty scene between neighbors and keeps ids", () => {
+    const pkg = basePkg(3);
+    const action = applyShortSceneStructureAction(pkg, {
+      insertAfterSceneId: "s2_scene",
+    });
+    assert.equal(action.ok, true);
+    if (!action.ok) return;
+    assert.equal(action.package.scenes.length, 4);
+    assert.deepEqual(
+      action.package.scenes.map((s) => s.id),
+      ["s1_scene", "s2_scene", action.selectedSceneIdHint, "s3_scene"]
+    );
+    assert.match(action.selectedSceneIdHint!, /^sm_/);
+    assert.deepEqual(
+      action.package.scenes.map((s) => s.order),
+      [0, 1, 2, 3]
+    );
+    assert.equal(action.package.scenes[2]?.narration, "");
+    assert.equal(action.package.scenes[2]?.visualPrompt, "");
+  });
+
+  it("insertShortSceneAfter rejects unknown id and max count", () => {
+    const unknown = insertShortSceneAfter(basePkg(3), "missing");
+    assert.equal(unknown.ok, false);
+    const atMax = insertShortSceneAfter(
+      basePkg(YOUTUBE_SHORT_SCENE_COUNT_MAX),
+      "s1_scene"
+    );
+    assert.equal(atMax.ok, false);
   });
 
   it("addScene appends one empty scene and selects it via action hint", () => {

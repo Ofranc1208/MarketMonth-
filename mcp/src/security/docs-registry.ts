@@ -36,6 +36,7 @@ export const PROJECT_DOCS = {
   adr0004: "project-knowledge/DECISIONS/0004-topic-category-model.md",
   adr0005: "project-knowledge/DECISIONS/0005-content-atom-v2.md",
   adr0006: "project-knowledge/DECISIONS/0006-content-studio-channel-ownership.md",
+  adr0007: "project-knowledge/DECISIONS/0007-scene-video-last-good-and-veo-gating.md",
 
   qualityRubric: "project-knowledge/QUALITY_RUBRIC.md",
   ownershipRules: "project-knowledge/ownership-rules.json",
@@ -45,6 +46,7 @@ export const PROJECT_DOCS = {
   mcp: "docs/ai/mcp.md",
   agentToolchain: "docs/ai/agent-toolchain.md",
   agentAuditorPlaybook: "docs/ai/agent-auditor-playbook.md",
+  veoSceneIsolationPlaybook: "docs/ai/veo-scene-isolation-playbook.md",
   route_map: "project-knowledge/generated/maps/ROUTE_MAP.md",
   routeMap: "project-knowledge/generated/maps/ROUTE_MAP.md",
   api_map: "project-knowledge/generated/maps/API_MAP.md",

@@ -136,6 +136,83 @@ describe("package assembly fingerprint", () => {
     assert.equal(isFinalShortCurrent(staleHash), false);
   });
 
+  it("uses the scene video when that scene has no composed MP4", () => {
+    const withVideo = computePackageAssemblyFingerprint(
+      pkg([
+        {
+          id: "s1",
+          order: 0,
+          durationSeconds: 5,
+          narration: "",
+          visualPrompt: "",
+          assetType: "video",
+          video: {
+            status: "succeeded",
+            assetUrl: "https://cdn.example.com/uploaded.mp4",
+            assetRef: "upload-1",
+          },
+        },
+      ])
+    );
+    assert.deepEqual(withVideo.orderedComposedAssetIds, ["upload-1"]);
+    const missing = computePackageAssemblyFingerprint(
+      pkg([
+        {
+          id: "s1",
+          order: 0,
+          durationSeconds: 5,
+          narration: "",
+          visualPrompt: "",
+          assetType: "video",
+        },
+      ])
+    );
+    assert.notEqual(withVideo.sourceHash, missing.sourceHash);
+  });
+
+  it("ignores blank scaffold slots, and goes stale once a slot is filled", () => {
+    const filled: YouTubeShortFormatPackage["scenes"][number] = {
+      id: "s1",
+      order: 0,
+      durationSeconds: 5,
+      narration: "a",
+      visualPrompt: "a",
+      assetType: "image",
+      composedVideo: {
+        status: "succeeded",
+        assetUrl: "https://cdn.example.com/a.mp4",
+        assetRef: "ref-a",
+      },
+    };
+    const blank: YouTubeShortFormatPackage["scenes"][number] = {
+      id: "s2",
+      order: 1,
+      durationSeconds: 5,
+      narration: "",
+      visualPrompt: "",
+      assetType: "image",
+    };
+    const solo = computePackageAssemblyFingerprint(pkg([filled]));
+    const withBlank = computePackageAssemblyFingerprint(pkg([filled, blank]));
+    assert.deepEqual(withBlank.orderedSceneIds, ["s1"]);
+    assert.equal(withBlank.sourceHash, solo.sourceHash);
+
+    const current = pkg([filled, blank], {
+      status: "succeeded",
+      assetUrl: "https://cdn.example.com/final.mp4",
+      sourceHash: withBlank.sourceHash,
+      assemblyVersion: withBlank.assemblyVersion,
+    });
+    assert.equal(isFinalShortCurrent(current), true);
+
+    // Typing narration into the blank slot makes it part of the Short → stale.
+    const filledLater = pkg(
+      [filled, { ...blank, narration: "now has words" }],
+      current.finalShort
+    );
+    assert.equal(isFinalShortCurrent(filledLater), false);
+  });
+
   it("compose regen marks finalShort stale", () => {
     const scenes: YouTubeShortFormatPackage["scenes"] = [
       {

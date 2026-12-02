@@ -3,7 +3,7 @@ title: Content Brain
 status: active
 authority: supporting
 owner: engineering
-last_verified: 2026-08-02
+last_verified: 2026-08-19
 related_paths:
   - src/brain/content/**
   - src/brain/atom/**
@@ -18,6 +18,8 @@ related_paths:
   - src/components/dashboard/content/**
   - project-knowledge/CONTENT_BRAIN.md
   - project-knowledge/DECISIONS/0005-content-atom-v2.md
+  - project-knowledge/DECISIONS/0007-scene-video-last-good-and-veo-gating.md
+  - docs/ai/veo-scene-isolation-playbook.md
 related_features:
   - content-brain
   - idea-lab
@@ -35,6 +37,8 @@ Canonical Content Brain pipeline: Brand Core → editorial directions → Conten
 |-------|------|
 | Doctrine | `project-knowledge/CONTENT_BRAIN.md` |
 | ADR (atom) | `project-knowledge/DECISIONS/0005-content-atom-v2.md` |
+| ADR (scene Veo last-good) | `project-knowledge/DECISIONS/0007-scene-video-last-good-and-veo-gating.md` |
+| Veo 502 / isolation playbook | `docs/ai/veo-scene-isolation-playbook.md` |
 | Directions / MT | `src/brain/content/` |
 | Atom + validation | `src/brain/atom/`, `src/brain/strategy-lock/` |
 | Craft DNA | `src/brain/craft/` (shared clauses); atom polish `src/brain/atom/craft-polish/` |
@@ -55,7 +59,7 @@ Canonical Content Brain pipeline: Brand Core → editorial directions → Conten
 - Approval/lock before channel specialists; production from locked `atomId`
 - Product MT + Idea Lab: approve/lock → `/content?atomId=` (auth via atom owner `companyId`); no localStorage Studio handoff
 - `ContentProductionBundle` via `produceContentBundle`: YouTube Short via `youtube-short-service` (9:16) + YouTube Video adapter (16:9); idempotent refresh
-- Manual Short loop (dev): durable PATCH + regen stale cascades; process-local in-flight mutex (not multi-instance safe); scene readiness + provenance; `finalShort` sourceHash fingerprint; FFmpeg re-encode concat; media preflight (ffprobe JSON + decode + upload URL check); download = manual YouTube upload. Operator gate: `npx tsx scripts/operator-first-short-eval.ts`. Verified in automated development tests; live-provider and operator acceptance remain pending.
+- Manual Short loop (dev): durable PATCH + regen stale cascades; process-local in-flight mutex (not multi-instance safe); scene readiness + provenance; either/or still source (Generate Image **or** operator PNG/JPEG import as `operator_import`); Add Scene inserts after the selected storyboard scene (`insertAfterSceneId`) or appends if none selected; `finalShort` sourceHash fingerprint; FFmpeg re-encode concat; media preflight (ffprobe JSON + decode + upload URL check); download = manual YouTube upload. Operator gate: `npx tsx scripts/operator-first-short-eval.ts`. Verified in automated development tests; live-provider and operator acceptance remain pending.
 - Evidence admission + claim capabilities; limited approve needs limitations ack; revise vs redirect
 - Atom build trace = refs/metadata only; inspector reports word count (not a validity gate)
 - Gate: `npm run verify:select-to-atom` (P0–P2)
@@ -67,6 +71,7 @@ Canonical Content Brain pipeline: Brand Core → editorial directions → Conten
 - Do not confuse content-studio **Video** format with `channelRegistry.youtubeLong` (`not_connected`).
 - Content Studio is the **transitional** multi-format orchestrator (ADR 0006); Studio UI must not import channels/render/use-cases/bundle-store.
 - Short duration: import `duration-policy.ts` only (default 60s / max 180s).
+- Scene motion last-good vs latest is **Live in code** (ADR 0007). Two independent engines behind `VideoEngine`: MiniMax H3 (`runpod-comfy`, startup default) and Google Veo. No silent failover. Live H3 is **Blocked** until the owner exports the API workflow + SSH tunnel; live Veo remains env-gated **Partial**. Diagnose Veo 502s with [`docs/ai/veo-scene-isolation-playbook.md`](../../docs/ai/veo-scene-isolation-playbook.md). Do not flatten old clip URLs onto a failed attempt.
 - Discovery UI must not import Content Brain engine paths.
 
 ## Status

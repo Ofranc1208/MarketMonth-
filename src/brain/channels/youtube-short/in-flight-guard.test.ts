@@ -29,6 +29,23 @@ describe("checkInFlight", () => {
     }
   });
 
+  it("does not time out a video job that still has an operationId", () => {
+    const now = Date.now();
+    const startedAt = new Date(
+      now - RENDER_TIMEOUT_MS.video - 60_000
+    ).toISOString();
+    const result = checkInFlight(
+      { status: "running", startedAt, operationId: "prompt-abc" },
+      "video",
+      now
+    );
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.kind, "conflict");
+      assert.equal(result.code, "short_video.already_running");
+    }
+  });
+
   it("times out when running past window", () => {
     const now = Date.now();
     const startedAt = new Date(

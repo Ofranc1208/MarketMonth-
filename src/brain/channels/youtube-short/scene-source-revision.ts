@@ -11,11 +11,16 @@ import type {
 } from "@/brain/content-studio/schemas/format-package";
 import {
   OST_LAYOUT_VERSION,
+  effectiveOnScreenText,
+  normalizeOstHeadlinesStamp,
+  normalizeOstTitleColorHex,
   resolveOstAnimationPreset,
+  type OstHeadline,
 } from "@/brain/content-studio/on-screen-text-layout-metrics";
 
 import { hashSceneRenderSource } from "./compose-effective-image-prompt";
 import { composeEffectiveVeoPrompt } from "./compose-effective-veo-prompt";
+import { lastSuccessfulPreviewUrl } from "./scene-video-last-good";
 import { isSceneCharacterLinked } from "./youtube-short-draft";
 
 function sha256Json(payload: unknown): string {
@@ -55,15 +60,28 @@ export function hashSceneComposeSource(input: {
   sourceVisualUrl: string;
   ostLayoutVersion: number;
   ostAnimationPreset: string;
+  ostAppearAfterSeconds?: number | null;
+  ostHideAtSeconds?: number | null;
+  ostTitleColor?: string | null;
+  ostTitleColorHex?: string | null;
+  ostHeadlines?: readonly OstHeadline[] | null;
 }): string {
   return sha256Json({
-    onScreenText: input.onScreenText.trim(),
+    onScreenText: effectiveOnScreenText({
+      ostHeadlines: input.ostHeadlines,
+      onScreenText: input.onScreenText,
+    }),
     narration: input.narration.trim(),
     voiceScriptUsed: input.voiceScriptUsed.trim(),
     sourceVoiceUrl: input.sourceVoiceUrl.trim(),
     sourceVisualUrl: input.sourceVisualUrl.trim(),
     ostLayoutVersion: input.ostLayoutVersion,
     ostAnimationPreset: input.ostAnimationPreset,
+    ostAppearAfterSeconds: input.ostAppearAfterSeconds ?? null,
+    ostHideAtSeconds: input.ostHideAtSeconds ?? null,
+    ostTitleColor: input.ostTitleColor ?? "sage",
+    ostTitleColorHex: normalizeOstTitleColorHex(input.ostTitleColorHex),
+    ostHeadlines: normalizeOstHeadlinesStamp(input.ostHeadlines),
   });
 }
 
@@ -90,21 +108,20 @@ export function currentImageSourceRevision(
 }
 
 /**
- * Veo content revision — continuity only when the scene is linked, matching
- * prepare-scene-video so unlinked scenes with a package character do not 409.
+ * Veo content revision — motion, spoken line, delivery, and still URL.
+ * Appearance/continuity text is omitted so linked vs unlinked stay in parity.
  */
 export function currentVideoSourceRevision(
   scene: SceneCard,
-  shortPkg: YouTubeShortFormatPackage
+  _shortPkg: YouTubeShortFormatPackage
 ): string {
   const motionPrompt = (scene.motionPrompt ?? "").trim();
   const visualPrompt = scene.visualPrompt.trim();
   const veoPrompt = composeEffectiveVeoPrompt({
     motionPrompt,
     visualPrompt,
-    characterContinuity: isSceneCharacterLinked(scene, shortPkg.primaryCharacter)
-      ? shortPkg.primaryCharacter?.continuityPrompt
-      : undefined,
+    narration: scene.narration,
+    voiceDirection: scene.voiceDirection,
   });
   return hashSceneVideoSource({
     veoPrompt,
@@ -117,16 +134,23 @@ export function currentComposeSourceRevision(scene: SceneCard): string {
   const assetType = scene.assetType ?? "image";
   const plateUrl =
     assetType === "video"
-      ? scene.video?.assetUrl?.trim() || ""
+      ? lastSuccessfulPreviewUrl(scene.video) ||
+        scene.video?.assetUrl?.trim() ||
+        ""
       : stillUrl;
   return hashSceneComposeSource({
-    onScreenText: scene.onScreenText ?? "",
+    onScreenText: effectiveOnScreenText(scene),
     narration: scene.narration,
     voiceScriptUsed: scene.voice?.scriptUsed ?? "",
     sourceVoiceUrl: scene.voice?.assetUrl?.trim() || "",
     sourceVisualUrl: plateUrl,
     ostLayoutVersion: OST_LAYOUT_VERSION,
     ostAnimationPreset: resolveOstAnimationPreset(),
+    ostAppearAfterSeconds: scene.ostAppearAfterSeconds ?? null,
+    ostHideAtSeconds: scene.ostHideAtSeconds ?? null,
+    ostTitleColor: scene.ostTitleColor ?? "sage",
+    ostTitleColorHex: scene.ostTitleColorHex ?? null,
+    ostHeadlines: scene.ostHeadlines,
   });
 }
 

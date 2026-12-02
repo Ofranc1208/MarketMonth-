@@ -34,7 +34,12 @@ export function ReadinessChecklist({ readiness }: ReadinessChecklistProps) {
     >
       {(
         [
-          ["Prompt complete (visual + narration; on-screen text optional)", readiness.promptSaved],
+          [
+            readiness.motion === "not_applicable"
+              ? "Prompt complete (still or visual + narration)"
+              : "Prompt complete (still or visual + narration + motion)",
+            readiness.promptSaved,
+          ],
           ["Still image current", readiness.still],
           ["Voice current", readiness.voice],
           ["Motion video", readiness.motion],
@@ -56,6 +61,14 @@ export function ReadinessChecklist({ readiness }: ReadinessChecklistProps) {
       >
         Scene {readiness.sceneReady ? "ready for assembly" : "not ready"}
       </li>
+      {readiness.motionLatestAttemptFailed ? (
+        <li
+          className="studio-asset-panel__hint"
+          data-testid="studio-motion-last-attempt-failed"
+        >
+          Latest motion attempt failed — previous clip kept
+        </li>
+      ) : null}
       {readiness.narrationBudgetHint ? (
         <li
           className="studio-asset-panel__hint"
