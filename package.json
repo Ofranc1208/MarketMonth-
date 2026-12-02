@@ -98,7 +98,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/cheerio": "^0.22.35",
-    "@types/ffmpeg-static": "^3.0.3",
+    "@types/ffmpeg-static": "^5.1.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
